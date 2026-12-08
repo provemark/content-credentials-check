@@ -1,0 +1,16 @@
+# Static analysis of this project's own PHP code (not the bundled verifier,
+# which has its own checks upstream). Stricter than ResourceSpace's level 1:
+# this is new code without a baseline.
+parameters:
+    level: max
+    phpVersion: 80300
+    paths:
+        - plugin/c2pa_check
+        - tests/unit
+    excludePaths:
+        analyse:
+            - plugin/c2pa_check/lib
+    scanDirectories:
+        - plugin/c2pa_check/lib/c2pa-verifier/src
+    scanFiles:
+        - tests/stubs/resourcespace.php

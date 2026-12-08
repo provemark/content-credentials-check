@@ -161,3 +161,30 @@ README are where the disclosure lives.
   text, so that every string the page shows can come from the language file
   (SPEC-001 scope).
 - Decided by Maurice: correct the spec reference; go ahead with step 2.
+
+## 2026-12-08 — Static analysis and linters
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked by Maurice: use PHPStan and linters as well; ShellCheck through
+  Docker.
+- Produced: `tools/check.sh` (`composer check`): `php -l` on PHP 8.3 in the
+  ResourceSpace image, PHP_CodeSniffer with the ResourceSpace Standard
+  (`phpcs.xml.dist`, taken from ResourceSpace trunk `8952685` with
+  attribution), PHPStan 2.4 at level max (`phpstan.neon.dist`, with
+  `tests/stubs/resourcespace.php` for `get_utility_path()`), ShellCheck 0.12
+  (`koalaman/shellcheck:stable`), PHPUnit on host PHP and PHP 8.3, and the
+  shell tests. PHPStan and PHP_CodeSniffer added as development
+  dependencies.
+- Measured: the first run found 12 PHPStan errors, 9 phpcs errors and 1
+  warning, and 9 ShellCheck findings in code written earlier today; all
+  fixed at the cause, no ignore rules or baseline. Changes in behaviour:
+  none intended; `file_get_contents()` failure on `VERSION` is now handled
+  explicitly, the verifier version is read through reflection and checked
+  to be a string, the autoloader no longer keeps a registry (it is only
+  registered when the verifier class is not loaded yet), `install.sh` stops
+  when `admin.local` lacks a username or password. Test methods renamed to
+  camelCase. After the fixes all checks pass.
+- Reasoned: PHPStan at level max rather than ResourceSpace's level 1,
+  because this is new code without a baseline. ResourceSpace's own phpcs
+  standard, so the plugin matches the code base it runs in.
+- Decided by Maurice: add these checks; ShellCheck through Docker.

@@ -21,7 +21,7 @@ listing() { (cd "$1" && find . -type f -exec shasum -a 256 {} \; | sort); }
 repo="$tmp/verifier"
 mkdir -p "$repo/src/Sub"
 (
-    cd "$repo"
+    cd "$repo" || exit 1
     git init -q
     git config user.email test@example.test
     git config user.name Test

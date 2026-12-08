@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+    Coding standard for this project: the "ResourceSpace Standard" from
+    ResourceSpace's own phpcs.xml.dist (github.com/resourcespace/resourcespace,
+    commit 8952685, BSD-style licence), so the plugin matches the code base it
+    runs in. Changes: the file list covers this repository; the bundled
+    verifier (plugin/*/lib) is excluded, as ResourceSpace excludes plugin libs.
+-->
+<ruleset
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="vendor/squizlabs/php_codesniffer/phpcs.xsd"
+    name="c2pa_check (ResourceSpace Standard)"
+>
+    <arg name="extensions" value="php" />
+    <arg name="report" value="code"/>
+    <arg value="sp"/>
+
+    <file>plugin</file>
+    <file>tests</file>
+
+    <exclude-pattern>plugin/*/lib</exclude-pattern>
+
+    <rule ref="PSR12"/>
+
+    <rule ref="Generic.PHP.DisallowShortOpenTag.EchoFound">
+        <severity>5</severity>
+    </rule>
+
+    <rule ref="Generic.PHP.DeprecatedFunctions"/>
+    <rule ref="Generic.PHP.ForbiddenFunctions">
+        <properties>
+            <property name="forbiddenFunctions" type="array" extend="true">
+                <element key="sizeof" value="count"/>
+                <element key="delete" value="unset"/>
+                <element key="print" value="echo"/>
+                <element key="create_function" value="null"/>
+                <element key="eval" value="null"/>
+            </property>
+        </properties>
+    </rule>
+</ruleset>

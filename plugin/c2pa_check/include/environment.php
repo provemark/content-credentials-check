@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/autoload.php';
-
 /**
  * SPEC-001: check whether the plugin can work in this installation.
  *
@@ -82,24 +80,30 @@ function c2pa_check_verifier(string $libDir): array
     if ($src === false || !is_file($versionFile)) {
         return c2pa_check_result('verifier', false, 'missing', '');
     }
-    if (preg_match('/^tag: v?(\S+)$/m', (string) file_get_contents($versionFile), $m) !== 1) {
+    $versionText = file_get_contents($versionFile);
+    if ($versionText === false || preg_match('/^tag: v?(\S+)$/m', $versionText, $m) !== 1) {
         return c2pa_check_result('verifier', false, 'missing', '');
     }
     $expected = $m[1];
 
     try {
         if (!class_exists($class, false)) {
+            require_once __DIR__ . '/autoload.php';
             c2pa_check_register_autoloader($src);
             if (!class_exists($class)) {
                 return c2pa_check_result('verifier', false, 'missing', '');
             }
         }
-        $file = (new ReflectionClass($class))->getFileName();
+        $reflection = new ReflectionClass($class);
+        $file = $reflection->getFileName();
         if ($file === false || !str_starts_with($file, $src . DIRECTORY_SEPARATOR)) {
             return c2pa_check_result('verifier', false, 'elsewhere', '');
         }
-        $found = (string) constant($class . '::VERSION');
+        $found = $reflection->getConstant('VERSION');
     } catch (Throwable) {
+        return c2pa_check_result('verifier', false, 'not_loadable', '');
+    }
+    if (!is_string($found)) {
         return c2pa_check_result('verifier', false, 'not_loadable', '');
     }
 
@@ -108,7 +112,11 @@ function c2pa_check_verifier(string $libDir): array
         : c2pa_check_result('verifier', false, 'mismatch', $found);
 }
 
-/** @return array{id: string, ok: bool|null, reason: string, value: string} */
+/**
+ * @param callable(): (string|false) $exiftoolPath
+ * @param callable(string): string   $exiftoolVersion
+ * @return array{id: string, ok: bool|null, reason: string, value: string}
+ */
 function c2pa_check_exiftool(callable $exiftoolPath, callable $exiftoolVersion): array
 {
     $path = $exiftoolPath();

@@ -17,7 +17,13 @@ url=http://localhost:8080
 if [ ! -f admin.local ]; then
     (umask 077; printf 'username=admin\npassword=Ts-%s-Aa9!\n' "$(openssl rand -hex 10)" > admin.local)
 fi
-set -a; . ./db.env; . ./admin.local; set +a
+set -a
+# shellcheck source-path=SCRIPTDIR source=db.env.example
+. ./db.env
+# shellcheck source=/dev/null # untracked; defines username and password
+. ./admin.local
+set +a
+: "${username:?admin.local has no username}" "${password:?admin.local has no password}"
 
 if [ "${1:-}" = "--reset" ]; then
     docker compose down -v
@@ -56,10 +62,10 @@ page="$(curl -s "$url/pages/setup.php" \
     --data-urlencode "pdftotext_path=/usr/bin" \
     --data-urlencode "submit=Begin installation")"
 
-if printf '%s' "$page" | grep -q "Congratulations"; then
+if grep -q "Congratulations" <<< "$page"; then
     echo "installed: $url (login in admin.local)"
 else
-    printf '%s' "$page" | grep -oE 'class="(erroritem|warnitem)"[^<]*' >&2 || true
+    grep -oE 'class="(erroritem|warnitem)"[^<]*' <<< "$page" >&2 || true
     echo "installation failed" >&2
     exit 1
 fi

@@ -15,6 +15,8 @@
 # Changes only include/config.php inside the container, temporarily, and
 # restores it on exit. Never changes the fixtures.
 
+# shellcheck disable=SC2016 # single-quoted '$exiftool_...' strings are PHP code for config.php
+
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -80,7 +82,7 @@ curl -s -c "$jar" -b "$jar" -o /dev/null "$url/login.php" \
 
 # --- Upload with default configuration ---
 set_config ''
-> "$out/uploads.txt"
+: > "$out/uploads.txt"
 for f in A-plain B-exif-personal C-signed D-signed-personal; do
     r="$(api 'function=create_resource&param1=1&param2=0' | tr -d '"')"
     [[ "$r" =~ ^[0-9]+$ ]] || { echo "create_resource failed: $r" >&2; exit 1; }

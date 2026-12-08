@@ -6,18 +6,15 @@ declare(strict_types=1);
  * SPEC-001: PSR-4 autoloader for the bundled verifier only.
  *
  * Maps Provemark\C2paVerifier\ to the given src/ directory. Any other class
- * name is left to other autoloaders. Registering the same directory twice
- * has no effect.
+ * name is left to other autoloaders. Callers register it only when the
+ * verifier class is not loaded yet (see c2pa_check_verifier()).
  */
 function c2pa_check_register_autoloader(string $srcDir): void
 {
-    static $registered = [];
-
     $base = realpath($srcDir);
-    if ($base === false || isset($registered[$base])) {
+    if ($base === false) {
         return;
     }
-    $registered[$base] = true;
 
     spl_autoload_register(static function (string $class) use ($base): void {
         $prefix = 'Provemark\\C2paVerifier\\';

@@ -15,6 +15,10 @@ use PHPUnit\Framework\TestCase;
  * Every test runs in its own PHP process: once the verifier class is loaded
  * it cannot be unloaded, and several tests depend on it not being loaded yet.
  */
+/**
+ * @phpstan-type EnvironmentCheck array{id: string, ok: bool|null, reason: string, value: string}
+ * @phpstan-type EnvironmentResult array{operational: bool, checks: list<EnvironmentCheck>}
+ */
 #[Group('SPEC-001')]
 #[RunTestsInSeparateProcesses]
 final class EnvironmentTest extends TestCase
@@ -27,7 +31,10 @@ final class EnvironmentTest extends TestCase
         require_once self::PLUGIN . '/include/environment.php';
     }
 
-    /** @return array{operational: bool, checks: list<array{id: string, ok: bool|null, reason: string, value: string}>} */
+    /**
+     * @param list<string> $missingExtensions
+     * @return EnvironmentResult
+     */
     private function check(
         string $php = '8.3.6',
         array $missingExtensions = [],
@@ -43,7 +50,10 @@ final class EnvironmentTest extends TestCase
         );
     }
 
-    /** @return array{id: string, ok: bool|null, reason: string, value: string} */
+    /**
+     * @param EnvironmentResult $result
+     * @return EnvironmentCheck
+     */
     private static function byId(array $result, string $id): array
     {
         foreach ($result['checks'] as $check) {
@@ -55,7 +65,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function ac3_all_requirements_met_is_operational(): void
+    public function ac3AllRequirementsMetIsOperational(): void
     {
         $result = $this->check();
 
@@ -71,7 +81,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function ac3_values_contain_no_filesystem_paths(): void
+    public function ac3ValuesContainNoFilesystemPaths(): void
     {
         foreach ($this->check()['checks'] as $check) {
             self::assertStringNotContainsString('/', $check['value'], $check['id']);
@@ -79,7 +89,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function ac5_php_older_than_8_3_fails_without_loading_the_verifier(): void
+    public function ac5PhpOlderThan83FailsWithoutLoadingTheVerifier(): void
     {
         $result = $this->check(php: '8.2.20');
 
@@ -95,7 +105,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function ac6_missing_bundled_verifier_fails(): void
+    public function ac6MissingBundledVerifierFails(): void
     {
         $result = $this->check(libDir: sys_get_temp_dir() . '/c2pa-check-no-such-dir-' . bin2hex(random_bytes(4)));
 
@@ -106,7 +116,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function ac6_version_mismatch_fails(): void
+    public function ac6VersionMismatchFails(): void
     {
         $result = $this->check(libDir: __DIR__ . '/fixtures/lib-version-mismatch');
 
@@ -118,7 +128,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function ac6_verifier_loaded_from_elsewhere_fails(): void
+    public function ac6VerifierLoadedFromElsewhereFails(): void
     {
         require __DIR__ . '/fixtures/elsewhere/Verifier/Verifier.php';
 
@@ -131,7 +141,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function ac7_exiftool_not_found_fails(): void
+    public function ac7ExiftoolNotFoundFails(): void
     {
         $result = $this->check(exiftool: false);
 
@@ -142,7 +152,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function missing_extension_fails(): void
+    public function missingExtensionFails(): void
     {
         $result = $this->check(missingExtensions: ['openssl']);
 
@@ -153,7 +163,7 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function autoloader_only_loads_the_verifier_namespace(): void
+    public function autoloaderOnlyLoadsTheVerifierNamespace(): void
     {
         require_once self::PLUGIN . '/include/autoload.php';
         c2pa_check_register_autoloader(self::PLUGIN . '/lib/c2pa-verifier/src');
@@ -162,6 +172,10 @@ final class EnvironmentTest extends TestCase
         self::assertFalse(class_exists('Something\\C2paVerifier\\Verifier\\Verifier'));
         self::assertTrue(class_exists(self::VERIFIER_CLASS));
         $file = (new \ReflectionClass(self::VERIFIER_CLASS))->getFileName();
-        self::assertStringStartsWith(realpath(self::PLUGIN . '/lib/c2pa-verifier/src'), $file);
+        $base = realpath(self::PLUGIN . '/lib/c2pa-verifier/src');
+        if ($file === false || $base === false) {
+            self::fail('verifier class file or bundled src/ not found');
+        }
+        self::assertStringStartsWith($base . '/', $file);
     }
 }
