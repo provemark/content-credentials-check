@@ -10,6 +10,9 @@ parameters:
     excludePaths:
         analyse:
             - plugin/c2pa_check/lib
+            # ResourceSpace language files: data in ResourceSpace's required
+            # format ($lang[...] = ...); their keys are checked by SetupPageTest.
+            - plugin/c2pa_check/languages
     scanDirectories:
         - plugin/c2pa_check/lib/c2pa-verifier/src
     scanFiles:

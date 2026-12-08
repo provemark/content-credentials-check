@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -255,12 +255,24 @@ at least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
+| AC1 | `tests/integration/plugin-lifecycle.sh` :: "AC1 …" (plugins row, page and error log) | `plugin/c2pa_check/c2pa_check.yaml` |
+| AC2 | `tests/integration/plugin-lifecycle.sh` :: "AC2 …" (inst_version NULL; home, search, view load without error) | `plugin/c2pa_check/c2pa_check.yaml` |
+| AC3 | `tests/integration/plugin-lifecycle.sh` :: "AC3 …"; `tests/unit/EnvironmentTest.php` :: `ac3*`; `tests/unit/SetupPageTest.php` :: `ac3*`, `valuesAndStringsAreEscaped`, `everyReasonAndCheckHasAnEnglishString` (group SPEC-001) | `plugin/c2pa_check/pages/setup.php`; `include/environment.php` :: `c2pa_check_environment()`; `include/setup_page.php` :: `c2pa_check_render_environment()`, `c2pa_check_lang_strings()`; `languages/en.php` |
+| AC4 | `tests/integration/plugin-lifecycle.sh` :: "AC4 …" | `plugin/c2pa_check/pages/setup.php` (`checkperm('a')`) |
+| AC5 | `tests/unit/EnvironmentTest.php` :: `ac5PhpOlderThan83FailsWithoutLoadingTheVerifier`; `tests/unit/SetupPageTest.php` :: `ac5FailedAndNotAttemptedChecksAreShownWithTheirReason` | `include/environment.php` :: `c2pa_check_environment()` |
+| AC6 | `tests/unit/EnvironmentTest.php` :: `ac6MissingBundledVerifierFails`, `ac6VersionMismatchFails`, `ac6VerifierLoadedFromElsewhereFails`, `autoloaderOnlyLoadsTheVerifierNamespace` | `include/environment.php` :: `c2pa_check_verifier()`; `include/autoload.php` :: `c2pa_check_register_autoloader()` |
+| AC7 | `tests/unit/EnvironmentTest.php` :: `ac7ExiftoolNotFoundFails`; integration "AC3 check 'exiftool' passed" for the real `get_utility_path()` | `include/environment.php` :: `c2pa_check_exiftool()` |
+| AC8 | `tests/tools/bundle-verifier.test.sh` | `tools/bundle-verifier.sh`; `plugin/c2pa_check/lib/c2pa-verifier/` |
+| AC9 | `tests/integration/plugin-lifecycle.sh` :: "AC9 …" (sha256 of filestore outside `tmp/`, `CHECKSUM TABLE resource`) | — (nothing may change) |
+
+Development environment: `docker/docker-compose.yaml` mounts the plugin
+read-only. All checks: `tools/check.sh --integration`.
+
+Notes from implementation:
+
+- AC1 and AC2 say "PHP error log". ResourceSpace's `errorhandler()`
+  (`include/database_functions.php` line 48) shows warnings on the page
+  instead of logging them, so the integration test checks both the Apache
+  error log and the page content.
+- `get_utility_path()` returns a shell-escaped command, not a path; the
+  ExifTool check runs it as given. Found by the integration test.

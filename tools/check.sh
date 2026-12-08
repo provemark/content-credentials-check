@@ -7,8 +7,11 @@
 #   4. ShellCheck (Docker image koalaman/shellcheck:stable)
 #   5. PHPUnit on the host PHP and on PHP 8.3 (the ResourceSpace image)
 #   6. Shell tests (tests/**/*.test.sh)
+#   7. With --integration: tests/integration/*.sh against the running
+#      development ResourceSpace in docker/ (changes its state: plugin
+#      activated and deactivated, a test user)
 #
-# Usage: tools/check.sh   (or: composer check)
+# Usage: tools/check.sh [--integration]   (or: composer check)
 
 set -uo pipefail
 
@@ -72,6 +75,11 @@ step "shellcheck" shellcheck_all
 step "phpunit (host PHP)" vendor/bin/phpunit --no-progress
 step "phpunit (PHP 8.3)" phpunit_php83
 step "shell tests" shell_tests
+if [ "${1:-}" = "--integration" ]; then
+    for t in tests/integration/*.sh; do
+        step "integration: $(basename "$t")" bash "$t"
+    done
+fi
 
 echo
 if [ ${#failed[@]} -eq 0 ]; then

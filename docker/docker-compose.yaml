@@ -1,7 +1,8 @@
 # Development environment only. Based on github.com/resourcespace/docker
 # commit 07dbaff; changes: Apache on port 8080 published on 127.0.0.1 only,
 # project-specific container names, MariaDB pinned to an LTS line, database
-# passwords read from a local, untracked db.env (copy db.env.example).
+# passwords read from a local, untracked db.env (copy db.env.example); the
+# plugin under development mounted read-only (SPEC-001).
 
 services:
   resourcespace:
@@ -13,6 +14,7 @@ services:
     volumes:
       - filestore:/var/www/html/filestore
       - ./config.php:/var/www/html/include/config.php
+      - ../plugin/c2pa_check:/var/www/html/plugins/c2pa_check:ro
     networks:
       - frontend
       - backend

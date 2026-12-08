@@ -188,3 +188,26 @@ README are where the disclosure lives.
   because this is new code without a baseline. ResourceSpace's own phpcs
   standard, so the plugin matches the code base it runs in.
 - Decided by Maurice: add these checks; ShellCheck through Docker.
+
+## 2026-12-08 — SPEC-001 step 3: the plugin in ResourceSpace; SPEC-001 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: implement SPEC-001 AC1–AC4 and AC9, tests first.
+- Produced: `plugin/c2pa_check/c2pa_check.yaml`, `languages/en.php`,
+  `include/setup_page.php`, `pages/setup.php`; `tests/unit/SetupPageTest.php`;
+  `tests/lib/resourcespace.sh`, `tests/integration/plugin-lifecycle.sh`;
+  plugin mount in `docker/docker-compose.yaml`; `tools/check.sh
+  --integration`; RS function stubs for PHPStan; SPEC-001 Traceability and
+  status `implemented`.
+- Measured: the integration test failed before the plugin was mounted (15 of
+  25 checks; the "nothing changed" checks passed trivially) and the unit
+  test before `setup_page.php` existed (5 errors). After building, the
+  integration test found a real bug: `get_utility_path()` returns an
+  already shell-escaped command, which the environment check escaped a
+  second time, so ExifTool was reported as not running. Fixed; then all 25
+  integration checks, 14 unit tests (PHP 8.5 and 8.3), PHPStan level max,
+  phpcs, ShellCheck and the shell tests pass. The test helper no longer
+  uses `eval`.
+- Reasoned: ResourceSpace's error handler shows warnings on the page rather
+  than in the error log, so "no errors" is checked in both places.
+- Decided by Maurice: go ahead with step 3.

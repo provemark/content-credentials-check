@@ -15,25 +15,27 @@ declare(strict_types=1);
  * filesystem path.
  *
  * @param callable(string): bool|null         $extensionLoaded default extension_loaded()
- * @param callable(): (string|false)|null     $exiftoolPath    default get_utility_path('exiftool')
- * @param callable(string): string|null       $exiftoolVersion default runs `exiftool -ver`
+ * @param callable(): (string|false)|null     $exiftoolCommand default get_utility_path('exiftool'), which
+ *                                                             returns a shell-escaped command, not a path
+ * @param callable(string): string|null       $exiftoolVersion default runs `<command> -ver`
  *
  * @return array{operational: bool, checks: list<array{id: string, ok: bool|null, reason: string, value: string}>}
  */
 function c2pa_check_environment(
     string $phpVersion = PHP_VERSION,
     ?callable $extensionLoaded = null,
-    ?callable $exiftoolPath = null,
+    ?callable $exiftoolCommand = null,
     ?string $libDir = null,
     ?callable $exiftoolVersion = null,
 ): array {
     $extensionLoaded ??= static fn (string $ext): bool => extension_loaded($ext);
-    $exiftoolPath ??= static fn (): string|false => function_exists('get_utility_path')
+    $exiftoolCommand ??= static fn (): string|false => function_exists('get_utility_path')
         ? (get_utility_path('exiftool') ?: false)
         : false;
-    $exiftoolVersion ??= static function (string $path): string {
+    $exiftoolVersion ??= static function (string $command): string {
+        // $command is already escaped by ResourceSpace (get_executable_path()).
         $output = [];
-        exec(escapeshellarg($path) . ' -ver 2>/dev/null', $output);
+        exec($command . ' -ver 2>/dev/null', $output);
         return trim($output[0] ?? '');
     };
     $libDir ??= dirname(__DIR__) . '/lib/c2pa-verifier';
@@ -49,7 +51,7 @@ function c2pa_check_environment(
     $checks[] = $phpOk
         ? c2pa_check_verifier($libDir)
         : c2pa_check_result('verifier', null, 'not_attempted', '');
-    $checks[] = c2pa_check_exiftool($exiftoolPath, $exiftoolVersion);
+    $checks[] = c2pa_check_exiftool($exiftoolCommand, $exiftoolVersion);
 
     $operational = true;
     foreach ($checks as $check) {
@@ -113,17 +115,17 @@ function c2pa_check_verifier(string $libDir): array
 }
 
 /**
- * @param callable(): (string|false) $exiftoolPath
+ * @param callable(): (string|false) $exiftoolCommand
  * @param callable(string): string   $exiftoolVersion
  * @return array{id: string, ok: bool|null, reason: string, value: string}
  */
-function c2pa_check_exiftool(callable $exiftoolPath, callable $exiftoolVersion): array
+function c2pa_check_exiftool(callable $exiftoolCommand, callable $exiftoolVersion): array
 {
-    $path = $exiftoolPath();
-    if (!is_string($path) || $path === '') {
+    $command = $exiftoolCommand();
+    if (!is_string($command) || $command === '') {
         return c2pa_check_result('exiftool', false, 'not_found', '');
     }
-    $version = $exiftoolVersion($path);
+    $version = $exiftoolVersion($command);
     if (preg_match('/^\d+(\.\d+)*$/', $version) !== 1) {
         return c2pa_check_result('exiftool', false, 'not_working', '');
     }

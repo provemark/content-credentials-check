@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Shared helpers for scripts that talk to the development ResourceSpace in
+# docker/. Source this file; it defines functions only.
+#
+# Requires: root (repository root). Reads docker/admin.local and
+# docker/db.env (untracked). Container names from docker/docker-compose.yaml.
+# shellcheck disable=SC2154 # root comes from the caller; username and password from admin.local
+
+rs_url="${RS_URL:-http://localhost:8080}"
+rs_app=c2pa-rs-app
+rs_db=c2pa-rs-db
+
+rs_load_credentials() {
+    set -a
+    # shellcheck source=/dev/null # untracked; defines username and password
+    . "$root/docker/admin.local"
+    # shellcheck source-path=SCRIPTDIR source=../../docker/db.env.example
+    . "$root/docker/db.env"
+    set +a
+    : "${username:?admin.local has no username}" "${password:?admin.local has no password}"
+    local scramble
+    # shellcheck disable=SC2016 # PHP code
+    scramble="$(docker exec "$rs_app" php -r 'include "/var/www/html/include/config.php"; echo $api_scramble_key;')"
+    rs_apikey="$(printf '%s' "$username$scramble" | shasum -a 256 | cut -d' ' -f1)"
+}
+
+# rs_api <query without user=...> [extra curl args]: signed API call as the administrator
+rs_api() {
+    local q="user=$username&$1"; shift
+    local sign; sign="$(printf '%s' "$rs_apikey$q" | shasum -a 256 | cut -d' ' -f1)"
+    curl -s -X POST "$rs_url/api/" --form-string "user=$username" \
+        --form-string "query=$q" --form-string "sign=$sign" "$@"
+}
+
+# rs_sql <statement>: run SQL in the test database, tab-separated output
+rs_sql() {
+    docker exec "$rs_db" mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -B -N -e "$1"
+}
+
+# rs_login <cookie-jar> <username> <password>: start a web session
+rs_login() {
+    curl -s -c "$1" -b "$1" -o /dev/null "$rs_url/login.php"
+    curl -s -c "$1" -b "$1" -o /dev/null "$rs_url/login.php" \
+        --data-urlencode "username=$2" --data-urlencode "password=$3" \
+        --data-urlencode "Submit=Log in"
+}
+
+# rs_csrf <cookie-jar> <page>: the CSRF token ResourceSpace put on a page
+rs_csrf() {
+    curl -s -b "$1" "$rs_url/$2" \
+        | grep -oE '"CSRFToken":"[^"]+"' | head -1 | sed -E 's/.*:"([^"]+)"/\1/'
+}
