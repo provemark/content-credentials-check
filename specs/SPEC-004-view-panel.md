@@ -230,3 +230,73 @@ Notes from implementation:
   sets them.
 - Both tests were seen red: the unit tests with the hook file missing, the
   integration test with `hooks/view.php` removed (13 checks failed).
+
+## Amendment 1 — the panel's look
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | draft                         |
+| Proposed | 2026-12-08                    |
+| Approved | —                             |
+
+When approved, the changes below are added to this spec; everything above
+stays as approved.
+
+### Problem
+
+Seen on the development page (2026-12-08, `pages/view.php?ref=65`, light
+theme): the panel works but does not look like the rest of the page. The
+administrator details are a bare `<dl>` with browser indentation; `valid`
+and `invalid` look the same; the failure list leaves an empty gap; the
+"Resource properties" block above uses a white card with small uppercase
+labels, the panel does not.
+
+What ResourceSpace offers (release 11.0 r30336):
+
+- Field markup: `<div class="item"><h3>Label</h3><p>Value</p></div>`
+  (`include/render_functions.php` around line 4464), styled by
+  `css/global.css` lines 1127–1131 (`.RecordPanel .item`, uppercase `h3`)
+  and `css/light.css` line 457 (label colour).
+- A plugin's `css/style.css` is loaded on every page while the plugin is
+  active (`include/plugin_functions.php` line 1424).
+- The Lucide icon font with `icon-shield-check`, `icon-shield-x`,
+  `icon-shield-alert`, `icon-shield-minus`, `icon-shield-question-mark`,
+  `icon-shield-off`.
+
+### Changes
+
+- `plugin/c2pa_check/css/style.css` (new), scoped to `.c2pa-check-…`
+  classes and `[data-c2pa-status]` inside the panel; nothing outside the
+  panel is styled.
+- Markup: a white card inside `RecordPanel`; the status sentence in bold
+  with a shield icon whose colour follows the status (green `valid` and
+  `trusted`; red `invalid`; amber `error`; grey `none`, `unsupported`,
+  not checked); failure codes as "sentence `code`" with the code small and
+  grey; date, verifier, format and SHA-256 as ResourceSpace `item` fields.
+- Icons per status: `trusted`/`valid` `icon-shield-check`, `invalid`
+  `icon-shield-x`, `error` `icon-shield-alert`, `none` `icon-shield-off`,
+  `unsupported` `icon-shield-minus`, not checked
+  `icon-shield-question-mark`. Icons are decoration (`aria-hidden`); the
+  sentence carries the meaning, so colour is never the only signal.
+- Unchanged: texts, what is shown to whom, `data-c2pa-status`,
+  `data-c2pa-failures`, `data-code`, `data-c2pa-admin`; all acceptance
+  criteria above.
+
+### Acceptance criteria, added
+
+- **AC10 — Look**
+  - Given the plugin is active
+  - When the resource page is loaded
+  - Then `plugins/c2pa_check/css/style.css` is linked in the page, the
+    panel has the icon class for its status, and the date, verifier,
+    format and hash are `item` fields (`h3` label, `p` value).
+- **AC11 — Scoped styles** *(error path: leaking styles)*
+  - Every selector in `css/style.css` starts with `.c2pa-check-` (unit
+    test reads the file), so the plugin cannot restyle other parts of
+    ResourceSpace.
+
+### Open questions
+
+- **Dutch** (non-blocker, out of scope here): the development
+  installation runs in Dutch and the panel is in English. A Dutch
+  language file is a separate amendment.

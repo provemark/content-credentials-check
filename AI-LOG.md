@@ -413,3 +413,23 @@ README are where the disclosure lives.
   sentence about stripping rests on the earlier measurement that
   `stripMetadata()` keeps `stds.exif`.
 - Decided by Maurice: draft SPEC-003.
+
+## 2026-12-08 — SPEC-004 amendment 1 drafted: the panel's look
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: make sure the panel looks right on the page.
+- Produced: "Amendment 1" section in `specs/SPEC-004-view-panel.md`, status
+  `draft`.
+- Measured: looked at `pages/view.php?ref=65` in the browser (light theme):
+  bare `<dl>` for administrator details, no visual difference between
+  statuses, a gap below the failure list, no white card unlike the
+  "Resource properties" block. Read in release 11.0 r30336 the `item`
+  field markup and its CSS, that a plugin's `css/style.css` is loaded
+  automatically, and that the Lucide font has shield icons. A preview of
+  the proposal was made by changing the panel in the browser tab only
+  (nothing on the server).
+- Reasoned: reuse ResourceSpace's own field markup and classes; scope the
+  plugin's CSS to its own classes; icons are decoration, the sentence
+  carries the meaning.
+- Decided by Maurice: asked for a good-looking panel; amendment awaits
+  approval.
