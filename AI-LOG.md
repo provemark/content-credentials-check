@@ -621,3 +621,23 @@ README are where the disclosure lives.
   accepting reference 0, each fail unit tests. All static checks and the
   six integration tests pass.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-001 amendment 2 step 3: active for all users or none; amendment implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: third step of amendment 2 (AC14), then the traceability.
+- Produced: `disable_group_select: 1` in `c2pa_check.yaml`;
+  `tests/unit/PluginYamlTest.php`; `tests/integration/group-activation.sh`
+  (own uploader group with `c` and without `a`, a user in it, the plugin
+  coupled to the administrators' group only). Amendment 2 set to
+  `implemented`, AC11–AC14 in the traceability table, notes added.
+- Measured: unit test and integration test seen red without the YAML
+  line: no group-selection change, and the uploader's upload was neither
+  verified nor scanned (the problem of the review, reproduced). A first
+  run passed the upload checks without the change: the test changed
+  `plugins.enabled_groups` by SQL without clearing ResourceSpace's
+  `plugins` query cache; fixed by clearing it as the groups page does.
+  `get_api_key()` lives in `include/api_functions.php`, which `boot.php`
+  does not load. With the line, all green. All static checks and the seven
+  integration tests pass.
+- Decided by Maurice: approved this step.

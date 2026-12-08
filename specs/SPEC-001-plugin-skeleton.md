@@ -264,6 +264,10 @@ at least one test; every source file maps back to this spec.
 | AC7 | `tests/unit/EnvironmentTest.php` :: `ac7ExiftoolNotFoundFails`; integration "AC3 check 'exiftool' passed" for the real `get_utility_path()` | `include/environment.php` :: `c2pa_check_exiftool()` |
 | AC8 (amendment 1) | `tests/unit/DependencyTest.php` (5 tests, group SPEC-001) | `plugin/c2pa_check/composer.json`, `plugin/c2pa_check/composer.lock`; `docker/README.md` (install step) |
 | AC9 | `tests/integration/plugin-lifecycle.sh` :: "AC9 …" (sha256 of filestore outside `tmp/`, `CHECKSUM TABLE resource`) | — (nothing may change) |
+| AC11 (amendment 2) | `tests/unit/PruneVendorTest.php` (5 tests); `tests/unit/DependencyTest.php` :: `ac11ComposerRunsThePruneScriptAfterInstallAndUpdate`, `ac11OnlySrcLicenseAndComposerJsonAreInstalled` | `tools/prune-vendor.php`; `plugin/c2pa_check/composer.json` (`scripts`) |
+| AC12 (amendment 2, revised) | `tests/integration/plugin-http.sh` | — (what is shipped: `tools/prune-vendor.php`) |
+| AC13 (amendment 2) | `tests/unit/DeleteHookTest.php` (6 tests); `tests/unit/UploadHookTest.php` :: `ac10ThePluginsOnlyDatabaseWriteIsItsOwnTable`; `tests/integration/delete-resource.sh` | `plugin/c2pa_check/include/delete_hook.php` :: `c2pa_check_delete_hook()`; `plugin/c2pa_check/hooks/all.php` :: `HookC2pa_checkAllBeforedeleteresourcefromdb()` |
+| AC14 (amendment 2) | `tests/unit/PluginYamlTest.php` :: `ac14DisablesGroupSelection`; `tests/integration/group-activation.sh` | `plugin/c2pa_check/c2pa_check.yaml` (`disable_group_select: 1`) |
 
 Development environment: `docker/docker-compose.yaml` mounts the plugin
 read-only. All checks: `tools/check.sh --integration`.
@@ -276,6 +280,20 @@ Notes from implementation:
   error log and the page content.
 - `get_utility_path()` returns a shell-escaped command, not a path; the
   ExifTool check runs it as given. Found by the integration test.
+- Amendment 2, AC12: 7 class files in the verifier's `src/` stop at their
+  declaration when requested on their own (parent class or interface not
+  loaded); the revised AC12 allows exactly that, and the test prints the
+  count.
+- Amendment 2, AC13: the table comparison leaves out `user.last_active`
+  and `user.logged_in`, which ResourceSpace updates on any signed-in
+  request; `group_concat_max_len` is raised for the test's queries (the
+  table list was 1007 characters, against a default of 1024).
+- Amendment 2, AC14: changing `plugins.enabled_groups` has no effect until
+  ResourceSpace's `plugins` query cache is cleared, as
+  `pages/team/team_plugins_groups.php` does (`clear_query_cache`);
+  without that step the integration test passed without the change.
+  General Users have no permission `c` in this installation, so the test
+  makes its own uploader group, with `c` and without `a`.
 
 ## Amendment 1 — the verifier as a Composer dependency
 
@@ -391,7 +409,7 @@ core, conflict with SVN updates, need shell access and mix its PHP floor
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | approved                      |
+| Status   | implemented                   |
 | Proposed | 2026-12-08                    |
 | Approved | Maurice van Loon, 2026-12-08  |
 

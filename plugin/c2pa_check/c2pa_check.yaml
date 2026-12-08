@@ -6,3 +6,4 @@ desc: Verifies Content Credentials (C2PA) and reports privacy-sensitive data. Re
 icon: shield-check
 category: Compliance
 config_url: /plugins/c2pa_check/pages/setup.php
+disable_group_select: 1
