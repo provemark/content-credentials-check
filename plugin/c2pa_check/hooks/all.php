@@ -32,3 +32,18 @@ function HookC2pa_checkAllBeforedeleteresourcefromdb($ref): bool // phpcs:ignore
     c2pa_check_delete_hook($ref);
     return false;
 }
+
+/**
+ * SPEC-006: fired by ResourceSpace's cron job (batch/cron.php, after its own
+ * jobs). Checks resources that were there before the plugin, within a time
+ * budget. Never lets anything reach the cron run.
+ */
+function HookC2pa_checkAllCron(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    try {
+        require_once __DIR__ . '/../include/library_scan.php';
+        c2pa_check_cron_scan();
+    } catch (Throwable) {
+        // The rows, if any, say what went wrong.
+    }
+}

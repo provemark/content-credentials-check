@@ -34,7 +34,7 @@ function ps_query(
     if (!str_starts_with(ltrim($sql), 'SELECT')) {
         return [];
     }
-    if (str_contains($sql, 'c2pa_check_privacy')) {
+    if (str_contains($sql, 'FROM c2pa_check_privacy')) {
         return FakeResourceSpace::$privacyRows;
     }
     if (preg_match('/\bFROM resource\b/', $sql) === 1) {

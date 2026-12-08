@@ -756,3 +756,28 @@ README are where the disclosure lives.
 - Produced: SPEC-006 set to `approved`; the budget and the report's
   placement (setup page only) recorded as resolved.
 - Decided by Maurice: approved SPEC-006 with 300 seconds.
+
+## 2026-12-08 — SPEC-006 step 1: background scan from cron
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: first step of SPEC-006 (AC1–AC4, AC10 for the scan).
+- Produced: `include/library_scan.php` (`c2pa_check_scan_budget()`, 300 s
+  unless the test-only constant `C2PA_CHECK_TEST_SCAN_BUDGET` is defined;
+  `c2pa_check_scan_library()`, pure loop paging by ref with the budget
+  checked before each resource; `c2pa_check_scan_candidates()`, one SELECT;
+  `c2pa_check_cron_scan()`, environment check once, then
+  `c2pa_check_upload_hook()` per resource); `HookC2pa_checkAllCron()` in
+  `hooks/all.php`; `tests/unit/LibraryScanTest.php` (12 tests);
+  `tests/integration/library-scan.sh`.
+- Measured: in the container, per fixture (640×480) verification takes
+  0.5–1.9 ms and ExifTool 34–38 ms (20 runs each), so about 40 ms per
+  small file; larger files take longer (the hash grows with size). A cron
+  run without plugin work took 0.2 s. Unit tests red (file missing),
+  integration test red (9 checks), then all green. One test-fixture fault:
+  the fake `ps_query()` returned privacy rows for any SQL naming
+  `c2pa_check_privacy`, including this query's JOIN; it now matches on
+  `FROM`. Mutations: no budget check inside the loop fails a unit test;
+  dropping "missing a row" from the query fails "AC2 a checked resource is
+  untouched" in the integration test. All static checks and the ten
+  integration tests pass.
+- Decided by Maurice: approved this step.
