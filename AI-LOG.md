@@ -29,3 +29,27 @@ README are where the disclosure lives.
   personal data; previews carry no credentials; GPS is copied into the
   database). Not tested yet; the first step is to test them.
 - Decided by Maurice: a separate repository; spec-driven; keep an AI log.
+
+## 2026-12-08 — Development environment: ResourceSpace in Docker
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 1 of `PROPOSAL.md` section 9, set up ResourceSpace locally in
+  Docker; test against the current release (pinned) rather than trunk, and
+  compare the code from section 3 between the two.
+- Produced: `docker/` (Dockerfile, compose file, `db.env.example`,
+  entrypoint, cron job and licence from the official image, README with
+  instructions, measured versions and the release/trunk comparison);
+  `.gitignore` entries for local secrets and the generated `config.php`.
+- Measured: built and started the containers; completed the installer;
+  `pages/check.php` reports ResourceSpace 11.0 r30336, PHP 8.3.6, MariaDB
+  11.4.14, ExifTool 12.76, ImageMagick 6.9.12-98, all OK except scheduled
+  tasks (never run, expected). Compared `upload_file()`,
+  `extract_exif_comment()`, `create_previews()`, `stripMetadata()`,
+  `write_metadata()`, `pages/download.php` and the config defaults between
+  release 11.0 r30336 and trunk `8952685`: no difference in metadata
+  handling; only line numbers and unrelated changes (BlurHash, caches,
+  file streaming).
+- Reasoned: the ExifTool version in the container (12.76) may decide whether
+  the C2PA manifest survives "strip existing metadata"; measurements must
+  therefore use the container's ExifTool and record its version.
+- Decided by Maurice: test against release 11.0, pinned to an SVN revision.

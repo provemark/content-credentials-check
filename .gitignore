@@ -3,3 +3,6 @@
 /.idea/
 CLAUDE.md
 .claude/settings.local.json
+/docker/db.env
+/docker/config.php
+/docker/admin.local
