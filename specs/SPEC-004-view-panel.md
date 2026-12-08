@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -187,8 +187,8 @@ not a person. Nothing is shown on share links. Nothing is logged.
 
 ## Open questions
 
-- **Wording** (blocker for approval): the status sentences above are a
-  draft. They are what users will read; please check them.
+- **Wording** (answered): the status sentences above are approved as
+  written (Maurice van Loon, 2026-12-08).
 - **Who sees it** (non-blocker): every logged-in user with access. A
   plugin permission to hide it for some groups, as `clip` does with
   `clip-v`, can follow in a later spec.
