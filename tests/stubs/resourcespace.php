@@ -39,3 +39,60 @@ function escape(string $unsafe): string
 function plugin_activate_for_setup($plugin_name): void
 {
 }
+
+/**
+ * include/database_functions.php line 394.
+ *
+ * @param string            $sql
+ * @param array<int, mixed> $parameters type, value, type, value, ... (i, d, s, b)
+ * @param string            $cache
+ * @param int               $fetchrows
+ * @param bool              $dbstruct
+ * @param int               $logthis
+ * @param bool              $reconnect
+ * @param mixed             $fetch_specific_columns
+ * @return array<mixed>
+ */
+function ps_query(
+    $sql,
+    array $parameters = array(),
+    $cache = "",
+    $fetchrows = -1,
+    $dbstruct = true,
+    $logthis = 2,
+    $reconnect = true,
+    $fetch_specific_columns = false
+): array {
+}
+
+/**
+ * include/database_functions.php line 732. Documented as returning a string;
+ * returns the "value" column of the first row as the driver gives it.
+ *
+ * @param string            $query
+ * @param array<int, mixed> $parameters
+ * @param mixed             $default
+ * @param string            $cache
+ * @return mixed
+ */
+function ps_value($query, $parameters, $default, $cache = "")
+{
+}
+
+/**
+ * include/resource_functions.php line 35.
+ */
+function get_resource_path(
+    int $ref,
+    bool $getfilepath,
+    ?string $size = '',
+    bool $generate = true,
+    ?string $extension = 'jpg',
+    bool $scramble = true,
+    int $page = 1,
+    bool $watermarked = false,
+    ?string $file_modified = '',
+    int $alternative = -1,
+    bool $includemodified = true
+): string {
+}

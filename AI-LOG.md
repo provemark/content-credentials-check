@@ -302,3 +302,32 @@ README are where the disclosure lives.
   reads; exception messages are not stored because they can quote file
   content; an unknown verifier state is stored as `error`, not guessed.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-002 step 2: upload hook and integration test; SPEC-002 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: second step of SPEC-002: the upload hook with an integration test.
+- Produced: `plugin/c2pa_check/hooks/all.php`
+  (`HookC2pa_checkAllUploadfilesuccess($resource_ref)`, loads the rest only
+  when called); `plugin/c2pa_check/include/upload_hook.php`
+  (`c2pa_check_upload_hook()`, `c2pa_check_original_path()`,
+  `c2pa_check_store_row()`); `tests/unit/UploadHookTest.php` (7 tests) with
+  fake ResourceSpace functions in `tests/unit/fixtures/resourcespace/`;
+  signatures of `ps_query`, `ps_value` and `get_resource_path` added to the
+  PHPStan stubs; `tests/integration/verify-on-upload.sh` (52 checks).
+  SPEC-002 set to `implemented` with its traceability.
+- Measured: read in release 11.0 r30336 that a failed `ps_query()` ends in
+  `errorhandler()` and `exit()`, and that `errorhandler()` throws instead
+  when `$use_error_exception` is true and stays silent for `@`. Unit tests
+  seen red (file missing), then green; one red was the test's own fake
+  environment not registering the autoloader, as the real check does.
+  Integration test: first run 50 of 52 passed; AC7 failed because opcache
+  (`revalidate_freq` 2) served the old `config.php`; with a 3-second wait
+  all 52 pass. Run with `hooks/all.php` removed: 26 checks fail. Mutation
+  checks on the wiring (exception mode, folder generation, the catch) each
+  make a unit test fail. All static checks and both integration tests pass.
+- Reasoned: the file extension is read from the resource row rather than
+  the `get_resource_data()` cache, which can be stale after a replacement
+  in the same request; `get_resource_path()` is called with `generate`
+  false so the plugin creates no folders.
+- Decided by Maurice: approved this step.

@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+// SPEC-002 test fixture: stand-ins for the ResourceSpace functions the upload
+// hook calls, with the signatures in tests/stubs/resourcespace.php. Loaded
+// only in a separate test process, after FakeResourceSpace.php, which holds
+// their state. Excluded from PHPStan, which reads the signatures from the
+// stubs.
+
+use C2paCheck\Tests\Unit\Fixtures\FakeResourceSpace;
+
+function ps_query(
+    $sql,
+    array $parameters = array(),
+    $cache = "",
+    $fetchrows = -1,
+    $dbstruct = true,
+    $logthis = 2,
+    $reconnect = true,
+    $fetch_specific_columns = false
+): array {
+    FakeResourceSpace::$queries[] = [
+        'sql' => $sql,
+        'parameters' => $parameters,
+        'exceptionMode' => $GLOBALS['use_error_exception'] ?? null,
+    ];
+    if (FakeResourceSpace::$queryThrows) {
+        throw new ErrorException('fake database failure');
+    }
+    return [];
+}
+
+function ps_value($query, $parameters, $default, $cache = "")
+{
+    return FakeResourceSpace::$extension;
+}
+
+function get_resource_path(
+    int $ref,
+    bool $getfilepath,
+    ?string $size = '',
+    bool $generate = true,
+    ?string $extension = 'jpg',
+    bool $scramble = true,
+    int $page = 1,
+    bool $watermarked = false,
+    ?string $file_modified = '',
+    int $alternative = -1,
+    bool $includemodified = true
+): string {
+    FakeResourceSpace::$paths[] = [$ref, $getfilepath, $size, $generate, $extension];
+    return FakeResourceSpace::$path;
+}

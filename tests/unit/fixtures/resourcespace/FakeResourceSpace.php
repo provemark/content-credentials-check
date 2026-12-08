@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace C2paCheck\Tests\Unit\Fixtures;
+
+/**
+ * SPEC-002 test fixture: what the fake ResourceSpace functions in fakes.php
+ * return, and what they were called with.
+ */
+final class FakeResourceSpace
+{
+    public static string $extension = 'jpg';
+    public static string $path = '';
+    public static bool $queryThrows = false;
+    /** @var list<array{sql: string, parameters: array<int, mixed>, exceptionMode: mixed}> */
+    public static array $queries = [];
+    /** @var list<array{int, bool, string|null, bool, string|null}> */
+    public static array $paths = [];
+
+    public static function reset(string $path): void
+    {
+        self::$extension = 'jpg';
+        self::$path = $path;
+        self::$queryThrows = false;
+        self::$queries = [];
+        self::$paths = [];
+    }
+}

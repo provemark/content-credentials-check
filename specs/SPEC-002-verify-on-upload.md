@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -278,15 +278,31 @@ Filled when status becomes `implemented`. Every acceptance criterion maps to
 at least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
-|----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
-| AC11                 | —                           | —                    |
+|---|---|---|
+| AC1 | `tests/integration/verify-on-upload.sh` (AC1, AC10); `tests/unit/VerificationTest.php` :: `signedFileIsValidWithFileFacts`, `adapterReadsTheSignedFixture`; `tests/unit/UploadHookTest.php` :: `hookFunctionTakesTheParameterByItsName`, `writesOneRowWithReplaceAndTheOriginalPath` | `hooks/all.php` :: `HookC2pa_checkAllUploadfilesuccess()`; `include/upload_hook.php` :: `c2pa_check_upload_hook()`, `c2pa_check_original_path()`, `c2pa_check_store_row()`; `include/verification.php` :: `c2pa_check_verify_resource()`, `c2pa_check_status()`, `c2pa_check_verify_stream()`; `dbstruct/table_c2pa_check_verification.txt` |
+| AC2 | `tests/integration/verify-on-upload.sh` (AC2); `tests/unit/VerificationTest.php` :: `ac2NoManifestIsNone`, `adapterReadsAFileWithoutManifest` | `include/verification.php` :: `c2pa_check_verify_resource()`, `c2pa_check_status()` |
+| AC3 | `tests/integration/verify-on-upload.sh` (AC3); `tests/unit/VerificationTest.php` :: `trustedAndInvalidFollowTheVerifierState` | `c2pa_check_status()` |
+| AC4 | `tests/integration/verify-on-upload.sh` (AC4); `tests/unit/VerificationTest.php` :: `adapterReadsADamagedSignature` | `c2pa_check_status()`, `c2pa_check_verify_stream()` |
+| AC5 | `tests/integration/verify-on-upload.sh` (AC5); `tests/unit/VerificationTest.php` :: `ac5UnknownFormatIsUnsupported`, `adapterReadsAnUnknownFormat` | `c2pa_check_status()` |
+| AC6 | `tests/integration/verify-on-upload.sh` (AC6) | `c2pa_check_store_row()` (`REPLACE INTO`); `c2pa_check_original_path()` (extension read from the resource row) |
+| AC7 | `tests/integration/verify-on-upload.sh` (AC7) | `c2pa_check_store_row()` (`REPLACE INTO`) |
+| AC8 | `tests/unit/VerificationTest.php` :: `ac8MissingFileIsStoredAsError`, `ac8NoPathIsStoredAsFileMissing`, `ac8UnreadableFileIsStoredAsError`, `ac8VerifierExceptionIsStoredAsErrorWithFileFacts`, `anUnexpectedVerifierStateIsAnError`; `tests/unit/UploadHookTest.php` :: `aDatabaseFailureNeverReachesTheUpload`, `exceptionModeIsRestoredWhenItWasUnset`, `aWarningIsCaughtAndShowsNothing`; `tests/integration/verify-on-upload.sh` (AC8: error log) | `c2pa_check_verify_resource()`; `c2pa_check_upload_hook()` |
+| AC9 | `tests/unit/VerificationTest.php` :: `ac9NotOperationalDoesNothing`; `tests/unit/UploadHookTest.php` :: `ac9NotOperationalTouchesNothing` | `c2pa_check_verify_resource()`; `c2pa_check_environment()` (SPEC-001) |
+| AC10 | `tests/integration/verify-on-upload.sh` (AC10, per upload); `tests/unit/UploadHookTest.php` :: `ac10ThePluginsOnlyDatabaseWriteIsItsOwnTable` | `c2pa_check_store_row()`; `c2pa_check_original_path()` (`generate` false) |
+| AC11 | `tests/integration/verify-on-upload.sh` (AC11); `tests/unit/VerificationTest.php` :: `ac11RowOfThePersonalFixtureHoldsNoPersonalValues` | `c2pa_check_verify_stream()` (no explanations); `c2pa_check_verify_resource()` (no exception messages) |
+
+Unit tests are in group `SPEC-002`. Source paths are below `plugin/c2pa_check/`.
+
+Notes from implementation:
+
+- `ps_query()` ends a failed query with `errorhandler()` and `exit()`
+  (`include/database_functions.php`, end of `ps_query()`). The hook sets
+  `$use_error_exception` while it runs, so `errorhandler()` throws instead
+  and the hook catches it; the previous value is restored.
+- The verifier is installed by Composer since SPEC-001 amendment 1; "bundled
+  verifier" in the scope above means that installed copy.
+- The integration test for AC7 changes `config.php` and waits 3 seconds:
+  the image runs opcache with `revalidate_freq` 2, so Apache may serve the
+  old configuration for up to 2 seconds.
+- The integration test was written after the hook; it was seen red by
+  running it with `hooks/all.php` removed (26 checks failed).

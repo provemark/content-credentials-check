@@ -13,6 +13,9 @@ parameters:
             # ResourceSpace language files: data in ResourceSpace's required
             # format ($lang[...] = ...); their keys are checked by SetupPageTest.
             - plugin/c2pa_check/languages
+            # Fake ResourceSpace functions for one unit test; their signatures
+            # are the stubs' (scanFiles), so analysing both would clash.
+            - tests/unit/fixtures/resourcespace/fakes.php
     scanDirectories:
         - plugin/c2pa_check/vendor/provemark/c2pa-verifier/src
     scanFiles:
