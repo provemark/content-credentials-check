@@ -349,3 +349,25 @@ README are where the disclosure lives.
   `valid` says the file is unchanged since signing and that the signer is
   not checked, so it does not suggest the content is true.
 - Decided by Maurice: draft the panel first.
+
+## 2026-12-08 — SPEC-004 step 1: panel renderer and language strings
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: first step of SPEC-004: the render function and the texts, with
+  unit tests, without the hook.
+- Produced: `plugin/c2pa_check/include/panel.php`
+  (`c2pa_check_render_panel()`, `c2pa_check_failure_codes()`); the panel
+  strings in `languages/en.php` (status sentences as approved, labels, six
+  failure-code sentences); `tests/unit/PanelTest.php` (19 tests, group
+  SPEC-004).
+- Measured: all 19 tests seen red (file missing), then once more on a
+  missing semicolon in the language file, then green on PHP 8.5 and 8.3
+  with all static checks. Mutation checks: printing a failure code
+  unescaped, showing the administrator details to everyone, and accepting
+  unreadable failure codes each make a test fail.
+- Reasoned: values are escaped with `htmlspecialchars()` (ENT_QUOTES,
+  UTF-8), as ResourceSpace's `escape()` does, so the function needs no
+  ResourceSpace; a row that cannot be read is shown as `error` rather than
+  guessed; failure URIs are not shown, only codes.
+- Decided by Maurice: SPEC-004 approved with the status sentences as
+  drafted; approved this step.

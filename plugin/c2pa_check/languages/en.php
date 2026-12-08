@@ -1,6 +1,7 @@
 <?php
 
-// SPEC-001: every string the plugin shows, in English.
+// Every string the plugin shows, in English: SPEC-001 (setup page) and
+// SPEC-004 (panel on the resource page).
 
 $lang['c2pa_check_title'] = 'Content Credentials check';
 $lang['c2pa_check_environment'] = 'Environment';
@@ -29,3 +30,29 @@ $lang['c2pa_check_reason_not_loadable'] = 'Could not be loaded';
 $lang['c2pa_check_reason_not_attempted'] = 'Not attempted';
 $lang['c2pa_check_reason_not_found'] = 'Not found';
 $lang['c2pa_check_reason_not_working'] = 'Does not run';
+
+// SPEC-004: panel on the resource page. Status sentences as approved.
+$lang['c2pa_check_panel_title'] = 'Content Credentials';
+$lang['c2pa_check_status_trusted'] = 'Content Credentials verified; the signer is on a trust list.';
+$lang['c2pa_check_status_valid'] = 'Content Credentials intact: the file has not changed since it was signed. '
+    . 'The signer is not checked against a trust list.';
+$lang['c2pa_check_status_invalid'] = 'Content Credentials present but they do not verify: '
+    . 'the file or its credentials changed after signing, or are damaged.';
+$lang['c2pa_check_status_none'] = 'This file has no Content Credentials.';
+$lang['c2pa_check_status_unsupported'] = 'This file format is not checked for Content Credentials.';
+$lang['c2pa_check_status_error'] = 'The Content Credentials could not be checked.';
+$lang['c2pa_check_status_not_checked'] = 'Not checked. The file was uploaded before the plugin was active.';
+
+$lang['c2pa_check_panel_checked'] = 'Checked';
+$lang['c2pa_check_panel_verifier'] = 'verifier';
+$lang['c2pa_check_panel_format'] = 'Format';
+$lang['c2pa_check_panel_sha256'] = 'SHA-256 of the checked file';
+$lang['c2pa_check_panel_reason'] = 'Reason';
+
+// Failure codes (C2PA 2.4 section 15) with a sentence; others show the code only.
+$lang['c2pa_check_code_assertion.dataHash.mismatch'] = 'The file content changed after it was signed.';
+$lang['c2pa_check_code_assertion.hashedURI.mismatch'] = 'A part of the Content Credentials changed after signing.';
+$lang['c2pa_check_code_claimSignature.mismatch'] = 'The signature does not match what was signed.';
+$lang['c2pa_check_code_signingCredential.untrusted'] = 'The signer is not on a trust list.';
+$lang['c2pa_check_code_signingCredential.expired'] = 'The signer certificate was not valid at the time of signing.';
+$lang['c2pa_check_code_general.error'] = 'The verifier could not read the file.';
