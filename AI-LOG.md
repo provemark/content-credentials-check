@@ -641,3 +641,23 @@ README are where the disclosure lives.
   does not load. With the line, all green. All static checks and the seven
   integration tests pass.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-005 drafted: download and map warnings
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft a spec for the two ResourceSpace-specific warnings of
+  `PROPOSAL.md` section 4; asked mid-way how to prevent downloads from
+  breaking the credentials.
+- Produced: `specs/SPEC-005-download-and-map-warnings.md`, status `draft`
+  (causes `strip`, `write_forced`, `write_optional`; map warning; AC1–AC10;
+  advice per cause).
+- Measured: in the development installation 20 fields have an ExifTool
+  mapping, 0 are writable. Read at r30336 (release in Docker): the
+  download conditions in `pages/download.php` and `write_metadata()`,
+  `$force_exiftool_write_metadata` hiding the user preference and the
+  collection check box, `stripMetadata()` not checking the extension,
+  `extract_exif_comment()` skipping extensions in `$exiftool_no_process`.
+- Reasoned: collection downloads follow the same rules (read, not
+  measured); "can break" rather than "will break", because field values
+  and the file's own metadata decide each download.
+- Decided by Maurice: asked for this draft.
