@@ -985,3 +985,16 @@ README are where the disclosure lives.
   and then the user's language file (`include/plugin_functions.php`
   `register_plugin_language()`).
 - Decided by Maurice: asked for the README.
+
+## 2026-12-08 — SPEC-008 drafted: Dutch language file
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the Dutch language file (with the README).
+- Produced: `specs/SPEC-008-dutch-strings.md`, status `draft`, because a
+  Dutch interface is new visible behaviour and needs an approved spec
+  first: every key of `en.php`, placeholders and setting names kept,
+  ResourceSpace's own Dutch terms; AC1–AC5.
+- Measured: nothing run. Read at r30336: `register_plugin_language()`
+  (English first, then the user's language), ResourceSpace's `nl.php`
+  (`Bronnen`, `Collectie`, `Opties`, `Toestemming geweigerd.`).
+- Decided by Maurice: asked for the language file.
