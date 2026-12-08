@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -101,8 +101,8 @@ belongs to that resource.
   `geo_lat` and `geo_long` of the resource are both set, one sentence with
   advice. It is per resource and can be fixed per resource (clear the map
   position) or for the installation (`$disable_geocoding`).
-- **Resource page, one short line** — only if the open question below is
-  answered yes: when the verdict is `trusted` or `valid` and the setup
+- **Resource page, one short line** (decided 2026-12-08, see open
+  questions): when the verdict is `trusted` or `valid` and the setup
   section lists at least one cause for this resource's extension: "Downloads
   of the original can break these Content Credentials; see the plugin's
   setup page." No causes and no advice on the resource page.
@@ -192,7 +192,7 @@ globals in `docker/config.php` (as SPEC-002 AC7 does).
   - Then there is no map warning, no PHP warning, and the rest of the panel
     is unchanged.
 
-- **AC9 — Short line** *(only if the open question is answered yes)*
+- **AC9 — Short line**
   - Given the verdict is `trusted` or `valid` and the decision function
     gives at least one cause for the resource's extension
   - Then the panel shows the short line and a link to the setup page.
@@ -271,9 +271,9 @@ by the plugin.
 
 ## Open questions
 
-- **The short line on the resource page** (blocker for AC9 only): show
-  it, or nothing at all about downloads on the resource page? Proposal:
-  show it. The setup page is where the cause is fixed, but an
+- **The short line on the resource page** — resolved 2026-12-08 by
+  Maurice: show it. Was: show it, or nothing at all about downloads on the
+  resource page? Proposal was: show it. The setup page is where the cause is fixed, but an
   administrator looking at a signed file is where the risk is noticed; one
   line with a link costs little. If the answer is no, AC9 and the field
   count on the resource page are dropped.

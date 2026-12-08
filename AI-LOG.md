@@ -675,3 +675,11 @@ README are where the disclosure lives.
 - Reasoned: the causes are installation settings, so repeating them on
   every resource page is noise; the setup page is where they are fixed.
 - Decided by Maurice: asked for this revision. Open: the short line.
+
+## 2026-12-08 — SPEC-005 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval; the short line on the resource page is shown.
+- Produced: SPEC-005 set to `approved`; the open question on the short line
+  resolved; AC9 no longer conditional.
+- Decided by Maurice: approved SPEC-005, with the short line.
