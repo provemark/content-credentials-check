@@ -1089,3 +1089,20 @@ README are where the disclosure lives.
   from the plugin; TIFFs checked under 0.12.1 still need a re-check, which
   no spec covers.
 - Decided by Maurice: approved amendment 4 and asked for the upgrade.
+
+## 2026-12-08 — SPEC-009 drafted: re-check after a verifier update
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft the spec for checking resources again.
+- Produced: `specs/SPEC-009-recheck-after-verifier-update.md`, status
+  `draft`: the cron scan also selects rows whose `verifier_version`
+  differs from the installed version; error rows record the installed
+  version; resources without a row first; a count on the setup page;
+  AC1–AC7; three blocking open questions (which rows, order, error rows).
+- Measured: nothing run. Read in the code: `c2pa_check_verify_resource()`
+  stores `verifier_version` NULL on error rows, so a selection on "version
+  differs" alone would pick them on every run; the environment check
+  already holds the installed version.
+- Reasoned: cost from the earlier measurement (about 20 resources a
+  second, about 6,000 per 300-second run).
+- Decided by Maurice: asked for the draft.
