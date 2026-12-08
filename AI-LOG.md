@@ -571,3 +571,28 @@ README are where the disclosure lives.
   criterion accepts exactly that error, at that place, for `src/` only.
 - Decided by Maurice: asked for this draft. Step 1 (prune script, tests)
   is built but not committed until the revision is decided.
+
+## 2026-12-08 — SPEC-001 amendment 2 step 1: ship only the verifier's source
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval of the revised AC12 and finish step 1
+  (AC11, AC12).
+- Produced: `tools/prune-vendor.php` (keeps `src/`, `LICENSE`,
+  `composer.json` of `vendor/provemark/c2pa-verifier`; refuses any other
+  directory, a link, or a package without `src/`; removes links without
+  following them); `post-install-cmd` and `post-update-cmd` in
+  `plugin/c2pa_check/composer.json`; `tests/unit/PruneVendorTest.php`
+  (5 tests); two AC11 tests in `tests/unit/DependencyTest.php`;
+  `tests/integration/plugin-http.sh` (AC12, revised). Revised AC12 set to
+  `approved`.
+- Measured: new unit tests seen red (5 failing; the two refusal tests
+  passed only because the script did not exist yet), then 129 green.
+  `composer install --no-dev` now leaves 1.1 MB instead of 7.8 MB;
+  `composer.lock` unchanged. HTTP test before pruning: 10 failures
+  (`bin/fuzz.php`, `bin/graph-fuzz.php`, 7 `src/` classes, error log);
+  after pruning and with the revised AC12: all 135 files pass, 7 of them
+  in the allowed way. Planted files (a `bin/` script with output, another
+  fatal error in `src/`, a class-not-found off the declaration line) each
+  fail the test. Mutation: removing the directory-name guard fails a
+  refusal test. All static checks and the five integration tests pass.
+- Decided by Maurice: approved the revised AC12 and this step.

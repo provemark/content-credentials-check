@@ -10,7 +10,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SPEC-001 amendment 1, AC8: the verifier is a pinned Composer dependency of
- * the plugin, installed without Composer's platform check.
+ * the plugin, installed without Composer's platform check. Amendment 2,
+ * AC11: of the installed package only src/, LICENSE and composer.json ship.
  */
 #[Group('SPEC-001')]
 final class DependencyTest extends TestCase
@@ -98,5 +99,26 @@ final class DependencyTest extends TestCase
     public function ac8NoBundledCopyRemains(): void
     {
         self::assertDirectoryDoesNotExist(self::PLUGIN . '/lib');
+    }
+
+    #[Test]
+    public function ac11ComposerRunsThePruneScriptAfterInstallAndUpdate(): void
+    {
+        $composer = self::json(self::PLUGIN . '/composer.json');
+        $prune = '@php ../../tools/prune-vendor.php vendor/provemark/c2pa-verifier';
+
+        self::assertIsArray($composer['scripts'] ?? null);
+        self::assertSame([$prune], $composer['scripts']['post-install-cmd'] ?? null);
+        self::assertSame([$prune], $composer['scripts']['post-update-cmd'] ?? null);
+    }
+
+    #[Test]
+    public function ac11OnlySrcLicenseAndComposerJsonAreInstalled(): void
+    {
+        $dir = self::PLUGIN . '/vendor/provemark/c2pa-verifier';
+        $entries = array_values(array_diff((array) scandir($dir), ['.', '..']));
+        sort($entries);
+
+        self::assertSame(['LICENSE', 'composer.json', 'src'], $entries, 'run composer install in plugin/c2pa_check');
     }
 }

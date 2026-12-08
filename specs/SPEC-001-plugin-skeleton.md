@@ -480,7 +480,7 @@ nor scanned, and nothing says so.
   - Then each answers either HTTP 200 with an empty body, or (only
     `pages/setup.php`) ResourceSpace's redirect to the login page; no
     answer is HTTP 500, and the Apache error log gains no entry.
-  - *Replaced by "AC12, revised" below once that is approved.*
+  - *Replaced by "AC12, revised" below (approved 2026-12-08).*
 
 - **AC13 — Rows go with the resource** *(happy path and error path)*
   - Given a resource with a row in both plugin tables
@@ -500,13 +500,13 @@ nor scanned, and nothing says so.
     for the plugin and an upload by a user of a non-administrator group is
     verified and scanned (integration test).
 
-### AC12, revised (draft)
+### AC12, revised
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | draft                         |
+| Status   | approved                      |
 | Proposed | 2026-12-08                    |
-| Approved | —                             |
+| Approved | Maurice van Loon, 2026-12-08  |
 
 **Why.** Measured while building AC11 (2026-12-08): after pruning, the
 `bin/` scripts are gone, but 7 of the 135 PHP files the HTTP test requested
