@@ -211,3 +211,24 @@ README are where the disclosure lives.
 - Reasoned: ResourceSpace's error handler shows warnings on the page rather
   than in the error log, so "no errors" is checked in both places.
 - Decided by Maurice: go ahead with step 3.
+
+## 2026-12-08 — SPEC-002 drafted: verify on upload
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-002, inspection on upload.
+- Produced: `specs/SPEC-002-verify-on-upload.md`, status `draft`. Scoped to
+  the verdict only; privacy findings proposed as SPEC-003.
+- Measured: read in release 11.0 r30336 where `upload_file()` fires
+  `uploadfilesuccess` (after storing the file and, unless deferred, after
+  metadata extraction), that it fires twice with `$upload_then_process`,
+  which paths call `upload_file()`, how `hook()` passes the parameter by
+  name, the `dbstruct` CSV format and that plugin tables are created lazily
+  by `check_db_structs()`. Ran the verifier CLI on fixture C, an altered
+  copy, a copy with a damaged signature box, fixture A and a text file:
+  `has_manifest` false with `format` `unknown` marks an unsupported format,
+  which the verifier's `validation_state` (`Invalid`) does not show.
+- Reasoned: store a plugin status (`valid`, `invalid`, `none`,
+  `unsupported`, `error`) rather than the verifier's state alone; store no
+  explanations, names or values, because explanations can quote manifest
+  content.
+- Decided by Maurice: draft SPEC-002.
