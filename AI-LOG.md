@@ -333,3 +333,19 @@ README are where the disclosure lives.
 - Decided by Maurice: approved this step.
 - Correction (same day): this entry first gave 52 integration checks; the
   script runs 46, counted from its output.
+
+## 2026-12-08 — SPEC-004 drafted: panel on the resource page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft the panel that shows the stored verdict, before SPEC-003.
+- Produced: `specs/SPEC-004-view-panel.md`, status `draft` (number 003 stays
+  reserved for privacy findings).
+- Measured: read in release 11.0 r30336 that `pages/view.php` line 1514
+  calls `hook("custompanels")` below the resource display; that five
+  bundled plugins use it with `RecordBox`/`RecordPanel` markup and return
+  false; that `consentmanager` and `licensemanager` show nothing when the
+  share key `$k` is set.
+- Reasoned: the panel reads the stored row and never verifies; wording for
+  `valid` says the file is unchanged since signing and that the signer is
+  not checked, so it does not suggest the content is true.
+- Decided by Maurice: draft the panel first.
