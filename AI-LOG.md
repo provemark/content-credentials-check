@@ -707,3 +707,25 @@ README are where the disclosure lives.
   static checks and the eight integration tests pass. Setup page looked
   at in the browser.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-005 step 2: map warning on the resource page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: second step of SPEC-005 (AC7, AC8).
+- Produced: for administrators the view hook reads `geo_lat`, `geo_long`
+  and `file_extension` (own try, so a failure leaves the panel);
+  `c2pa_check_render_panel()` and `c2pa_check_render_privacy()` take the
+  resource row and show the map warning when SPEC-003 found a location in
+  the file and both map fields are set; string in `languages/en.php`;
+  fakes extended (resource rows, a query that throws for one table);
+  unit tests in `PanelPrivacyTest` and `ViewHookTest`;
+  `tests/integration/map-warning.sh`.
+- Measured: unit tests red (7 errors, 2 failures) and integration test red
+  (4 checks) before implementing, then all green. Two test corrections, no
+  code fault: an existing view-hook test counted two queries (administrators
+  now cause three), and the integration test looked for an apostrophe the
+  panel rightly escapes. macOS bash 3.2 has no associative arrays; the test
+  uses plain variables. Mutation: dropping the "location in the file"
+  condition fails 2 unit tests. All static checks and the nine integration
+  tests pass.
+- Decided by Maurice: approved this step.

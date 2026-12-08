@@ -149,7 +149,7 @@ final class ViewHookTest extends TestCase
         $html = self::runHook();
 
         self::assertStringContainsString('data-c2pa-privacy="done"', $html);
-        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertCount(3, FakeResourceSpace::$queries, 'verdict, privacy and (SPEC-005) resource');
         $query = FakeResourceSpace::$queries[1];
         $select = '/^SELECT .+ FROM c2pa_check_privacy WHERE resource = \?$/';
         self::assertMatchesRegularExpression($select, $query['sql']);
@@ -165,6 +165,65 @@ final class ViewHookTest extends TestCase
         $html = self::runHook();
 
         self::assertStringNotContainsString('data-c2pa-privacy', $html);
+        self::assertCount(1, FakeResourceSpace::$queries);
+    }
+
+    // --- SPEC-005 AC7, AC8: map position, administrators only ---
+
+    /** @return list<array<string, string|null>> */
+    private static function dPrivacy(): array
+    {
+        return [[
+            'status' => 'done',
+            'findings' => '[{"category":"location","where":"file","item":"GPS:GPSLatitude"}]',
+        ]];
+    }
+
+    #[Test]
+    public function spec005AdministratorGetsTheMapWarning(): void
+    {
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$privacyRows = self::dPrivacy();
+        FakeResourceSpace::$resourceRows = [['geo_lat' => '52.4', 'geo_long' => '3.6', 'file_extension' => 'jpg']];
+        FakeResourceSpace::$permissions = ['a'];
+
+        $html = self::runHook();
+
+        self::assertStringContainsString('data-c2pa-map-warning', $html);
+        $resource = array_values(array_filter(
+            FakeResourceSpace::$queries,
+            static fn (array $q): bool => preg_match('/\bFROM resource\b/', $q['sql']) === 1
+        ));
+        self::assertCount(1, $resource);
+        $select = '/^SELECT geo_lat, geo_long, file_extension FROM resource WHERE ref = \?$/';
+        self::assertMatchesRegularExpression($select, $resource[0]['sql']);
+        self::assertSame(['i', 38], $resource[0]['parameters']);
+    }
+
+    #[Test]
+    public function spec005Ac8AFailingResourceQueryLeavesThePanelWithoutTheWarning(): void
+    {
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$privacyRows = self::dPrivacy();
+        FakeResourceSpace::$queryThrowsFor = 'FROM resource ';
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['use_error_exception'] = 'before';
+
+        $html = self::runHook();
+
+        self::assertStringContainsString('data-c2pa-status="valid"', $html);
+        self::assertStringContainsString('data-c2pa-privacy="done"', $html);
+        self::assertStringNotContainsString('data-c2pa-map-warning', $html);
+        self::assertSame('before', $GLOBALS['use_error_exception']);
+    }
+
+    #[Test]
+    public function spec005UserCausesNoResourceQuery(): void
+    {
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$resourceRows = [['geo_lat' => '52.4', 'geo_long' => '3.6', 'file_extension' => 'jpg']];
+
+        self::assertStringNotContainsString('data-c2pa-map-warning', self::runHook());
         self::assertCount(1, FakeResourceSpace::$queries);
     }
 }

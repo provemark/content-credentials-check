@@ -209,4 +209,68 @@ final class PanelPrivacyTest extends TestCase
         self::assertSame(1, substr_count($html, '<li data-category='), 'only the known category and place');
         self::assertStringContainsString(self::t('c2pa_check_where_file'), self::line($html, 'location'));
     }
+
+    // --- SPEC-005 AC7: map warning ---
+
+    /**
+     * @param array<string, string|null>|null $privacy
+     * @param array<string, string|null>|null $resource
+     */
+    private static function renderWithResource(?array $privacy, ?array $resource, bool $admin = true): string
+    {
+        return c2pa_check_render_panel(self::verdict(), self::lang(), $admin, $privacy, $resource);
+    }
+
+    /** @return array<string, string|null> */
+    private static function mapped(?string $lat = '52.4', ?string $long = '3.6'): array
+    {
+        return ['geo_lat' => $lat, 'geo_long' => $long, 'file_extension' => 'jpg'];
+    }
+
+    #[Test]
+    public function spec005Ac7FileLocationAndMapPositionGiveTheWarning(): void
+    {
+        $html = self::renderWithResource(self::privacy(self::dFindings()), self::mapped());
+
+        self::assertStringContainsString('data-c2pa-map-warning', $html);
+        self::assertSame(1, substr_count($html, self::t('c2pa_check_map_warning')));
+    }
+
+    /** @return iterable<string, array{list<array{string, string, string}>, array<string, string|null>|null}> */
+    public static function noMapWarning(): iterable
+    {
+        yield 'no map position' => [self::dFindings(), self::mapped(null, null)];
+        yield 'only latitude' => [self::dFindings(), self::mapped('52.4', null)];
+        yield 'empty strings' => [self::dFindings(), self::mapped('', '')];
+        yield 'no resource row' => [self::dFindings(), null];
+        yield 'location only in the manifest' =>
+            [[['location', 'manifest', 'stds.exif/exif:GPSLatitude']], self::mapped()];
+        yield 'file findings without location' => [[['device_serial', 'file', 'ExifIFD:SerialNumber']], self::mapped()];
+        yield 'nothing found' => [[], self::mapped()];
+    }
+
+    /**
+     * @param list<array{string, string, string}> $findings
+     * @param array<string, string|null>|null     $resource
+     */
+    #[Test]
+    #[DataProvider('noMapWarning')]
+    public function spec005Ac7NoWarningOtherwise(array $findings, ?array $resource): void
+    {
+        $html = self::renderWithResource(self::privacy($findings), $resource);
+
+        self::assertStringNotContainsString('data-c2pa-map-warning', $html);
+        self::assertStringNotContainsString(self::t('c2pa_check_map_warning'), $html);
+    }
+
+    #[Test]
+    public function spec005Ac7NoWarningForAnErrorRowOrNoRowOrANonAdministrator(): void
+    {
+        $none = self::renderWithResource(self::privacy([], 'error'), self::mapped())
+            . self::renderWithResource(null, self::mapped())
+            . self::renderWithResource(['status' => 'done', 'findings' => '{x'], self::mapped())
+            . self::renderWithResource(self::privacy(self::dFindings()), self::mapped(), admin: false);
+
+        self::assertStringNotContainsString('data-c2pa-map-warning', $none);
+    }
 }

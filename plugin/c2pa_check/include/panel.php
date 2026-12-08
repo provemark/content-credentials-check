@@ -14,10 +14,16 @@ declare(strict_types=1);
  *
  * @param array<array-key, mixed>|null $row     as ps_query() returns it; null: no row
  * @param array<string, string>        $lang
- * @param array<array-key, mixed>|null $privacy the SPEC-003 row; shown to administrators only
+ * @param array<array-key, mixed>|null $privacy  the SPEC-003 row; shown to administrators only
+ * @param array<array-key, mixed>|null $resource geo_lat, geo_long, file_extension (SPEC-005); administrators only
  */
-function c2pa_check_render_panel(?array $row, array $lang, bool $isAdmin, ?array $privacy = null): string
-{
+function c2pa_check_render_panel(
+    ?array $row,
+    array $lang,
+    bool $isAdmin,
+    ?array $privacy = null,
+    ?array $resource = null,
+): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e($lang[$key] ?? $key);
     $text = static fn (mixed $value): string => is_string($value) ? $value : '';
@@ -80,7 +86,7 @@ function c2pa_check_render_panel(?array $row, array $lang, bool $isAdmin, ?array
     }
 
     if ($isAdmin && $privacy !== null) {
-        $html .= c2pa_check_render_privacy($privacy, $lang);
+        $html .= c2pa_check_render_privacy($privacy, $lang, $resource);
     }
 
     $html .= '<div class="clearerleft"></div></div>';
@@ -122,10 +128,14 @@ function c2pa_check_failure_codes(mixed $json): ?array
  * and places from the plugin's own lists are shown, never an item or value.
  * A row that cannot be read is shown as an error, without a PHP warning.
  *
- * @param array<array-key, mixed> $privacy as ps_query() returns it
- * @param array<string, string>   $lang
+ * SPEC-005 AC7: when the file had a location in its own metadata and the
+ * resource has a map position, a warning that ResourceSpace copied it there.
+ *
+ * @param array<array-key, mixed>      $privacy  as ps_query() returns it
+ * @param array<string, string>        $lang
+ * @param array<array-key, mixed>|null $resource geo_lat and geo_long as ps_query() returns them
  */
-function c2pa_check_render_privacy(array $privacy, array $lang): string
+function c2pa_check_render_privacy(array $privacy, array $lang, ?array $resource = null): string
 {
     $t = static fn (string $key): string => htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $categories = ['location', 'device_serial', 'person_name', 'contact', 'identity'];
@@ -175,6 +185,11 @@ function c2pa_check_render_privacy(array $privacy, array $lang): string
     $html .= '</ul>';
     if ($inCredentials) {
         $html .= '<p class="c2pa-check-privacy-warning">' . $t('c2pa_check_privacy_warning') . '</p>';
+    }
+    $set = static fn (mixed $value): bool => is_numeric($value);
+    $mapped = $set($resource['geo_lat'] ?? null) && $set($resource['geo_long'] ?? null);
+    if (isset($where['location']['file']) && $mapped) {
+        $html .= '<p class="c2pa-check-privacy-warning" data-c2pa-map-warning>' . $t('c2pa_check_map_warning') . '</p>';
     }
     return $html . '</div>';
 }

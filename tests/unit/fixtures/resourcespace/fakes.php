@@ -25,13 +25,22 @@ function ps_query(
         'parameters' => $parameters,
         'exceptionMode' => $GLOBALS['use_error_exception'] ?? null,
     ];
-    if (FakeResourceSpace::$queryThrows) {
+    if (
+        FakeResourceSpace::$queryThrows
+        || (FakeResourceSpace::$queryThrowsFor !== null && str_contains($sql, FakeResourceSpace::$queryThrowsFor))
+    ) {
         throw new ErrorException('fake database failure');
     }
     if (!str_starts_with(ltrim($sql), 'SELECT')) {
         return [];
     }
-    return str_contains($sql, 'c2pa_check_privacy') ? FakeResourceSpace::$privacyRows : FakeResourceSpace::$selectRows;
+    if (str_contains($sql, 'c2pa_check_privacy')) {
+        return FakeResourceSpace::$privacyRows;
+    }
+    if (preg_match('/\bFROM resource\b/', $sql) === 1) {
+        return FakeResourceSpace::$resourceRows;
+    }
+    return FakeResourceSpace::$selectRows;
 }
 
 function checkperm($perm): bool

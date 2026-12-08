@@ -88,3 +88,8 @@ $lang['c2pa_check_downloads_cause_write_forced'] = 'Every download writes metada
     . 'writable. Set those fields to read-only, or set $exiftool_write_option = false.';
 $lang['c2pa_check_downloads_no_process'] = 'Metadata is not written to files whose extension is listed in '
     . '$exiftool_no_process. Previews never carry Content Credentials.';
+
+// SPEC-005: map position, in the panel for administrators.
+$lang['c2pa_check_map_warning'] = 'The GPS location in this file has been copied to the resource\'s map position, '
+    . 'which everyone who can see this resource can see. Removing metadata on download does not remove it. '
+    . 'Clear the map position of this resource, or set $disable_geocoding for the whole installation.';

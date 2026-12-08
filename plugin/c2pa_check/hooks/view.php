@@ -36,18 +36,29 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
         $row = $rows[0] ?? null;
         $isAdmin = checkperm('a');
         $privacy = null;
+        $resource = null;
         if ($isAdmin) { // SPEC-003 AC9: administrators only, so others cause no query
             $privacyRows = ps_query(
                 'SELECT status, findings FROM c2pa_check_privacy WHERE resource = ?',
                 ['i', (int) $ref]
             );
             $privacy = is_array($privacyRows[0] ?? null) ? $privacyRows[0] : null;
+            try { // SPEC-005 AC8: without the map position the panel still renders
+                $resourceRows = ps_query(
+                    'SELECT geo_lat, geo_long, file_extension FROM resource WHERE ref = ?',
+                    ['i', (int) $ref]
+                );
+                $resource = is_array($resourceRows[0] ?? null) ? $resourceRows[0] : null;
+            } catch (Throwable) {
+                $resource = null;
+            }
         }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
             c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
             $isAdmin,
-            $privacy
+            $privacy,
+            $resource
         );
     } catch (Throwable) {
         $html = '';
