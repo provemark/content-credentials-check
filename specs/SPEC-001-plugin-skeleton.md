@@ -281,9 +281,9 @@ Notes from implementation:
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | draft                         |
+| Status   | approved                      |
 | Proposed | 2026-12-08                    |
-| Approved | —                             |
+| Approved | Maurice van Loon, 2026-12-08  |
 
 When approved, the changes below replace the parts of this spec they name;
 the sections above stay as the record of what was first approved and built.
