@@ -93,3 +93,40 @@ $lang['c2pa_check_downloads_no_process'] = 'Metadata is not written to files who
 $lang['c2pa_check_map_warning'] = 'The GPS location in this file has been copied to the resource\'s map position, '
     . 'which everyone who can see this resource can see. Removing metadata on download does not remove it. '
     . 'Clear the map position of this resource, or set $disable_geocoding for the whole installation.';
+
+// SPEC-006: scan of the existing library and the report
+$lang['c2pa_check_scan_title'] = 'Existing resources';
+$lang['c2pa_check_scan_not_checked'] = '%n resources are not yet checked.';
+$lang['c2pa_check_scan_all_checked'] = 'All resources are checked.';
+$lang['c2pa_check_scan_unknown'] = 'The number of resources not yet checked could not be read.';
+$lang['c2pa_check_scan_cron'] = 'Resources that were there before the plugin are checked when ResourceSpace\'s '
+    . 'cron job runs; if this number does not go down, the cron job is not running:';
+$lang['c2pa_check_scan_report_link'] = 'Open the report';
+$lang['c2pa_check_report_title'] = 'Content Credentials report';
+$lang['c2pa_check_report_scope_unreadable'] = 'The number of resources could not be read.';
+$lang['c2pa_check_report_rows_unreadable'] = 'The stored results could not be read; the report below is empty.';
+$lang['c2pa_check_report_in_scope'] = 'Resources';
+$lang['c2pa_check_report_checked'] = 'Checked';
+$lang['c2pa_check_report_not_checked'] = 'Not yet checked';
+$lang['c2pa_check_report_without_file'] = 'Without a file';
+$lang['c2pa_check_report_verdicts'] = 'Content Credentials';
+$lang['c2pa_check_report_verdict_trusted'] = 'Verified, signer on a trust list';
+$lang['c2pa_check_report_verdict_valid'] = 'Intact';
+$lang['c2pa_check_report_verdict_invalid'] = 'Do not verify';
+$lang['c2pa_check_report_verdict_none'] = 'None';
+$lang['c2pa_check_report_verdict_unsupported'] = 'Format not checked';
+$lang['c2pa_check_report_verdict_error'] = 'Could not be checked';
+$lang['c2pa_check_report_personal_data'] = 'Personal data (resources)';
+$lang['c2pa_check_report_in_file'] = 'In the file metadata';
+$lang['c2pa_check_report_in_credentials'] = 'In the Content Credentials';
+$lang['c2pa_check_report_map'] = 'GPS location copied to the map position';
+$lang['c2pa_check_report_list_title'] = 'Resources that need attention';
+$lang['c2pa_check_report_shown'] = 'Showing %shown of %total.';
+$lang['c2pa_check_report_csv'] = 'Download the full list as CSV';
+$lang['c2pa_check_report_nothing'] = 'No resource needs attention.';
+$lang['c2pa_check_report_col_resource'] = 'Resource';
+$lang['c2pa_check_report_col_verdict'] = 'Content Credentials';
+$lang['c2pa_check_report_col_map'] = 'Map position copied';
+$lang['c2pa_check_report_col_checked_at'] = 'Checked at';
+$lang['c2pa_check_report_yes'] = 'yes';
+$lang['c2pa_check_report_no'] = 'no';

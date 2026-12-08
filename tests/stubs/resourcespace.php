@@ -5,6 +5,21 @@
 // 11.0 r30336; keep in step with the source when a new call is added.
 
 /**
+ * include/general_functions.php line 20: a user-submitted parameter from
+ * POST, GET or a cookie, in that order; $default when absent or when it fails
+ * $type_check (default: is_string).
+ *
+ * @param string $param
+ * @param mixed  $default
+ * @param bool   $force_numeric deprecated
+ * @return mixed
+ */
+function getval($param, $default, $force_numeric = false, ?callable $type_check = null)
+{
+    return $default;
+}
+
+/**
  * include/general_functions.php line 2523.
  *
  * @param string|null $checked_path

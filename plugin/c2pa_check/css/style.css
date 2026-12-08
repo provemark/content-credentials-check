@@ -106,3 +106,14 @@
 .c2pa-check-downloads li {
     margin: 4px 0;
 }
+
+/* SPEC-006: setup page line and report */
+.c2pa-check-scan,
+.c2pa-check-report-summary,
+.c2pa-check-report-list {
+    margin-top: 1em;
+}
+
+.c2pa-check-report-list td {
+    vertical-align: top;
+}

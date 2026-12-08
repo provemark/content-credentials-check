@@ -98,3 +98,37 @@ function c2pa_check_render_downloads(?array $causes, array $lang): string
     }
     return $html . '<p>' . $t('c2pa_check_downloads_no_process') . '</p></div>';
 }
+
+/**
+ * SPEC-006 AC9: how many resources are not yet checked, a link to the
+ * report, and that the scan runs with ResourceSpace's cron job. Null: the
+ * number could not be read.
+ *
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_scan_status(?int $notChecked, array $lang, string $reportUrl): string
+{
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
+
+    if ($notChecked === null) {
+        $state = 'unknown';
+        $text = $t('c2pa_check_scan_unknown');
+    } elseif ($notChecked === 0) {
+        $state = '0';
+        $text = $t('c2pa_check_scan_all_checked');
+    } else {
+        $state = (string) $notChecked;
+        $text = $e(str_replace(
+            '%n',
+            (string) $notChecked,
+            is_string($lang['c2pa_check_scan_not_checked'] ?? null) ? $lang['c2pa_check_scan_not_checked'] : '%n'
+        ));
+    }
+
+    return '<div class="c2pa-check-scan" data-c2pa-not-checked="' . $state . '">'
+        . '<h2>' . $t('c2pa_check_scan_title') . '</h2>'
+        . '<p>' . $text . ' ' . $t('c2pa_check_scan_cron') . ' <code>batch/cron.php</code></p>'
+        . '<p><a href="' . $e($reportUrl) . '">' . $t('c2pa_check_scan_report_link') . '</a></p>'
+        . '</div>';
+}

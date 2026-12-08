@@ -1,0 +1,275 @@
+<?php
+
+declare(strict_types=1);
+
+// SPEC-006: the report for administrators, built from the stored rows and
+// rendered as HTML and CSV. Pure: no ResourceSpace function is called here;
+// pages/report.php reads the rows (include/report_data.php) and prints.
+
+const C2PA_CHECK_REPORT_VERDICTS = ['trusted', 'valid', 'invalid', 'none', 'unsupported', 'error'];
+const C2PA_CHECK_REPORT_CATEGORIES = ['location', 'device_serial', 'person_name', 'contact', 'identity'];
+const C2PA_CHECK_REPORT_PLACES = ['file', 'manifest', 'ingredient_manifest'];
+
+/**
+ * Counts and the list from the checked resources' rows (ps_query() shape:
+ * ref, status, pstatus, findings, geo_lat, geo_long, verified_at). A row
+ * without a positive numeric ref is skipped. An unknown verdict counts as
+ * "error"; a privacy row that cannot be read lists the resource as "error"
+ * (SPEC-006 AC7). Unknown findings entries are ignored.
+ *
+ * @param iterable<mixed> $rows
+ * @return array{
+ *     verdicts: array<string, int>,
+ *     categories: array<string, array{file: int, credentials: int}>,
+ *     map: int,
+ *     list: list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
+ *         checked_at: string}>
+ * }
+ */
+function c2pa_check_report_build(iterable $rows): array
+{
+    /** @var array<string, int> $verdicts */
+    $verdicts = array_fill_keys(C2PA_CHECK_REPORT_VERDICTS, 0);
+    /** @var array<string, int> $inFile */
+    $inFile = array_fill_keys(C2PA_CHECK_REPORT_CATEGORIES, 0);
+    $inCredentials = $inFile;
+    $map = 0;
+    $list = [];
+
+    foreach ($rows as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $ref = $row['ref'] ?? null;
+        if (!is_numeric($ref) || (int) $ref <= 0) {
+            continue;
+        }
+        $status = $row['status'] ?? null;
+        $verdict = is_string($status) && in_array($status, C2PA_CHECK_REPORT_VERDICTS, true) ? $status : 'error';
+        $verdicts[$verdict]++;
+
+        [$places, $broken] = c2pa_check_report_places($row['pstatus'] ?? null, $row['findings'] ?? null);
+        foreach ($places as $category => $where) {
+            if (in_array('file', $where, true)) {
+                $inFile[$category]++;
+            }
+            if (array_diff($where, ['file']) !== []) {
+                $inCredentials[$category]++;
+            }
+        }
+        $mapped = in_array('file', $places['location'] ?? [], true)
+            && is_numeric($row['geo_lat'] ?? null) && is_numeric($row['geo_long'] ?? null);
+        if ($mapped) {
+            $map++;
+        }
+
+        $shown = $broken ? 'error' : $verdict;
+        if (in_array($shown, ['invalid', 'error'], true) || $places !== [] || $mapped) {
+            $checkedAt = $row['verified_at'] ?? null;
+            $list[] = [
+                'ref' => (int) $ref,
+                'verdict' => $shown,
+                'places' => $places,
+                'map' => $mapped,
+                'checked_at' => is_string($checkedAt)
+                    && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $checkedAt) === 1 ? $checkedAt : '',
+            ];
+        }
+    }
+
+    $categories = [];
+    foreach (C2PA_CHECK_REPORT_CATEGORIES as $category) {
+        $categories[$category] = ['file' => $inFile[$category] ?? 0, 'credentials' => $inCredentials[$category] ?? 0];
+    }
+    return ['verdicts' => $verdicts, 'categories' => $categories, 'map' => $map, 'list' => $list];
+}
+
+/**
+ * Category => places, in the fixed orders, and whether the row is broken.
+ * Status "error" (the scan failed and said so) is not broken: no findings.
+ *
+ * @return array{array<string, list<string>>, bool}
+ */
+function c2pa_check_report_places(mixed $status, mixed $findings): array
+{
+    if ($status === 'error') {
+        return [[], false];
+    }
+    if ($status !== 'done' || !is_string($findings)) {
+        return [[], true];
+    }
+    $data = json_decode($findings, true);
+    if (!is_array($data) || !array_is_list($data)) {
+        return [[], true];
+    }
+    $found = [];
+    foreach ($data as $entry) {
+        if (!is_array($entry)) {
+            continue;
+        }
+        $category = $entry['category'] ?? null;
+        $where = $entry['where'] ?? null;
+        if (
+            is_string($category) && in_array($category, C2PA_CHECK_REPORT_CATEGORIES, true)
+            && is_string($where) && in_array($where, C2PA_CHECK_REPORT_PLACES, true)
+        ) {
+            $found[$category][$where] = true;
+        }
+    }
+    $places = [];
+    foreach (C2PA_CHECK_REPORT_CATEGORIES as $category) {
+        if (isset($found[$category])) {
+            $places[$category] = array_values(array_filter(
+                C2PA_CHECK_REPORT_PLACES,
+                static fn (string $p): bool => isset($found[$category][$p])
+            ));
+        }
+    }
+    return [$places, false];
+}
+
+/**
+ * "location:file+manifest;person_name:file".
+ *
+ * @param array<string, list<string>> $places
+ */
+function c2pa_check_report_places_text(array $places): string
+{
+    $parts = [];
+    foreach ($places as $category => $where) {
+        $parts[] = $category . ':' . implode('+', $where);
+    }
+    return implode(';', $parts);
+}
+
+/**
+ * The summary. $scope null: the scope query failed, so those numbers are
+ * not shown.
+ *
+ * @param array{in_scope: int, checked: int, not_checked: int, without_file: int}|null $scope
+ * @param array{verdicts: array<string, int>, categories: array<string, array{file: int, credentials: int}>,
+ *     map: int, list: list<mixed>} $report
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_report_summary(?array $scope, array $report, array $lang): string
+{
+    $t = static fn (string $key): string => htmlspecialchars(
+        is_string($lang[$key] ?? null) ? $lang[$key] : $key,
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
+    );
+    $cell = static fn (string $key, int $value): string => '<td data-count="' . $key . '">' . $value . '</td>';
+
+    $html = '<div class="c2pa-check-report-summary" data-c2pa-report="'
+        . ($scope === null ? 'unreadable' : 'ok') . '">';
+    if ($scope === null) {
+        $html .= '<p>' . $t('c2pa_check_report_scope_unreadable') . '</p>';
+    } else {
+        $html .= '<table class="InfoTable">';
+        foreach (['in_scope', 'checked', 'not_checked', 'without_file'] as $key) {
+            $html .= '<tr><th>' . $t('c2pa_check_report_' . $key) . '</th>' . $cell($key, $scope[$key]) . '</tr>';
+        }
+        $html .= '</table>';
+    }
+
+    $html .= '<h2>' . $t('c2pa_check_report_verdicts') . '</h2><table class="InfoTable">';
+    foreach (C2PA_CHECK_REPORT_VERDICTS as $verdict) {
+        $html .= '<tr><th>' . $t('c2pa_check_report_verdict_' . $verdict) . '</th>'
+            . $cell('verdict-' . $verdict, $report['verdicts'][$verdict] ?? 0) . '</tr>';
+    }
+    $html .= '</table>';
+
+    $html .= '<h2>' . $t('c2pa_check_report_personal_data') . '</h2><table class="InfoTable"><tr><th></th>'
+        . '<th>' . $t('c2pa_check_report_in_file') . '</th>'
+        . '<th>' . $t('c2pa_check_report_in_credentials') . '</th></tr>';
+    foreach (C2PA_CHECK_REPORT_CATEGORIES as $category) {
+        $counts = $report['categories'][$category] ?? ['file' => 0, 'credentials' => 0];
+        $html .= '<tr><th>' . $t('c2pa_check_category_' . $category) . '</th>'
+            . $cell($category . '-file', $counts['file'])
+            . $cell($category . '-credentials', $counts['credentials']) . '</tr>';
+    }
+    $html .= '<tr><th>' . $t('c2pa_check_report_map') . '</th>' . $cell('map', $report['map'])
+        . '<td></td></tr></table></div>';
+
+    return $html;
+}
+
+/**
+ * The list: at most $max rows, with the total and a link to the CSV.
+ *
+ * @param list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
+ *     checked_at: string}> $list
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_report_rows(array $list, array $lang, int $max, string $viewUrl, string $csvUrl): string
+{
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
+    $total = count($list);
+    $shown = array_slice($list, 0, max($max, 0));
+
+    $html = '<div class="c2pa-check-report-list" data-total="' . $total . '" data-shown="' . count($shown) . '">'
+        . '<h2>' . $t('c2pa_check_report_list_title') . '</h2>'
+        . '<p>' . $e(str_replace(
+            ['%shown', '%total'],
+            [(string) count($shown), (string) $total],
+            is_string($lang['c2pa_check_report_shown'] ?? null) ? $lang['c2pa_check_report_shown'] : '%shown / %total'
+        ))
+        . ' <a href="' . $e($csvUrl) . '">' . $t('c2pa_check_report_csv') . '</a></p>';
+
+    if ($shown === []) {
+        return $html . '<p>' . $t('c2pa_check_report_nothing') . '</p></div>';
+    }
+
+    $html .= '<table class="InfoTable"><tr><th>' . $t('c2pa_check_report_col_resource') . '</th><th>'
+        . $t('c2pa_check_report_col_verdict') . '</th><th>' . $t('c2pa_check_privacy_title') . '</th><th>'
+        . $t('c2pa_check_report_col_map') . '</th><th>' . $t('c2pa_check_report_col_checked_at') . '</th></tr>';
+    foreach ($shown as $item) {
+        $ref = (string) $item['ref'];
+        $lines = [];
+        foreach ($item['places'] as $category => $where) {
+            $lines[] = $t('c2pa_check_category_' . $category) . ': '
+                . implode(', ', array_map(static fn (string $p): string => $t('c2pa_check_where_' . $p), $where));
+        }
+        $html .= '<tr data-resource="' . $ref . '" data-verdict="' . $e($item['verdict'])
+            . '" data-map="' . ($item['map'] ? 'yes' : 'no')
+            . '" data-places="' . $e(c2pa_check_report_places_text($item['places'])) . '">'
+            . '<td><a href="' . $e($viewUrl . $ref) . '">' . $ref . '</a></td>'
+            . '<td>' . $t('c2pa_check_report_verdict_' . $item['verdict']) . '</td>'
+            . '<td>' . implode('<br>', $lines) . '</td>'
+            . '<td>' . $t($item['map'] ? 'c2pa_check_report_yes' : 'c2pa_check_report_no') . '</td>'
+            . '<td>' . $e($item['checked_at']) . '</td></tr>';
+    }
+    return $html . '</table></div>';
+}
+
+/**
+ * The list as CSV (RFC 4180, CRLF), with a header line. A cell that would
+ * start like a spreadsheet formula gets a leading apostrophe.
+ *
+ * @param list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
+ *     checked_at: string}> $list
+ */
+function c2pa_check_report_csv(array $list): string
+{
+    $cell = static function (string $value): string {
+        if ($value !== '' && strpbrk($value[0], "=+-@\t\r") !== false) {
+            $value = "'" . $value;
+        }
+        if (strpbrk($value, ",\"\r\n") !== false) {
+            $value = '"' . str_replace('"', '""', $value) . '"';
+        }
+        return $value;
+    };
+    $lines = ['resource,verdict,personal_data,map_position_copied,checked_at'];
+    foreach ($list as $item) {
+        $lines[] = implode(',', array_map($cell, [
+            (string) $item['ref'],
+            $item['verdict'],
+            c2pa_check_report_places_text($item['places']),
+            $item['map'] ? 'yes' : 'no',
+            $item['checked_at'],
+        ]));
+    }
+    return implode("\r\n", $lines) . "\r\n";
+}

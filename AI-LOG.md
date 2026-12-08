@@ -796,3 +796,32 @@ README are where the disclosure lives.
 - Reasoned: a fixed list rather than "anything under `pages/`", so a file
   that is not meant to be a page still fails the test.
 - Decided by Maurice: asked for this draft.
+
+## 2026-12-08 — SPEC-006 step 2: report and setup page line; SPEC-001 amendment 3 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: second step of SPEC-006 (AC5–AC10 for the report and AC9); after
+  amendment 3 was approved, finish the step.
+- Produced: `include/report.php` (pure: `c2pa_check_report_build()`,
+  summary, list and CSV renderers); `include/report_data.php` (two
+  SELECTs with the exception mode); `pages/report.php` (administrators
+  only, HTML or `?format=csv`); `c2pa_check_render_scan_status()` in
+  `include/setup_page.php` and its line on `pages/setup.php`; English
+  strings; styles; a `getval()` stub for static analysis;
+  `tests/unit/ReportTest.php` (13 tests); `tests/integration/report.sh`.
+  `tests/integration/plugin-http.sh` now allows the login redirect for
+  `pages/report.php` (SPEC-001 amendment 3, set to implemented). SPEC-006
+  traceability filled, status `implemented`.
+- Measured: unit tests red (file missing), integration test red (23
+  checks), then green. Two faults in the test itself: its own counts read
+  `'\N'` as a NULL marker (MariaDB turns it into `N`) and parsed findings
+  from batch output that escapes backslashes (now `TO_BASE64`); its "no
+  path" check matched the filestore URL in ResourceSpace's own page header
+  (now searches the plugin's part only). Mutations: dropping the broken-row
+  rule, the CSV formula guard or the permission check each fail a test;
+  dropping the latitude check of the map rule passed at first, so a test
+  was added that catches it. All static checks and the eleven integration
+  tests pass.
+- Reasoned: the report loads all checked rows at once; memory on very
+  large libraries not measured.
+- Decided by Maurice: approved amendment 3 and this step.

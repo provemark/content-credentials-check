@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -234,8 +234,37 @@ and no more. Nothing is logged.
 
 ## Traceability
 
-Filled when status becomes `implemented`.
-
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1–AC10             | —                           | —                    |
+| AC1 | `tests/integration/library-scan.sh` ("AC1 …") | `plugin/c2pa_check/hooks/all.php` :: `HookC2pa_checkAllCron()`; `plugin/c2pa_check/include/library_scan.php` :: `c2pa_check_cron_scan()` |
+| AC2 | `tests/unit/LibraryScanTest.php` :: `ac2ChecksEveryCandidateInAscendingOrder`, `ac2TheQuerySelectsWhatStillNeedsACheck`, `ac2RefZeroOrBelowIsNeverSelected`, `ac2WithoutADeletedStateThereIsNoArchiveCondition`; `tests/integration/library-scan.sh` ("AC2 …") | `include/library_scan.php` :: `c2pa_check_scan_candidates()` |
+| AC3 | `tests/unit/LibraryScanTest.php` :: `ac3NoResourceIsStartedAfterTheBudget`, `ac3ABudgetOfZeroStartsNothing`, `ac3TheBudgetIs300SecondsUnlessATestSetsIt`; `tests/integration/library-scan.sh` ("AC3 budget 0") | `include/library_scan.php` :: `c2pa_check_scan_library()`, `c2pa_check_scan_budget()` |
+| AC4 | `tests/unit/LibraryScanTest.php` :: `ac4AFailingCheckDoesNotStopTheRun`, `ac4AFailedQueryChecksNothing`, `ac4AFailingQueryGivesNullAndRestoresTheMode`, `ac4NotOperationalChecksNothingAndQueriesNothing`, `ac4TheCronHookNeverThrows`; `tests/integration/library-scan.sh` ("AC4 …") | `include/library_scan.php`; `hooks/all.php` :: `HookC2pa_checkAllCron()` |
+| AC5 | `tests/unit/ReportTest.php` :: `ac5CountsPerVerdictCategoryAndMap`, `ac5MapPositionNeedsBothCoordinatesAndALocationInTheFile`, `ac5SummaryShowsEveryNumber`, `ac5ScopeThatCannotBeReadSaysSo`; `tests/integration/report.sh` ("AC5 …") | `include/report.php` :: `c2pa_check_report_build()`, `c2pa_check_report_summary()`; `include/report_data.php` :: `c2pa_check_report_scope()`, `c2pa_check_report_rows_data()`; `pages/report.php` |
+| AC6 | `tests/unit/ReportTest.php` :: `ac6ListsFindingsBrokenVerdictsAndCopiedMapPositions`, `ac6RowsLinkToTheResourceAndShowCategoriesAndPlaces`, `ac6AtMost1000RowsOnThePageWithTheTotal`, `ac6NothingToListSaysSo`, `ac6CsvIsValidWithAHeader`; `tests/integration/report.sh` ("AC6 …") | `include/report.php` :: `c2pa_check_report_rows()`, `c2pa_check_report_csv()`; `pages/report.php` |
+| AC7 | `tests/unit/ReportTest.php` :: `ac7BrokenRowsAreListedAsErrorWithoutWarnings`; `tests/integration/report.sh` ("AC7 …") | `include/report.php` :: `c2pa_check_report_places()` |
+| AC8 | `tests/integration/report.sh` ("AC8 …"); `tests/integration/plugin-http.sh` (SPEC-001 AC12, amendment 3) | `pages/report.php` (`checkperm('a')` before any query) |
+| AC9 | `tests/unit/ReportTest.php` :: `ac9SetupLineNamesTheNumberTheReportAndCron`; `tests/integration/report.sh` ("AC9 …") | `include/setup_page.php` :: `c2pa_check_render_scan_status()`; `pages/setup.php` |
+| AC10 | `tests/unit/ReportTest.php` :: `ac10NoCsvCellStartsLikeAFormula`, `ac10EveryStringIsEscaped`; `tests/integration/library-scan.sh` ("AC10 …"); `tests/integration/report.sh` ("AC10 …") | `include/report.php`; `include/report_data.php` (SELECT only) |
+
+Development environment: `docker/docker-compose.yaml`. All checks:
+`tools/check.sh --integration`.
+
+Notes from implementation:
+
+- Measured time per resource in the container: verification 0.5–1.9 ms,
+  ExifTool 34–38 ms per fixture (640×480), so about 40 ms for a small
+  file; the 300-second budget then covers thousands of small files per
+  run. Larger files take longer; not measured.
+- AC8 "no report query runs": `checkperm('a')` comes before the first
+  query in `pages/report.php`; the integration test checks that a user
+  gets the permission-denied text and no report, not the query log.
+- The report page reads all checked rows at once. For a library of
+  hundreds of thousands of resources that uses much memory; not measured.
+- ResourceSpace's own page header contains the filestore URL in a script
+  variable; the integration test's "no path" check searches the plugin's
+  part of the page only.
+- `pages/report.php` redirects to the login page without a session, as
+  `pages/setup.php` does; SPEC-001 amendment 3 added it to AC12.
+- A privacy row with status `error` (the scan failed and said so) is not
+  "broken": the resource is listed only for its verdict or map position.

@@ -265,7 +265,7 @@ at least one test; every source file maps back to this spec.
 | AC8 (amendment 1) | `tests/unit/DependencyTest.php` (5 tests, group SPEC-001) | `plugin/c2pa_check/composer.json`, `plugin/c2pa_check/composer.lock`; `docker/README.md` (install step) |
 | AC9 | `tests/integration/plugin-lifecycle.sh` :: "AC9 …" (sha256 of filestore outside `tmp/`, `CHECKSUM TABLE resource`) | — (nothing may change) |
 | AC11 (amendment 2) | `tests/unit/PruneVendorTest.php` (5 tests); `tests/unit/DependencyTest.php` :: `ac11ComposerRunsThePruneScriptAfterInstallAndUpdate`, `ac11OnlySrcLicenseAndComposerJsonAreInstalled` | `tools/prune-vendor.php`; `plugin/c2pa_check/composer.json` (`scripts`) |
-| AC12 (amendment 2, revised) | `tests/integration/plugin-http.sh` | — (what is shipped: `tools/prune-vendor.php`) |
+| AC12 (amendment 2, revised; amendment 3) | `tests/integration/plugin-http.sh` | — (what is shipped: `tools/prune-vendor.php`) |
 | AC13 (amendment 2) | `tests/unit/DeleteHookTest.php` (6 tests); `tests/unit/UploadHookTest.php` :: `ac10ThePluginsOnlyDatabaseWriteIsItsOwnTable`; `tests/integration/delete-resource.sh` | `plugin/c2pa_check/include/delete_hook.php` :: `c2pa_check_delete_hook()`; `plugin/c2pa_check/hooks/all.php` :: `HookC2pa_checkAllBeforedeleteresourcefromdb()` |
 | AC14 (amendment 2) | `tests/unit/PluginYamlTest.php` :: `ac14DisablesGroupSelection`; `tests/integration/group-activation.sh` | `plugin/c2pa_check/c2pa_check.yaml` (`disable_group_select: 1`) |
 
@@ -598,9 +598,9 @@ effect is that anyone can add lines to the error log by requesting them.
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | draft                         |
+| Status   | implemented                   |
 | Proposed | 2026-12-08                    |
-| Approved | —                             |
+| Approved | Maurice van Loon, 2026-12-08  |
 
 When approved, the criterion below replaces AC12 as revised in amendment 2;
 that text stays as the record of what was approved and built.
