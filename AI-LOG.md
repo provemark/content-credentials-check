@@ -1388,3 +1388,13 @@ README are where the disclosure lives.
   ResourceSpace by a relative path and ResourceSpace loads plugin language
   files from `plugins/` only.
 - Decided by Maurice: asked for the draft.
+
+## 2026-12-08 — SPEC-012 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval.
+- Produced: SPEC-012 set to `approved`; the three open questions marked
+  resolved.
+- Decided by Maurice: approved SPEC-012 with the three proposals: `.zip`
+  only; `composer.json` and `composer.lock` kept in the archive; the first
+  archive is version 0.1 from a tag `v0.1`, created only on his word.

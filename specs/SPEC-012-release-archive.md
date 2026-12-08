@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -160,7 +160,6 @@ tools/build-release.sh v0.1 [out-dir]
 #  3. (cd "$tmp/plugin/c2pa_check" && composer install --no-dev --no-interaction)
 #  4. set every mtime to the tag's commit time; chmod 644 files, 755 dirs
 #  5. (cd "$tmp/plugin" && find c2pa_check -print | LC_ALL=C sort | zip -X -D -@ out.zip)
-#     excluding composer.json/composer.lock? (open question)
 #  6. write the .sha256 next to it; move both into out-dir only when complete
 ```
 
@@ -172,16 +171,18 @@ build machine (AC6).
 
 ## Open questions
 
-- **Format** — proposal: `.zip` only. Opens on every desktop an
+- **Format** — resolved 2026-12-08 by Maurice: `.zip` only, as
+  proposed. Was: proposal: `.zip` only. Opens on every desktop an
   administrator might download it on and is the usual format for PHP
   plugins; ResourceSpace 11.0 has no format of its own. Alternative:
   `.tar.gz` as well, or only, which Linux servers unpack without `unzip`.
-- **`composer.json` and `composer.lock` in the archive** — proposal: keep
-  them. They record exactly which verifier the archive holds and let
+- **`composer.json` and `composer.lock` in the archive** — resolved
+  2026-12-08 by Maurice: kept, as proposed. Was: proposal: keep them. They record exactly which verifier the archive holds and let
   anyone rebuild `vendor/`; they are already readable over HTTP in a
   source installation (clean install, finding 2). Alternative: leave them
   out, as the archive does not need Composer.
-- **Version 0.1** — the first archive would be `c2pa_check-0.1.zip` from a
+- **Version 0.1** — resolved 2026-12-08 by Maurice: as proposed. Was:
+  the first archive would be `c2pa_check-0.1.zip` from a
   tag `v0.1`, as `c2pa_check.yaml` says now. Creating that tag is a
   separate step on Maurice's word (out of scope); the tests build from a
   temporary tag in a temporary clone.
