@@ -969,3 +969,19 @@ README are where the disclosure lives.
 - Measured: nothing new; read the verifier's notes `step-262` and
   `step-203`.
 - Decided by Maurice: asked for this note.
+
+## 2026-12-08 — README
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: write the README.
+- Produced: `README.md`: what the plugin does, requirements, installation
+  from source, limitations, privacy, development, how it was made
+  (disclosure), licence (not yet chosen). Documentation only.
+- Measured: nothing run. Checked against the code and specs before
+  writing: the verifier runs without trust settings
+  (`include/verification.php`), so "trusted" does not occur; only
+  originals are checked (SPEC-002 out of scope); Composer's prune step
+  runs from the repository path; ResourceSpace loads a plugin's `en.php`
+  and then the user's language file (`include/plugin_functions.php`
+  `register_plugin_language()`).
+- Decided by Maurice: asked for the README.

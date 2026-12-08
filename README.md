@@ -1,0 +1,122 @@
+# Content Credentials check for ResourceSpace
+
+A [ResourceSpace](https://www.resourcespace.com/) plugin, `c2pa_check`, that
+verifies the Content Credentials (C2PA) of uploaded files and tells
+administrators where files and their credentials hold personal data.
+
+The plugin is **read-only**: it never changes a resource file, a field, a
+map position or a setting. It stores its findings in two tables of its own.
+
+**Status:** version 0.1, in development, not yet released. Tested with
+ResourceSpace 11.0 (SVN r30336) on Linux.
+
+## What it does
+
+- **On upload**, the original file is verified with
+  [provemark/c2pa-verifier](https://github.com/provemark/c2pa-verifier)
+  (pure PHP) and read with ExifTool. Uploads are never held up: every
+  failure is caught, and ExifTool is stopped after 30 seconds.
+- **On the resource page**, a panel shows the verdict: intact, does not
+  verify (with the reasons), no Content Credentials, format not checked,
+  or could not be checked. Everyone who can see the resource sees the
+  verdict; nobody sees it through an external share link.
+- **For administrators** (permission `a`) the panel also shows:
+  - which kinds of personal data were found (GPS location, camera or lens
+    serial number, name of a person, contact details, identity assertion)
+    and where: in the file metadata, in the Content Credentials, or in
+    those of an ingredient. Only the kind and the place are stored and
+    shown, never the value;
+  - a warning when the file's GPS location became the resource's map
+    position, which every viewer can see;
+  - a line when the installation's download settings can break the
+    Content Credentials of the downloaded original.
+- **Existing resources** are checked in the background by ResourceSpace's
+  cron job (`batch/cron.php`), at most 300 seconds per run, lowest
+  resource number first.
+- **The setup page** (opened from the plugin's entry on the Plugins page) shows
+  whether the plugin can work here, whether downloads can break Content
+  Credentials and why, and how many resources are not yet checked.
+- **The report** (linked from the setup page) counts resources per verdict
+  and per kind of personal data, lists the resources that need attention,
+  and offers the list as CSV. It contains resource numbers, fixed words and
+  dates only.
+- When a resource is deleted, its rows are deleted too.
+
+## Requirements
+
+- ResourceSpace 11.0.
+- PHP 8.3 or newer, with the `openssl` and `mbstring` extensions.
+- ExifTool, configured in ResourceSpace (`$exiftool_path`).
+- ResourceSpace's cron job running, for resources that were there before
+  the plugin.
+- Linux or another POSIX system. On Windows the plugin has not been tested,
+  and ExifTool runs without a time limit.
+- Composer, to install the verifier.
+
+## Installation from source
+
+There is no release package yet.
+
+```sh
+git clone <this repository>
+cd <repository>/plugin/c2pa_check
+composer install --no-dev
+```
+
+Composer installs the verifier into `plugin/c2pa_check/vendor/` and then
+removes everything of it except `src/`, `LICENSE` and `composer.json`
+(`tools/prune-vendor.php`, run from the repository, so run Composer in the
+checkout and not after copying).
+
+Then copy the directory `plugin/c2pa_check/`, including `vendor/`, into
+ResourceSpace's `plugins/` directory, activate **Content Credentials check**
+on the Plugins page, and open its setup page: it says whether the plugin is
+operational. The plugin is active for all user groups or none.
+
+## Limitations
+
+- **No trust list is configured.** The verdict "intact" means that the file
+  has not changed since it was signed and that the signature is correct; it
+  says nothing about who the signer is. "Trusted" does not occur yet.
+- **TIFF and DNG are not checked:** verifier 0.12.1 does not read them, so
+  they show as "format not checked" (see
+  [`docs/upstream/verifier-tiff.md`](docs/upstream/verifier-tiff.md)).
+- Only the original file is checked; alternative files and previews are
+  not.
+- Resources are not checked again after a verifier or ExifTool update.
+- The report loads all checked rows at once: about 1 KiB of memory per
+  checked resource (measured in
+  [`docs/measurements/2026-12-08-performance.md`](docs/measurements/2026-12-08-performance.md)).
+- Strings are in English only.
+
+## Privacy
+
+Findings store a category and a place (for example "GPS location, in the
+file metadata"), never the value itself, and are shown to administrators
+only. Nothing is written to logs. The plugin reads files as they are stored
+and sends nothing anywhere.
+
+## Development
+
+- Every feature starts as a specification in [`specs/`](specs/), approved
+  before any code is written; each lists its acceptance criteria and the
+  tests and code that implement them.
+- `tools/check.sh` runs coding standards (PHP_CodeSniffer), static analysis
+  (PHPStan at max level), the unit tests (PHPUnit) and ShellCheck;
+  `tools/check.sh --integration` adds the tests against a real
+  ResourceSpace in Docker ([`docker/README.md`](docker/README.md)).
+- Test files are synthetic and signed with throw-away test certificates
+  ([`tests/fixtures/`](tests/fixtures/)); measurements are in
+  [`docs/measurements/`](docs/measurements/).
+
+## How this was made
+
+This plugin is being written with Claude Code, an AI coding assistant, under
+the direction of the maintainer, who decides on every specification and
+step. [`AI-LOG.md`](AI-LOG.md) records each step: what was asked, what was
+produced, what was measured and what was decided.
+
+## Licence
+
+Not yet chosen. The verifier is MIT-licensed; ResourceSpace has a BSD-style
+licence.
