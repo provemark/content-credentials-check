@@ -89,9 +89,6 @@ operational. The plugin is active for all user groups or none.
 - After a verifier update, ResourceSpace's cron job checks every resource
   again once, after the resources that were never checked. Resources are
   not checked again after an ExifTool update.
-- The report loads all checked rows at once: about 1 KiB of memory per
-  checked resource (measured in
-  [`docs/measurements/2026-12-08-performance.md`](docs/measurements/2026-12-08-performance.md)).
 - Strings are in English and Dutch.
 
 ## Privacy

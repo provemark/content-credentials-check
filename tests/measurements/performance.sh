@@ -12,10 +12,12 @@
 #           deactivated (3 each).
 #   scan    uploads 200 small fixture copies and the large files with the
 #           plugin deactivated, then times one cron run with it active.
-#   report  adds 10 000 and then 100 000 synthetic resources with plugin
-#           rows (refs from 1 000 000, no files), times the report page, the
-#           CSV and the setup page, and measures the report's peak memory in
-#           a CLI run of the same functions; removes them again.
+#   report  adds about 10 000, 100 000 and 300 000 synthetic resources with
+#           plugin rows (refs from 1 000 000, no files; 10 % with findings
+#           of real length and a map position), times the report page, the
+#           CSV and the setup page, and measures peak memory in CLI runs:
+#           SPEC-006's single query, SPEC-010's pages for the page and for
+#           the CSV (SPEC-010 AC2); removes them again.
 #
 # Needs: ImageMagick 7 (magick), c2patool, openssl on the host; the
 # development installation in docker/. Large files go to <outdir>, never into
@@ -143,22 +145,24 @@ scan() {
 }
 
 report() {
-    local n start
+    local n start version findings code
+    version="$(rs_locked_verifier_version)"
+    # Findings of real length: 5 entries, about 500 bytes (the real rows with
+    # findings in this installation averaged 496 bytes).
+    findings='[{\"category\":\"location\",\"where\":\"file\",\"item\":\"GPS:GPSLatitude\"},{\"category\":\"location\",\"where\":\"file\",\"item\":\"GPS:GPSLongitude\"},{\"category\":\"device_serial\",\"where\":\"file\",\"item\":\"ExifIFD:SerialNumber\"},{\"category\":\"person_name\",\"where\":\"file\",\"item\":\"IFD0:Artist\"},{\"category\":\"device_serial\",\"where\":\"manifest\",\"item\":\"stds.exif/exifEX:BodySerialNumber\"}]'
     rs_set_plugin "$jar" activate "$plugin"
     rs_sql "DELETE FROM c2pa_check_verification WHERE resource >= 1000000;
             DELETE FROM c2pa_check_privacy WHERE resource >= 1000000;
             DELETE FROM resource WHERE ref >= 1000000"
-    for n in 10000 100000; do
+    for n in 10000 100000 300000; do
         rs_sql "INSERT INTO resource (ref, resource_type, archive, file_extension, geo_lat, geo_long)
                   SELECT 1000000 + seq, 1, 0, 'jpg', IF(seq % 10 = 0, 52.4, NULL), IF(seq % 10 = 0, 3.6, NULL)
                   FROM seq_1_to_$n WHERE 1000000 + seq NOT IN (SELECT ref FROM resource);
                 INSERT IGNORE INTO c2pa_check_verification (resource, status, has_manifest, format, failure_codes, file_sha256, file_size, verifier_version, verified_at)
-                  SELECT 1000000 + seq, ELT(1 + seq % 4, 'valid', 'none', 'invalid', 'none'), seq % 2, 'jpeg', '[]', REPEAT('ab', 32), 12345, '0.12.1', '2026-12-08 12:00:00'
+                  SELECT 1000000 + seq, ELT(1 + seq % 4, 'valid', 'none', 'valid', 'none'), seq % 2, 'jpeg', '[]', REPEAT('ab', 32), 12345, '$version', '2026-12-08 12:00:00'
                   FROM seq_1_to_$n;
                 INSERT IGNORE INTO c2pa_check_privacy (resource, status, findings, manifest_scanned, exiftool_version, scanned_at)
-                  SELECT 1000000 + seq, 'done',
-                    IF(seq % 10 = 0, '[{\"category\":\"location\",\"where\":\"file\",\"item\":\"GPS:GPSLatitude\"},{\"category\":\"device_serial\",\"where\":\"manifest\",\"item\":\"stds.exif/exifEX:BodySerialNumber\"}]', '[]'),
-                    1, '12.76', '2026-12-08 12:00:00'
+                  SELECT 1000000 + seq, 'done', IF(seq % 10 = 0, '$findings', '[]'), 1, '12.76', '2026-12-08 12:00:00'
                   FROM seq_1_to_$n"
         echo "== about $n synthetic resources (+ the real ones): $(rs_sql 'SELECT COUNT(*) FROM resource WHERE ref > 0')"
         for page in "report.php" "report.php?format=csv" "setup.php"; do
@@ -166,19 +170,35 @@ report() {
             curl -s -b "$jar" -o "$out/page.out" "$rs_url/plugins/$plugin/pages/$page"
             echo "$page: $(since "$start") s, $(wc -c < "$out/page.out" | tr -d ' ') bytes"
         done
-        # shellcheck disable=SC2016 # PHP code
-        docker exec -u www-data "$rs_app" php -r '
-            include "/var/www/html/include/boot.php";
-            require "/var/www/html/plugins/c2pa_check/include/report.php";
-            require "/var/www/html/plugins/c2pa_check/include/report_data.php";
-            $base = memory_get_peak_usage(true); $t = hrtime(true);
-            $rows = c2pa_check_report_rows_data();
-            $mid = memory_get_peak_usage(true);
-            $r = c2pa_check_report_build($rows ?? []);
-            $csv = c2pa_check_report_csv($r["list"]);
-            printf("CLI: %d rows, listed %d, %.2f s, peak +%.0f MiB (query +%.0f MiB)\n", count($rows ?? []),
-                count($r["list"]), (hrtime(true) - $t) / 1e9, (memory_get_peak_usage(true) - $base) / 1048576,
-                ($mid - $base) / 1048576);'
+        # Peak memory above the start, each way in its own PHP process:
+        # SPEC-006's single query (kept for comparison), SPEC-010's pages for
+        # the page, and SPEC-010's CSV into php://temp as pages/report.php does.
+        for code in single page csv; do
+            # shellcheck disable=SC2016 # PHP code
+            docker exec -u www-data "$rs_app" php -r '
+                include "/var/www/html/include/boot.php";
+                require "/var/www/html/plugins/c2pa_check/include/report.php";
+                require "/var/www/html/plugins/c2pa_check/include/report_data.php";
+                // The peak of boot.php lies above what the report adds, so the
+                // peak is reset first and measured above the current use.
+                memory_reset_peak_usage();
+                $base = memory_get_usage(); $t = hrtime(true);
+                if ($argv[1] === "single") {
+                    $rows = c2pa_check_report_rows_data();
+                    $r = c2pa_check_report_build($rows ?? []);
+                    $csv = c2pa_check_report_csv($r["list"]);
+                    $listed = count($r["list"]);
+                } elseif ($argv[1] === "page") {
+                    $r = c2pa_check_report_stream("c2pa_check_report_rows_page", 1000, 1000);
+                    $listed = $r === null ? -1 : $r["listed"];
+                } else {
+                    $out = fopen("php://temp/maxmemory:2097152", "w+");
+                    $ok = c2pa_check_report_csv_write("c2pa_check_report_rows_page", 1000, $out);
+                    $listed = $ok ? substr_count((string) stream_get_contents($out, -1, 0), "\r\n") - 1 : -1;
+                }
+                printf("CLI %s: listed %d, %.2f s, peak +%.1f MiB\n", $argv[1], $listed,
+                    (hrtime(true) - $t) / 1e9, (memory_get_peak_usage() - $base) / 1048576);' "$code"
+        done
     done
     rs_sql "DELETE FROM c2pa_check_verification WHERE resource >= 1000000;
             DELETE FROM c2pa_check_privacy WHERE resource >= 1000000;

@@ -1209,3 +1209,22 @@ README are where the disclosure lives.
 - Reasoned: the oracle for AC1 is SPEC-006's own functions on all rows at
   once, so equality is byte for byte, not by re-implementing the report.
 - Decided by Maurice: agreed to step 1.
+
+## 2026-12-08 — SPEC-010 step 2: report memory measured; SPEC-010 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: run step 2 of SPEC-010 (AC2).
+- Produced: `tests/measurements/performance.sh report` at about 10 000,
+  100 000 and 300 000 checked resources, findings of real length, three
+  CLI runs per size (SPEC-006 single query, SPEC-010 page, SPEC-010 CSV);
+  `docs/measurements/2026-12-08-report-memory.md`; pointer in the earlier
+  measurement; the README limitation on report memory removed; SPEC-010
+  `implemented`, traceability complete.
+- Measured: page +2.7 MiB at every size; CSV +1.4, +2.2, +3.3 MiB; the
+  single query +8.4, +74.1, +223.3 MiB. Report page over HTTP 0.06,
+  0.32, 1.00 s (0.36 s at 100 000 before). A first run without resetting
+  the peak after `boot.php` showed +0.0 MiB and was discarded. Synthetic
+  rows removed afterwards (0 left).
+- Reasoned: memory no longer depends on the library; time grows about
+  linearly (about 3.3 s per million checked resources for the page).
+- Decided by Maurice: agreed to step 2.

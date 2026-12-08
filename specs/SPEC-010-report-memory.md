@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -166,7 +166,7 @@ Filled when status becomes `implemented`.
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
 | AC1 | `tests/unit/ReportPagingTest.php` :: `ac1ThePageAndTheCsvAreTheSameForEveryPageSize` (2 500 rows; page sizes 1, 7, 1 000, 5 000; oracle: the SPEC-006 functions on all rows), `ac1AnEmptyLibraryGivesTheEmptyReport`; `tests/integration/report.sh` unchanged | `include/report.php` :: `c2pa_check_report_stream()`, `c2pa_check_report_build()` (`$keep`, `$onListed`, `listed`), `c2pa_check_report_csv_header()`, `c2pa_check_report_csv_line()`, `c2pa_check_report_csv_write()`; `pages/report.php` |
-| AC2 | — (step 2) | — |
+| AC2 | `tests/measurements/performance.sh report` (10 930, 100 930, 300 930 checked resources; CLI peak above the use after a reset); result in `docs/measurements/2026-12-08-report-memory.md`: page +2.7 MiB at every size, CSV +1.4 to +3.3 MiB | `include/report.php`, `include/report_data.php`, `pages/report.php` (step 1) |
 | AC3 | `tests/unit/ReportPagingTest.php` :: `ac3*` (3 tests) | `include/report_data.php` :: `c2pa_check_report_rows_page()`; `include/report.php` :: `c2pa_check_report_stream()` |
 | AC4 | `tests/unit/ReportPagingTest.php` :: `ac4*` (3 tests) | `include/report.php` :: `c2pa_check_report_stream()`, `c2pa_check_report_csv_write()`; `pages/report.php` (header line only) |
 | AC5 | `tests/unit/ReportPagingTest.php` :: `ac5*` (2 tests) | `include/report.php` :: `c2pa_check_report_build()`, `c2pa_check_report_rows()` (`$total`) |
@@ -182,4 +182,9 @@ Notes from implementation (step 1):
   full page without a usable ref, `ac4AFullPageWithoutAUsableRefFailsInsteadOfLooping`
   never ends (stopped after 60 seconds).
 - `c2pa_check_report_rows_data()` stays for the SPEC-006 measurement in
-  `tests/measurements/performance.sh`; step 2 replaces its use there.
+  `tests/measurements/performance.sh`, where step 2 keeps it as the
+  comparison with SPEC-006.
+- Step 2: a first measurement without `memory_reset_peak_usage()` gave
+  +0.0 MiB for the paged runs, because `boot.php` had already set a higher
+  peak; the script now resets the peak after start-up, and those numbers
+  were discarded.
