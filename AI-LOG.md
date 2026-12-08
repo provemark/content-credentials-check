@@ -526,3 +526,23 @@ README are where the disclosure lives.
   names, which mean little to most administrators; labels for categories
   and three short sentences were added beyond the approved warning.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — Review; SPEC-001 amendment 2 drafted
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: review the plugin for ResourceSpace conventions and security;
+  then draft an amendment for the first three findings.
+- Produced: review findings (reported to Maurice); SPEC-001 amendment 2,
+  status `draft`: prune the shipped verifier to `src/`, `LICENSE` and
+  `composer.json`; delete the plugin's rows in
+  `beforedeleteresourcefromdb`; `disable_group_select: 1`; AC11–AC14.
+- Measured: every plugin file is reachable over HTTP; the verifier's
+  `bin/fuzz.php` and `bin/graph-fuzz.php` are executed (HTTP 500, fatal
+  error in the Apache log); `register_argc_argv` is `Off` in the image's
+  Apache PHP; Apache has `AllowOverride None`, so a `.htaccess` would
+  have no effect. ResourceSpace facts read at r30336 (delete flow,
+  group activation in `include/boot.php`, `clip` plugin's delete hook).
+- Reasoned: `bin/package-check.php` would run over HTTP where
+  `register_argc_argv` is `On`; not tried, because it writes files.
+  Pruning protects every web server, a `.htaccess` only some.
+- Decided by Maurice: asked for the review and for this draft.

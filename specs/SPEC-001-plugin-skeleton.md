@@ -386,3 +386,148 @@ core, conflict with SVN updates, need shell access and mix its PHP floor
   The verifier's `.gitattributes` says the shipped extras are "under
   2 MB"; measured they are 6.7 MB. That is a note for the verifier
   repository, not for this one.
+
+## Amendment 2 — what the plugin exposes, deletion and group activation
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | draft                         |
+| Proposed | 2026-12-08                    |
+| Approved | —                             |
+
+When approved, the changes below replace or extend the parts of this spec,
+SPEC-002 and SPEC-003 they name; the sections above stay as the record of
+what was approved and built. Three findings of a security and conventions
+review on 2026-12-08, each measured against the development installation
+(ResourceSpace 11.0 r30336, Apache 2.4.58, PHP 8.3.6).
+
+### Problem
+
+**P1 — Development files of the verifier are served and executed.**
+A ResourceSpace plugin directory lies under the web root
+(`/plugins/c2pa_check/...` is a URL). Amendment 1 installs the verifier's
+whole dist archive in `vendor/` (7.8 MB; the plugin uses `src/`, 1.1 MB).
+Measured with `curl` against `http://localhost:8080/plugins/c2pa_check/`:
+
+- `vendor/provemark/c2pa-verifier/README.md`, `vendor/composer/installed.json`
+  and `composer.lock` are served (HTTP 200): the versions in use are public.
+- `vendor/provemark/c2pa-verifier/bin/fuzz.php` and `bin/graph-fuzz.php`
+  answer HTTP 500: PHP executed them and stopped at a fatal error in their
+  first lines (`strict_types declaration must be the very first statement`,
+  Apache error log). They run only by accident of that error.
+- `bin/package-check.php` starts `git` with `proc_open()`, writes and
+  deletes files; it decides it runs from the command line by
+  `isset($argv) && realpath($argv[0]) === realpath(__FILE__)`. Under a web
+  server `$argv` is set from the query string when `register_argc_argv` is
+  `On` (it is `Off` in this installation's Apache `php.ini`, so not tried).
+
+**P2 — Rows outlive their resource.** `delete_resource()`
+(`include/resource_functions.php`) first moves a resource to
+`$resource_deletion_state` (default `3`, `include/config.default.php`
+line 1502); deleting it again removes it from the database, firing
+`hook("beforedeleteresourcefromdb", "", array($ref))` (line 3052). The
+plugin has no such hook, so its rows in `c2pa_check_verification`
+(SHA-256, size) and `c2pa_check_privacy` (kinds of personal data) stay
+after the resource is gone. ResourceSpace's bundled `clip` plugin removes
+its own rows in that hook (`HookClipAllBeforedeleteresourcefromdb`).
+
+**P3 — Group activation silently skips uploads.** An administrator can
+enable a plugin for chosen user groups only. `include/boot.php` lines
+300–320 load a plugin for everyone only when its YAML has
+`disable_group_select` or `enabled_groups` is empty; otherwise only for
+users in those groups. Uploads by other users are then neither verified
+nor scanned, and nothing says so.
+
+### Changes
+
+- **Shipped verifier, replaced (P1):** after `composer install --no-dev`,
+  `plugin/c2pa_check/vendor/provemark/c2pa-verifier/` holds only `src/`,
+  `LICENSE` and `composer.json`. A Composer `post-install-cmd` and
+  `post-update-cmd` script in `plugin/c2pa_check/composer.json` runs
+  a prune script (location: see open questions), which deletes
+  everything else in that package directory and nothing outside it. `vendor/composer/installed.json` stays (the
+  environment check reads it). Amendment 1's open question on the size of
+  the shipped dependency is answered by this: prune.
+- **Deletion, added (P2):** `hooks/all.php` gains
+  `HookC2pa_checkAllBeforedeleteresourcefromdb($ref)`, which deletes the
+  resource's row from `c2pa_check_verification` and `c2pa_check_privacy`,
+  with the same error handling as the upload hook (nothing reaches
+  ResourceSpace's deletion). A resource moved to the deleted state keeps
+  its rows: it can be restored.
+- **YAML, added (P3):** `c2pa_check.yaml` gets `disable_group_select: 1`,
+  so the plugin is active for every user or for none.
+- **SPEC-002 AC10 and SPEC-003 AC10, changed:** "the only tables the
+  plugin writes" stays true for uploads; in addition the plugin deletes
+  rows from its own two tables, and only in
+  `beforedeleteresourcefromdb`. It still never changes a resource, a
+  resource file, or any other table.
+
+### Acceptance criteria, added
+
+- **AC11 — Only the verifier's source is shipped**
+  - Given `composer install --no-dev` has run in `plugin/c2pa_check/`
+  - Then `vendor/provemark/c2pa-verifier/` contains exactly `src/`,
+    `LICENSE` and `composer.json`, `src/` is still byte-identical to
+    `src/` of `git archive v0.12.1` (AC8), and the environment check is
+    operational.
+  - And after the prune script has run a second time, nothing changed.
+
+- **AC12 — No plugin file does anything over HTTP**
+  - Given the plugin is active in the development installation
+  - When every `.php` file under `plugin/c2pa_check/` (including
+    `vendor/`) is requested over HTTP without logging in
+  - Then each answers either HTTP 200 with an empty body, or (only
+    `pages/setup.php`) ResourceSpace's redirect to the login page; no
+    answer is HTTP 500, and the Apache error log gains no entry.
+
+- **AC13 — Rows go with the resource** *(happy path and error path)*
+  - Given a resource with a row in both plugin tables
+  - When it is deleted once (moved to the deleted state)
+  - Then both rows remain.
+  - When it is deleted again (removed from the database)
+  - Then both rows are gone, rows of other resources are unchanged, and no
+    other table differs from a run with the plugin deactivated except for
+    the deleted resource.
+  - Given the delete query fails
+  - Then the resource is still deleted and no error reaches the page.
+
+- **AC14 — Active for all users or none**
+  - Given `c2pa_check.yaml`
+  - Then it holds `disable_group_select: 1` (unit test), and in the
+    development installation the plugins page offers no group selection
+    for the plugin and an upload by a user of a non-administrator group is
+    verified and scanned (integration test).
+
+### References
+
+- ResourceSpace 11.0 r30336: `include/resource_functions.php`
+  `delete_resource()` (hook at line 3052); `include/config.default.php`
+  line 1502; `include/boot.php` lines 300–320; `include/plugin_functions.php`
+  (`disable_group_select` read from the YAML, line 120 default `0`);
+  bundled `plugins/clip/hooks/all.php`.
+- Composer 2: `scripts` (`post-install-cmd`, `post-update-cmd`) run for
+  the root package only.
+- Measurements: `curl` status and size per file, Apache error log of
+  2026-12-08 11:41; `register_argc_argv = Off` in
+  `/etc/php/8.3/apache2/php.ini` of the image.
+
+### Open questions
+
+- **Where the prune script lives** (blocker): in `plugin/c2pa_check/`
+  (then it ships too and is itself a PHP file under the web root, guarded
+  by AC12) or in the repository's `tools/` (then a plugin directory taken
+  from the repository needs that tool to be complete). Proposal: the
+  repository's `tools/`, with the script path in `composer.json` as
+  `../../tools/prune-vendor.php`, and `tools/check.sh` failing when
+  `vendor/` holds more than AC11 allows.
+- **A `.htaccess` that denies `vendor/`** (non-blocker): not proposed. In
+  this installation Apache has `AllowOverride None` (Ubuntu default), so it
+  would have no effect, and nginx ignores it. Pruning protects every web
+  server.
+- **Composer's own files** (non-blocker): `vendor/autoload.php` and
+  `vendor/composer/*.php` stay; they only define classes and register an
+  autoloader, and AC12 checks that requesting them does nothing.
+- **Upstream** (non-blocker): the verifier's `bin/` scripts could refuse to
+  run outside the command line (`PHP_SAPI !== 'cli'`), and its dist
+  archive could leave out `bin/`, `notes/` and `specs/`. A note for the
+  verifier repository, not for this one.
