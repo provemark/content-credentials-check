@@ -6,3 +6,4 @@ CLAUDE.md
 /docker/db.env
 /docker/config.php
 /docker/admin.local
+/.phpunit.cache/

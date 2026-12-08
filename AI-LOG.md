@@ -142,3 +142,22 @@ README are where the disclosure lives.
   `d9f46b5`, named as the commit in the previous entry and in SPEC-001's
   references, is the tag object. `VERSION` records the commit.
 - Decided by Maurice: go ahead with step 1.
+
+## 2026-12-08 — SPEC-001 step 2: autoloader and environment check
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: implement SPEC-001 AC5–AC7 (and the logic behind AC3), tests
+  first; correct the verifier commit in SPEC-001's references.
+- Produced: `plugin/c2pa_check/include/autoload.php`,
+  `plugin/c2pa_check/include/environment.php`, `tests/unit/EnvironmentTest.php`
+  with fixtures, `composer.json`/`composer.lock` (PHPUnit 12, development
+  only, platform PHP 8.3.6), `phpunit.xml.dist`.
+- Measured: all 9 tests errored before the code existed (missing file);
+  after, 9 of 9 pass on PHP 8.5.12 (host) and PHP 8.3.6 (the ResourceSpace
+  image, repository mounted read-only). Mutation checks: loading the
+  verifier regardless of the PHP version makes the AC5 test fail; removing
+  the location check makes the "loaded from elsewhere" test fail.
+- Reasoned: checks return a `reason` key and a `value` instead of English
+  text, so that every string the page shows can come from the language file
+  (SPEC-001 scope).
+- Decided by Maurice: correct the spec reference; go ahead with step 2.

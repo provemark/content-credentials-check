@@ -1,0 +1,21 @@
+{
+    "name": "c2pa-resourcespace/development",
+    "description": "Development tooling for the c2pa_check ResourceSpace plugin. Not shipped with the plugin.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.6"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}
