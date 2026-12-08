@@ -232,3 +232,24 @@ README are where the disclosure lives.
   explanations, names or values, because explanations can quote manifest
   content.
 - Decided by Maurice: draft SPEC-002.
+
+## 2026-12-08 — SPEC-001 amendment 1 drafted: verifier as a Composer dependency
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: can the verifier be a dependency rather than a copy, and does that
+  work with ResourceSpace; then draft the amendment.
+- Produced: "Amendment 1" section in `specs/SPEC-001-plugin-skeleton.md`,
+  status `draft`.
+- Measured: ResourceSpace 11.0 r30336 has its own Composer `vendor/` under
+  SVN, loaded in `include/boot.php`, and no Composer step for plugins.
+  `provemark/c2pa-verifier` is on Packagist (newest v0.12.1). In a scratch
+  project, `composer install --no-dev` of 0.12.1 installs 738 files,
+  7.8 MB; its `src/` is identical to the bundled copy; lock and
+  `installed.json` record commit `7ae592d`; `"platform-check": false`
+  prevents Composer's platform check file.
+- Reasoned: option "dependency in the repository, shipped in the release
+  package" over a copy (no 117 copied files in git, version and commit
+  pinned by the lock) and over installing into ResourceSpace's own
+  `vendor/` (changes core, conflicts with SVN, needs shell access).
+- Decided by Maurice: SPEC-002 approved (privacy findings split off to
+  SPEC-003); draft the amendment before building SPEC-002.

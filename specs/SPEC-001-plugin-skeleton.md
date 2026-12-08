@@ -276,3 +276,113 @@ Notes from implementation:
   error log and the page content.
 - `get_utility_path()` returns a shell-escaped command, not a path; the
   ExifTool check runs it as given. Found by the integration test.
+
+## Amendment 1 — the verifier as a Composer dependency
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | draft                         |
+| Proposed | 2026-12-08                    |
+| Approved | —                             |
+
+When approved, the changes below replace the parts of this spec they name;
+the sections above stay as the record of what was first approved and built.
+
+### Problem
+
+This spec bundles the verifier as a copy of its `src/` in the repository
+(`plugin/c2pa_check/lib/c2pa-verifier/`, 117 files, made by
+`tools/bundle-verifier.sh`). Maurice asked whether it can be a dependency
+instead. Measured on 2026-12-08:
+
+- ResourceSpace release 11.0 r30336 has its own `composer.json` and a
+  `vendor/` directory under SVN version control, loaded by
+  `include/boot.php` line 36. It has no Composer step for plugins
+  (`include/plugin_functions.php` has none).
+- `provemark/c2pa-verifier` is on Packagist; newest version v0.12.1, same
+  requirements (PHP `^8.3`, `ext-openssl`, `ext-mbstring`).
+- `composer install --no-dev` of `provemark/c2pa-verifier` `0.12.1` installs
+  the package's dist archive: 738 files, 7.8 MB (`src/` 1.1 MB, `specs/`
+  2.0 MB, `notes/` 2.6 MB, `docs/`, `bin/`, AI log and changelog). Its
+  `src/` is byte-identical to the copy this spec bundled. `composer.lock`
+  and `vendor/composer/installed.json` record `v0.12.1` and commit
+  `7ae592de2013fa0b5b1ab39d6974fbf9df278a80`.
+- By default Composer generates `vendor/composer/platform_check.php`, which
+  stops the request with an error on a PHP version below the package's
+  floor. With `"platform-check": false` it is not generated.
+
+Installing into ResourceSpace's own `vendor/` would change ResourceSpace
+core, conflict with SVN updates, need shell access and mix its PHP floor
+(`^8.2`) with the verifier's (`^8.3`). Not chosen.
+
+### Changes
+
+- **Scope, replaced:** the verifier is a Composer dependency of the plugin:
+  `plugin/c2pa_check/composer.json` requires `provemark/c2pa-verifier` at
+  exactly `0.12.1`, with `"platform-check": false` and no other
+  dependencies; `plugin/c2pa_check/composer.lock` is tracked;
+  `plugin/c2pa_check/vendor/` is not tracked and is made by
+  `composer install --no-dev` in `plugin/c2pa_check/`.
+- **Removed:** `tools/bundle-verifier.sh`, `tests/tools/bundle-verifier.test.sh`,
+  `plugin/c2pa_check/lib/`.
+- **Autoloader, unchanged in kind:** the plugin keeps its own autoloader for
+  `Provemark\C2paVerifier\` only, now pointing at
+  `vendor/provemark/c2pa-verifier/src`. It does not load Composer's
+  `vendor/autoload.php`, so nothing of the package is loaded before the
+  PHP version check.
+- **Environment check:** the verifier check reads the installed version
+  from `vendor/composer/installed.json` (data, not code) instead of a
+  `VERSION` file.
+- **Development environment and checks:** `composer install --no-dev` in
+  `plugin/c2pa_check/` before `docker compose up` (documented in
+  `docker/README.md`); `tools/check.sh`, phpcs and PHPStan skip
+  `plugin/*/vendor` as they skipped `plugin/*/lib`.
+- **Still out of scope:** the release package (`.rsp`). The spec that adds
+  it must run `composer install --no-dev` and include `vendor/`.
+
+### Acceptance criteria, replaced or changed
+
+- **AC6 (changed) — Verifier missing, wrong version or loaded from
+  elsewhere** *(error path)*
+  - Given `vendor/` is missing, or `vendor/composer/installed.json` is
+    missing, unreadable or does not list `provemark/c2pa-verifier`, or the
+    version it lists differs from
+    `Provemark\C2paVerifier\Verifier\Verifier::VERSION`, or that class was
+    already loaded from a file outside the plugin's `vendor/`
+  - When the check runs
+  - Then the verifier check fails with `missing`, `mismatch` or
+    `elsewhere`, no fatal error occurs, and `operational` is false.
+
+- **AC8 (replaced) — Dependency declared and pinned**
+  - Given `plugin/c2pa_check/composer.json` and `composer.lock`
+  - When they are read (unit test)
+  - Then `require` holds only `provemark/c2pa-verifier` with the exact
+    constraint `0.12.1`, `config.platform-check` is `false`, and the lock
+    pins the package at `v0.12.1`, commit `7ae592d…`.
+  - And when `composer install --no-dev` has run in `plugin/c2pa_check/`
+  - Then `vendor/provemark/c2pa-verifier/src/` is byte-identical to `src/`
+    of `git archive v0.12.1` of the verifier, and
+    `vendor/composer/platform_check.php` does not exist.
+
+- **AC3, AC5, AC7 and AC9:** unchanged; their tests run against the new
+  layout.
+
+### References
+
+- ResourceSpace: release 11.0 r30336, `include/boot.php` line 36,
+  `composer.json`, `vendor/` (SVN-versioned).
+- Composer 2.10.2: `config.platform-check`; `vendor/composer/installed.json`.
+- Packagist: `provemark/c2pa-verifier` (versions v0.11.3 to v0.12.1 listed).
+- Oracle for AC8: `git -C <verifier> archive v0.12.1 src` compared with
+  `vendor/provemark/c2pa-verifier/src/`.
+
+### Open questions
+
+- **Size of the shipped dependency** (non-blocker for this amendment): the
+  dist is 7.8 MB, of which the plugin needs `src/` (1.1 MB) and `LICENSE`.
+  Ship it whole (simple, keeps the package's documentation and licence
+  together) or prune at release time (smaller, but a build step that
+  changes a dependency's contents)? Decide in the release-package spec.
+  The verifier's `.gitattributes` says the shipped extras are "under
+  2 MB"; measured they are 6.7 MB. That is a note for the verifier
+  repository, not for this one.
