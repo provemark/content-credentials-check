@@ -761,9 +761,9 @@ maps only `unknown` to `unsupported`, so `tiff` gets a verdict.
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | draft                         |
+| Status   | approved                      |
 | Proposed | 2026-12-08                    |
-| Approved | —                             |
+| Approved | Maurice van Loon, 2026-12-08  |
 
 When approved, the criterion below replaces AC11 as added in amendment 2;
 that text stays as the record of what was approved and built.

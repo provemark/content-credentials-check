@@ -1331,3 +1331,10 @@ README are where the disclosure lives.
   dependency's `bin`; the plugin has one dependency, so removing
   `vendor/bin/` touches nothing else.
 - Decided by Maurice: asked for the draft.
+
+## 2026-12-08 — SPEC-001 amendment 5 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval and build it.
+- Produced: amendment 5 set to `approved`.
+- Decided by Maurice: approved amendment 5.
