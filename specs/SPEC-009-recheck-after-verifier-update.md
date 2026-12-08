@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -156,15 +156,18 @@ places, never values), only in the plugin's tables, and logs nothing.
 
 ## Open questions
 
-- **Which rows** (blocker): proposal: every row with another version, so
+- **Which rows** — resolved 2026-12-08 by Maurice: every row with another
+  version, as proposed. Was: proposal: every row with another version, so
   that a release that changes any verdict, or the manifest findings, is
   applied everywhere. Cost, from the measurement: about 20 resources a
   second, so about 6,000 per 300-second run; a library of 100,000 needs
   about 17 runs. Alternative: only rows `unsupported` and `error`, which
   covers TIFF but not a changed verdict in a format already read.
-- **Order** (blocker): proposal: resources without a row first, then
+- **Order** — resolved 2026-12-08 by Maurice: resources without a row
+  first, as proposed. Was: proposal: resources without a row first, then
   outdated ones. Alternative: one list by `ref`.
-- **Error rows** (blocker): proposal: record the installed version on
+- **Error rows** — resolved 2026-12-08 by Maurice: error rows record the
+  installed version, as proposed. Was: proposal: record the installed version on
   error rows (this spec), so that they are retried once per version. The
   alternative, leaving them out of the re-check, keeps them `error` until
   a new upload.

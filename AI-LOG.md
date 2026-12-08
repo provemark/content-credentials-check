@@ -1106,3 +1106,12 @@ README are where the disclosure lives.
 - Reasoned: cost from the earlier measurement (about 20 resources a
   second, about 6,000 per 300-second run).
 - Decided by Maurice: asked for the draft.
+
+## 2026-12-08 — SPEC-009 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval with the three proposals.
+- Produced: SPEC-009 set to `approved`; the three blocking open questions
+  resolved as proposed (every row with another version; resources without
+  a row first; error rows record the installed version).
+- Decided by Maurice: approved SPEC-009 with the three proposals.
