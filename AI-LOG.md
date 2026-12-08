@@ -124,3 +124,21 @@ README are where the disclosure lives.
   PHP 8.2 is a fatal error, so the PHP version must be checked before any
   verifier file is loaded and the plugin must fail closed.
 - Decided by Maurice: write SPEC-001 now; plugin name and licence are open.
+
+## 2026-12-08 — SPEC-001 step 1: bundling the verifier
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: implement SPEC-001 AC8, tests first.
+- Produced: `tests/tools/bundle-verifier.test.sh`, `tools/bundle-verifier.sh`,
+  and `plugin/c2pa_check/lib/c2pa-verifier/` (verifier v0.12.1: `src/`,
+  `LICENSE`, `VERSION`; 117 files).
+- Measured: the test failed before the script existed (5 of 9 checks; the
+  four error-path checks passed only because the script was missing) and
+  passed after (9 of 9). Mutation check: with the uncommitted-changes guard
+  disabled, the two dirty-checkout checks fail. The bundled `src/` and
+  `LICENSE` are identical to `git archive v0.12.1 src LICENSE` of the
+  verifier.
+- Correction: v0.12.1 is an annotated tag. Its commit is `7ae592d`;
+  `d9f46b5`, named as the commit in the previous entry and in SPEC-001's
+  references, is the tag object. `VERSION` records the commit.
+- Decided by Maurice: go ahead with step 1.
