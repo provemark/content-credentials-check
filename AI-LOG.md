@@ -1338,3 +1338,19 @@ README are where the disclosure lives.
 - Asked: record the approval and build it.
 - Produced: amendment 5 set to `approved`.
 - Decided by Maurice: approved amendment 5.
+
+## 2026-12-08 — SPEC-001 amendment 5 built: no Composer bin proxy
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build amendment 5.
+- Produced: `tools/prune-vendor.php` also removes `vendor/bin/` (a link
+  removed, never followed) and says so; 3 new tests in
+  `tests/unit/PruneVendorTest.php`, the idempotence test over the whole
+  plugin tree; `ac11NoComposerBinProxyIsInstalled` in
+  `tests/unit/DependencyTest.php`; amendment 5 `implemented`, traceability
+  filled.
+- Measured: red first: 3 of 4 prune tests and the installed-tree test; the
+  fourth held already. Green after a fresh `composer install` ("removed
+  vendor/bin"); `tools/check.sh --integration` passed;
+  `vendor/bin/c2pa-verify` now answers 404 over HTTP.
+- Decided by Maurice: approved amendment 5 and asked to build it.

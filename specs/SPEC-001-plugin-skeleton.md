@@ -267,6 +267,7 @@ at least one test; every source file maps back to this spec.
 | AC15 (amendment 4) | `tests/integration/tiff-upload.sh`; fixtures `tests/fixtures/images/E-signed.tif`, `E-signed-changed.tif` (`tests/fixtures/make-fixtures.sh`) | — (the verifier; `include/verification.php` maps only format `unknown` to `unsupported`) |
 | AC9 | `tests/integration/plugin-lifecycle.sh` :: "AC9 …" (sha256 of filestore outside `tmp/`, `CHECKSUM TABLE resource`) | — (nothing may change) |
 | AC11 (amendment 2) | `tests/unit/PruneVendorTest.php` (5 tests); `tests/unit/DependencyTest.php` :: `ac11ComposerRunsThePruneScriptAfterInstallAndUpdate`, `ac11OnlySrcLicenseAndComposerJsonAreInstalled` | `tools/prune-vendor.php`; `plugin/c2pa_check/composer.json` (`scripts`) |
+| AC11 (amendment 5) | `tests/unit/PruneVendorTest.php` :: `ac11RemovesVendorBinAndNothingElseOutsideThePackage`, `ac11WithoutVendorBinThereIsNothingToRemove`, `ac11AVendorBinLinkIsRemovedWithoutFollowingIt`, `ac11ASecondRunChangesNothing` (now over the whole plugin tree); `tests/unit/DependencyTest.php` :: `ac11NoComposerBinProxyIsInstalled` | `tools/prune-vendor.php` |
 | AC12 (amendment 2, revised; amendment 3) | `tests/integration/plugin-http.sh` | — (what is shipped: `tools/prune-vendor.php`) |
 | AC13 (amendment 2) | `tests/unit/DeleteHookTest.php` (6 tests); `tests/unit/UploadHookTest.php` :: `ac10ThePluginsOnlyDatabaseWriteIsItsOwnTable`; `tests/integration/delete-resource.sh` | `plugin/c2pa_check/include/delete_hook.php` :: `c2pa_check_delete_hook()`; `plugin/c2pa_check/hooks/all.php` :: `HookC2pa_checkAllBeforedeleteresourcefromdb()` |
 | AC14 (amendment 2) | `tests/unit/PluginYamlTest.php` :: `ac14DisablesGroupSelection`; `tests/integration/group-activation.sh` | `plugin/c2pa_check/c2pa_check.yaml` (`disable_group_select: 1`) |
@@ -296,6 +297,11 @@ Notes from implementation:
   without that step the integration test passed without the change.
   General Users have no permission `c` in this installation, so the test
   makes its own uploader group, with `c` and without `a`.
+- Amendment 5: red first: 3 of 4 new prune tests and the installed-tree
+  test (the fourth, no `vendor/bin` to remove, held already). After a
+  fresh `composer install` the script reports `removed vendor/bin`, and
+  `vendor/bin/c2pa-verify` answers 404 over HTTP in the development
+  installation.
 - Amendment 4: the fixture script makes a new test CA on every run, so
   adding the TIFF fixtures replaced C, D and the certificates as well (A
   and B came out byte-identical); every test passed with the new set under
@@ -761,7 +767,7 @@ maps only `unknown` to `unsupported`, so `tiff` gets a verdict.
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | approved                      |
+| Status   | implemented                   |
 | Proposed | 2026-12-08                    |
 | Approved | Maurice van Loon, 2026-12-08  |
 

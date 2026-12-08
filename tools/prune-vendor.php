@@ -6,14 +6,17 @@ declare(strict_types=1);
  * SPEC-001 amendment 2: leave only src/, LICENSE and composer.json in the
  * verifier's package directory, because a ResourceSpace plugin directory is
  * served by the web server and the package's other files (bin/ scripts,
- * documentation) must not be.
+ * documentation) must not be. Amendment 5: also remove vendor/bin/, where
+ * Composer writes a proxy for the package's command-line tool, which the
+ * pruning above removes (the plugin has no other dependency).
  *
  * Usage: php tools/prune-vendor.php <dir>/vendor/provemark/c2pa-verifier
  * Run by Composer after install and update (plugin/c2pa_check/composer.json).
  *
  * Refuses (exit 1, nothing deleted) any directory not named
  * vendor/provemark/c2pa-verifier, a link, or a package without src/. Links
- * inside are removed, never followed. Running it twice changes nothing.
+ * inside, and a vendor/bin that is a link, are removed, never followed.
+ * Running it twice changes nothing.
  */
 
 const C2PA_PRUNE_KEEP = ['src', 'LICENSE', 'composer.json'];
@@ -66,4 +69,10 @@ foreach (array_diff((array) scandir($dir), ['.', '..']) as $entry) {
         $removed++;
     }
 }
-echo "prune-vendor: kept " . implode(', ', C2PA_PRUNE_KEEP) . "; removed $removed entries\n";
+$bin = dirname($dir, 2) . DIRECTORY_SEPARATOR . 'bin';
+$binRemoved = is_link($bin) || file_exists($bin);
+if ($binRemoved) {
+    c2pa_prune_remove($bin);
+}
+echo "prune-vendor: kept " . implode(', ', C2PA_PRUNE_KEEP) . "; removed $removed entries"
+    . ($binRemoved ? '; removed vendor/bin' : '') . "\n";

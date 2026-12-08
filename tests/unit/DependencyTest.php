@@ -121,4 +121,14 @@ final class DependencyTest extends TestCase
 
         self::assertSame(['LICENSE', 'composer.json', 'src'], $entries, 'run composer install in plugin/c2pa_check');
     }
+
+    #[Test]
+    public function ac11NoComposerBinProxyIsInstalled(): void
+    {
+        // Amendment 5: the proxy for the verifier's bin points at a removed file.
+        self::assertFalse(
+            is_link(self::PLUGIN . '/vendor/bin') || file_exists(self::PLUGIN . '/vendor/bin'),
+            'vendor/bin/ is shipped: run composer install in plugin/c2pa_check'
+        );
+    }
 }

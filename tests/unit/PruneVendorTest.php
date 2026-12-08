@@ -10,7 +10,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SPEC-001 amendment 2, AC11: tools/prune-vendor.php leaves only src/,
- * LICENSE and composer.json in the verifier's package directory. Run as
+ * LICENSE and composer.json in the verifier's package directory; amendment
+ * 5: and removes vendor/bin/, where Composer puts a proxy for the verifier's
+ * command-line tool. Run as
  * Composer runs it, as a separate PHP process, on a temporary tree.
  */
 #[Group('SPEC-001')]
@@ -68,6 +70,10 @@ final class PruneVendorTest extends TestCase
         self::write($dir . '/README.md', 'readme');
         self::write($dir . '/requirements.php', '<?php return 1;');
         self::write($dir . '/.gitattributes', 'x');
+        // Composer's proxy for the package's bin, two levels up (amendment 5).
+        self::write($this->tmp . '/plugin/vendor/bin/c2pa-verify', '<?php // proxy');
+        self::write($this->tmp . '/plugin/vendor/autoload.php', '<?php // autoload');
+        self::write($this->tmp . '/plugin/vendor/composer/installed.json', '{}');
         return $dir;
     }
 
@@ -125,16 +131,60 @@ final class PruneVendorTest extends TestCase
     }
 
     #[Test]
-    public function ac11ASecondRunChangesNothing(): void
+    public function ac11RemovesVendorBinAndNothingElseOutsideThePackage(): void
     {
         $dir = $this->package();
-        self::prune($dir);
-        $after = self::tree($dir);
+        $vendor = $this->tmp . '/plugin/vendor';
 
         [$status, $output] = self::prune($dir);
 
         self::assertSame(0, $status, $output);
-        self::assertSame($after, self::tree($dir));
+        self::assertFileDoesNotExist($vendor . '/bin');
+        self::assertSame(['autoload.php', 'composer', 'provemark'], self::top($vendor));
+        self::assertSame('{}', file_get_contents($vendor . '/composer/installed.json'));
+        self::assertStringContainsString('vendor/bin', $output, 'the output names it');
+    }
+
+    #[Test]
+    public function ac11WithoutVendorBinThereIsNothingToRemove(): void
+    {
+        $dir = $this->package();
+        self::remove($this->tmp . '/plugin/vendor/bin');
+
+        [$status, $output] = self::prune($dir);
+
+        self::assertSame(0, $status, $output);
+        self::assertSame(['autoload.php', 'composer', 'provemark'], self::top($this->tmp . '/plugin/vendor'));
+    }
+
+    #[Test]
+    public function ac11AVendorBinLinkIsRemovedWithoutFollowingIt(): void
+    {
+        $dir = $this->package();
+        $vendor = $this->tmp . '/plugin/vendor';
+        self::remove($vendor . '/bin');
+        $outside = $this->tmp . '/outside-bin';
+        self::write($outside . '/keep.txt', 'keep');
+        symlink($outside, $vendor . '/bin');
+
+        [$status, $output] = self::prune($dir);
+
+        self::assertSame(0, $status, $output);
+        self::assertFalse(is_link($vendor . '/bin') || file_exists($vendor . '/bin'));
+        self::assertSame('keep', file_get_contents($outside . '/keep.txt'));
+    }
+
+    #[Test]
+    public function ac11ASecondRunChangesNothing(): void
+    {
+        $dir = $this->package();
+        self::prune($dir);
+        $after = self::tree($this->tmp . '/plugin');
+
+        [$status, $output] = self::prune($dir);
+
+        self::assertSame(0, $status, $output);
+        self::assertSame($after, self::tree($this->tmp . '/plugin'));
     }
 
     #[Test]
