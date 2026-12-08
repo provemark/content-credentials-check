@@ -53,3 +53,25 @@ README are where the disclosure lives.
   the C2PA manifest survives "strip existing metadata"; measurements must
   therefore use the container's ExifTool and record its version.
 - Decided by Maurice: test against release 11.0, pinned to an SVN revision.
+
+## 2026-12-08 — Neutral test fixtures
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 2 of `PROPOSAL.md` section 9, make neutral test files with and
+  without Content Credentials, with GPS and serial numbers in EXIF and in the
+  manifest; keep the test CA's private key out of the repository.
+- Produced: `tests/fixtures/make-fixtures.sh`, four images (A plain, B EXIF
+  only, C signed, D signed with EXIF in file and a `stds.exif` assertion),
+  the public test certificates in `tests/fixtures/certs/`, and
+  `tests/fixtures/README.md`.
+- Measured: generated with ImageMagick 7.1.2-33, ExifTool 13.55, c2patool
+  0.29.0 (c2pa-rs 0.92.0). `c2patool` reports `No claim found` for A and B and
+  `Valid` with only `signingCredential.untrusted` for C and D; the
+  provemark verifier v0.12.1 agrees for C and D and reports
+  `has_manifest: false` for A and B, with `validation_state` `Invalid`.
+  `exiftool -a -G1` shows the fictitious EXIF values in B and D and the
+  `stds.exif` values inside the manifest of D.
+- Reasoned: the plugin must read "no Content Credentials" from
+  `has_manifest`, not from `validation_state`.
+- Decided by Maurice: the test CA's private keys stay out of the repository
+  and are generated anew on every run.
