@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -93,14 +93,15 @@ No change.
 
 ## Open questions
 
-- **"Content Credentials" in Dutch** (blocker): proposal: keep the English
+- **"Content Credentials" in Dutch** — resolved 2026-12-08 by Maurice:
+  keep the English term. Was: proposal: keep the English
   term (it is the name shown with the "cr" icon and used by Dutch
   publications on C2PA), with Dutch around it: "Content Credentials
   intact", "Dit bestand heeft geen Content Credentials". Alternative: a
   Dutch description such as "inhoudsgegevens", which nobody will search
   for.
-- **"Resource" in Dutch** (non-blocker): proposal: `bron`, as ResourceSpace
-  itself.
+- **"Resource" in Dutch** — resolved 2026-12-08 with the approval, as
+  proposed: `bron`, as ResourceSpace itself.
 - **Who reviews the Dutch** (non-blocker): Maurice reads the file before
   it is committed.
 

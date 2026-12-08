@@ -998,3 +998,12 @@ README are where the disclosure lives.
   (English first, then the user's language), ResourceSpace's `nl.php`
   (`Bronnen`, `Collectie`, `Opties`, `Toestemming geweigerd.`).
 - Decided by Maurice: asked for the language file.
+
+## 2026-12-08 — SPEC-008 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval, with "Content Credentials" untranslated.
+- Produced: SPEC-008 set to `approved`; "bron" for resource recorded as
+  proposed.
+- Decided by Maurice: approved SPEC-008 with "Content Credentials"
+  untranslated.
