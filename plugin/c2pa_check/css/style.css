@@ -96,3 +96,13 @@
     border-left: 4px solid #b26a00;
     background: #fff8e6;
 }
+
+/* SPEC-005: downloads, on the setup page */
+
+.c2pa-check-downloads {
+    margin-top: 20px;
+}
+
+.c2pa-check-downloads li {
+    margin: 4px 0;
+}

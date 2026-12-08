@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 // SPEC-001: the plugin's setup page. Administrators only; read-only: shows
-// whether the plugin can work in this installation. No settings yet.
+// whether the plugin can work in this installation, and (SPEC-005) whether
+// downloads can break Content Credentials. No settings yet.
 
 include __DIR__ . '/../../../include/boot.php';
 include __DIR__ . '/../../../include/authenticate.php';
 require_once __DIR__ . '/../include/environment.php';
 require_once __DIR__ . '/../include/setup_page.php';
+require_once __DIR__ . '/../include/download_risk.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
@@ -25,10 +27,16 @@ if (!is_array($c2pa_check_plugins) || !in_array('c2pa_check', $c2pa_check_plugin
 }
 
 $c2pa_check_result = c2pa_check_environment();
+$c2pa_check_downloads = c2pa_check_download_causes(
+    c2pa_check_download_settings(),
+    null,
+    c2pa_check_writable_mapped_fields()
+);
 
 include __DIR__ . '/../../../include/header.php';
 echo '<div class="BasicsBox">'
     . '<h1>' . escape($c2pa_check_lang['c2pa_check_title'] ?? 'c2pa_check_title') . '</h1>'
     . c2pa_check_render_environment($c2pa_check_result, $c2pa_check_lang)
+    . c2pa_check_render_downloads($c2pa_check_downloads, $c2pa_check_lang)
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';

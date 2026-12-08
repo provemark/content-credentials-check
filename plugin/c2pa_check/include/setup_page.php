@@ -66,3 +66,35 @@ function c2pa_check_lang_strings(mixed $lang): array
     }
     return $strings;
 }
+
+/**
+ * SPEC-005: the setup page section on downloads, as HTML. $causes from
+ * c2pa_check_download_causes(); null: the settings could not be read. Only
+ * causes from the fixed list are shown, each with its advice; every string
+ * is escaped.
+ *
+ * @param list<string>|null     $causes
+ * @param array<string, string> $lang
+ */
+function c2pa_check_render_downloads(?array $causes, array $lang): string
+{
+    $t = static fn (string $key): string => htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $known = array_values(array_intersect(['strip', 'write_forced', 'write_optional'], $causes ?? []));
+    $state = $causes === null ? 'unknown' : ($known === [] ? 'unchanged' : 'can-break');
+
+    $html = '<div class="c2pa-check-downloads" data-c2pa-downloads="' . $state . '">'
+        . '<h2>' . $t('c2pa_check_downloads_title') . '</h2>';
+    if ($state === 'unknown') {
+        return $html . '<p><strong>' . $t('c2pa_check_downloads_unknown') . '</strong></p></div>';
+    }
+    if ($state === 'unchanged') {
+        $html .= '<p>' . $t('c2pa_check_downloads_unchanged') . '</p>';
+    } else {
+        $html .= '<p><strong>' . $t('c2pa_check_downloads_can_break') . '</strong></p><ul>';
+        foreach ($known as $cause) {
+            $html .= '<li data-cause="' . $cause . '">' . $t('c2pa_check_downloads_cause_' . $cause) . '</li>';
+        }
+        $html .= '</ul>';
+    }
+    return $html . '<p>' . $t('c2pa_check_downloads_no_process') . '</p></div>';
+}

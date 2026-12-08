@@ -683,3 +683,27 @@ README are where the disclosure lives.
 - Produced: SPEC-005 set to `approved`; the open question on the short line
   resolved; AC9 no longer conditional.
 - Decided by Maurice: approved SPEC-005, with the short line.
+
+## 2026-12-08 — SPEC-005 step 1: download causes on the setup page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: first step of SPEC-005 (AC1–AC6).
+- Produced: `include/download_risk.php` (`c2pa_check_download_causes()`,
+  pure; `c2pa_check_download_settings()`;
+  `c2pa_check_writable_mapped_fields()`); `c2pa_check_render_downloads()`
+  in `include/setup_page.php`; the section on `pages/setup.php`; strings in
+  `languages/en.php`; styles; `tests/unit/DownloadRiskTest.php` (33
+  tests); `tests/integration/download-warnings.sh`; a note on the
+  integration tests and `c2patool` in `docker/README.md`.
+- Measured: unit tests red (file missing), integration test red on every
+  setup-page check (7) while its download checks already matched the
+  spec: under defaults, "strip with writing forced off" and "write forced
+  off" the downloaded original was byte-identical and Valid; under strip
+  (M3), write optional (M8) and write forced on it was Invalid for the
+  plugin's verifier and c2patool 0.29.0. After implementing, all green.
+  Mutations (strip without writing removed; forced-off ignored) fail 3 and
+  2 unit tests. A first mutation run gave errors instead of failures: my
+  replacement script split on "|", which occurs in "||"; redone. All
+  static checks and the eight integration tests pass. Setup page looked
+  at in the browser.
+- Decided by Maurice: approved this step.

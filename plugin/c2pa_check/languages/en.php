@@ -72,3 +72,19 @@ $lang['c2pa_check_where_manifest'] = 'in the Content Credentials';
 $lang['c2pa_check_where_ingredient_manifest'] = 'in the Content Credentials of an ingredient';
 $lang['c2pa_check_privacy_warning'] = 'Removing metadata on download does not remove this: '
     . 'it is part of the Content Credentials, and removing it there breaks them.';
+
+// SPEC-005: downloads, on the setup page.
+$lang['c2pa_check_downloads_title'] = 'Downloads and Content Credentials';
+$lang['c2pa_check_downloads_unchanged'] = 'With these settings, downloads of originals leave the files unchanged, '
+    . 'so their Content Credentials stay intact.';
+$lang['c2pa_check_downloads_can_break'] = 'With these settings, downloads of originals can break Content Credentials:';
+$lang['c2pa_check_downloads_unknown'] = 'The download settings could not be checked.';
+$lang['c2pa_check_downloads_cause_strip'] = 'Downloads remove existing metadata. That breaks the Content Credentials '
+    . 'and leaves personal data in the manifest. Turn off $exiftool_remove_existing to keep the credentials intact.';
+$lang['c2pa_check_downloads_cause_write_optional'] = 'Users can choose to write metadata on download, and some mapped '
+    . 'fields are writable. Set those fields to read-only, or set $force_exiftool_write_metadata = true with '
+    . '$exiftool_write_option = false.';
+$lang['c2pa_check_downloads_cause_write_forced'] = 'Every download writes metadata, and some mapped fields are '
+    . 'writable. Set those fields to read-only, or set $exiftool_write_option = false.';
+$lang['c2pa_check_downloads_no_process'] = 'Metadata is not written to files whose extension is listed in '
+    . '$exiftool_no_process. Previews never carry Content Credentials.';

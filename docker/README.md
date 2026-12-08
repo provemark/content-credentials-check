@@ -50,6 +50,14 @@ the keys the installer generates (`$scramble_key`, `$api_scramble_key`);
 `$scramble_key` also names the filestore folders, so replace the keys with a
 reset and a new install, not by editing them.
 
+## Integration tests
+
+`tools/check.sh --integration` runs `tests/integration/*.sh` against this
+environment. They change its state (plugin activated and deactivated, test
+users and a test group, temporary lines in `config.php` that they remove
+again). `download-warnings.sh` also needs `c2patool` on the host's `PATH`
+(measured with 0.29.0).
+
 ## Stop or reset
 
 ```sh
