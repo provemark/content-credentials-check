@@ -168,7 +168,7 @@ How ResourceSpace handles plugins (release 11.0 r30336):
   (`hook()`), `include/database_functions.php` (`check_db_structs()`),
   `plugins/consentmanager/` (layout, `pages/setup.php`); plugin icons are
   Lucide names (`lib/lucide/`, which includes `shield-check`).
-- Verifier: `provemark/c2pa-verifier` v0.12.1 (commit `d9f46b5`), MIT;
+- Verifier: `provemark/c2pa-verifier` tag `v0.12.1` (commit `7ae592d`), MIT;
   `composer.json` (`require`, PSR-4 `Provemark\C2paVerifier\` → `src/`),
   `src/Verifier/Verifier.php` (`VERSION`).
 - Oracle: the `plugins` table (`SELECT name, inst_version, title,
