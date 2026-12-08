@@ -433,3 +433,20 @@ README are where the disclosure lives.
   carries the meaning.
 - Decided by Maurice: asked for a good-looking panel; amendment awaits
   approval.
+
+## 2026-12-08 — SPEC-004 amendment 1 implemented: the panel's look
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build the approved look of the panel.
+- Produced: `plugin/c2pa_check/css/style.css`; new markup in
+  `include/panel.php` (white card, shield icon per status, failure
+  sentence before its code, details as ResourceSpace `item` fields);
+  label "Verifier"; 10 new unit tests in `tests/unit/PanelTest.php`; four
+  look checks in `tests/integration/view-panel.sh`.
+- Measured: new tests seen red (10 failing, 26 existing passing), then
+  green. One error found by the tests while refactoring: a helper closure
+  named `$code` was overwritten by the loop variable `$code` of the
+  failure list; renamed. All static checks and the three integration
+  tests pass. Looked at `valid`, `invalid` and not-checked pages in the
+  browser. An unscoped CSS rule makes the scope test fail.
+- Decided by Maurice: amendment and SPEC-003 approved; approved this step.

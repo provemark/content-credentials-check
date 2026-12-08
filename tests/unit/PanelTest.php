@@ -10,7 +10,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * SPEC-004 AC2-AC4, AC6, AC7: the panel's HTML for a stored row, rendered
+ * SPEC-004 AC2-AC4, AC6, AC7, and amendment 1 AC10-AC11: the panel's HTML
+ * and its stylesheet for a stored row, rendered
  * without ResourceSpace. Rows are given as ps_query() returns them: every
  * column a string or null.
  */
@@ -207,5 +208,85 @@ final class PanelTest extends TestCase
         $html = c2pa_check_render_panel(self::row(), [], false);
 
         self::assertStringContainsString('c2pa_check_status_valid', $html);
+    }
+
+    // --- Amendment 1: the look ---
+
+    /** @return iterable<string, array{string|null, string, string}> */
+    public static function icons(): iterable
+    {
+        yield 'trusted' => ['trusted', 'trusted', 'icon-shield-check'];
+        yield 'valid' => ['valid', 'valid', 'icon-shield-check'];
+        yield 'invalid' => ['invalid', 'invalid', 'icon-shield-x'];
+        yield 'error' => ['error', 'error', 'icon-shield-alert'];
+        yield 'none' => ['none', 'none', 'icon-shield-off'];
+        yield 'unsupported' => ['unsupported', 'unsupported', 'icon-shield-minus'];
+        yield 'no row' => [null, 'not-checked', 'icon-shield-question-mark'];
+    }
+
+    #[Test]
+    #[DataProvider('icons')]
+    public function ac10EveryStatusHasItsShieldIcon(?string $status, string $shown, string $icon): void
+    {
+        $html = self::render($status === null ? null : self::row(['status' => $status]));
+
+        self::assertStringContainsString('data-c2pa-status="' . $shown . '"', $html);
+        self::assertStringContainsString('<i class="' . $icon . '" aria-hidden="true"></i>', $html);
+        self::assertSame(1, substr_count($html, 'icon-shield'), 'one icon');
+        self::assertStringContainsString('class="c2pa-check-card"', $html);
+    }
+
+    #[Test]
+    public function ac10DetailsAreResourceSpaceItemFields(): void
+    {
+        $lang = self::lang();
+        $field = static fn (string $label, string $value): string => '<h3>' . htmlspecialchars($label, ENT_QUOTES)
+            . '</h3><p>' . $value . '</p></div>';
+
+        $html = self::render(self::row(), admin: true);
+
+        self::assertStringContainsString($field($lang['c2pa_check_panel_checked'], '2026-12-08 11:04:47'), $html);
+        self::assertStringContainsString($field($lang['c2pa_check_panel_verifier'], '0.12.1'), $html);
+        self::assertStringContainsString($field($lang['c2pa_check_panel_format'], 'jpeg'), $html);
+        self::assertStringContainsString(
+            $field($lang['c2pa_check_panel_sha256'], '<code>' . str_repeat('ab', 32) . '</code>'),
+            $html
+        );
+        self::assertSame(4, substr_count($html, 'item"><h3>'), 'four item fields');
+        self::assertStringNotContainsString('<dl', $html);
+    }
+
+    #[Test]
+    public function ac10FailureShowsSentenceFirstAndTheCodeAfter(): void
+    {
+        $codes = '[{"code":"assertion.dataHash.mismatch","url":"u"}]';
+        $lang = self::lang();
+
+        $html = self::render(self::row(['status' => 'invalid', 'failure_codes' => $codes]));
+
+        self::assertStringContainsString(
+            htmlspecialchars($lang['c2pa_check_code_assertion.dataHash.mismatch'], ENT_QUOTES)
+                . ' <code>assertion.dataHash.mismatch</code></li>',
+            $html
+        );
+    }
+
+    #[Test]
+    public function ac11EveryStyleRuleIsScopedToThePanel(): void
+    {
+        $file = __DIR__ . '/../../plugin/c2pa_check/css/style.css';
+        $css = file_get_contents($file);
+        self::assertIsString($css, $file);
+        $css = (string) preg_replace('~/\*.*?\*/~s', '', $css);
+
+        self::assertStringNotContainsString('@', $css, 'no at-rules (@import, @media, @font-face)');
+        preg_match_all('/([^{}]+)\{[^{}]*\}/', $css, $rules);
+        self::assertNotEmpty($rules[1]);
+        foreach ($rules[1] as $selectorList) {
+            foreach (explode(',', $selectorList) as $selector) {
+                self::assertStringStartsWith('.c2pa-check-', trim($selector));
+            }
+        }
+        self::assertSame(substr_count($css, '{'), count($rules[1]), 'no nested or unbalanced rules');
     }
 }

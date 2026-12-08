@@ -235,7 +235,7 @@ Notes from implementation:
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | approved                      |
+| Status   | implemented                   |
 | Proposed | 2026-12-08                    |
 | Approved | Maurice van Loon, 2026-12-08  |
 
@@ -294,6 +294,18 @@ What ResourceSpace offers (release 11.0 r30336):
   - Every selector in `css/style.css` starts with `.c2pa-check-` (unit
     test reads the file), so the plugin cannot restyle other parts of
     ResourceSpace.
+
+### Traceability
+
+| Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
+|---|---|---|
+| AC10 | `tests/unit/PanelTest.php` :: `ac10EveryStatusHasItsShieldIcon`, `ac10DetailsAreResourceSpaceItemFields`, `ac10FailureShowsSentenceFirstAndTheCodeAfter`; `tests/integration/view-panel.sh` (AC10) | `include/panel.php` :: `c2pa_check_render_panel()`; `css/style.css` |
+| AC11 | `tests/unit/PanelTest.php` :: `ac11EveryStyleRuleIsScopedToThePanel` | `css/style.css` |
+
+Notes from implementation: the label "verifier" became "Verifier", as a
+field label. Checked in the browser (light theme) for `valid`, `invalid`
+and not checked. Mutation check: an unscoped rule added to `style.css`
+fails AC11.
 
 ### Open questions
 

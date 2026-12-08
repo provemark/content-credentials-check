@@ -20,6 +20,7 @@ function c2pa_check_render_panel(?array $row, array $lang, bool $isAdmin): strin
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e($lang[$key] ?? $key);
     $text = static fn (mixed $value): string => is_string($value) ? $value : '';
+    $codeHtml = static fn (mixed $value): string => '<code>' . $e($text($value)) . '</code>';
 
     $status = 'not-checked';
     $failures = [];
@@ -33,38 +34,51 @@ function c2pa_check_render_panel(?array $row, array $lang, bool $isAdmin): strin
         }
     }
 
-    $html = '<div class="RecordBox"><div class="RecordPanel" data-c2pa-status="' . $status . '">'
+    $icon = match ($status) {
+        'trusted', 'valid' => 'icon-shield-check',
+        'invalid' => 'icon-shield-x',
+        'none' => 'icon-shield-off',
+        'unsupported' => 'icon-shield-minus',
+        'not-checked' => 'icon-shield-question-mark',
+        default => 'icon-shield-alert',
+    };
+    // ResourceSpace's own field markup (include/render_functions.php, "item": h3 label, p value)
+    $field = static fn (string $class, string $label, string $valueHtml): string => '<div class="' . $class . '">'
+        . '<h3>' . $t($label) . '</h3><p>' . $valueHtml . '</p></div>';
+
+    $html = '<div class="RecordBox"><div class="RecordPanel c2pa-check-panel" data-c2pa-status="' . $status . '">'
         . '<div class="Title">' . $t('c2pa_check_panel_title') . '</div>'
-        . '<p>' . $t('c2pa_check_status_' . str_replace('-', '_', $status)) . '</p>';
+        . '<div class="c2pa-check-card">'
+        . '<p class="c2pa-check-verdict"><i class="' . $icon . '" aria-hidden="true"></i>'
+        . '<span>' . $t('c2pa_check_status_' . str_replace('-', '_', $status)) . '</span></p>';
 
     if ($status === 'invalid' && $failures !== []) {
-        $html .= '<ul data-c2pa-failures>';
+        $html .= '<ul class="c2pa-check-failures" data-c2pa-failures>';
         foreach ($failures as $code) {
-            $html .= '<li data-code="' . $e($code) . '"><code>' . $e($code) . '</code>';
+            $html .= '<li data-code="' . $e($code) . '">';
             if (isset($lang['c2pa_check_code_' . $code])) {
-                $html .= ' — ' . $t('c2pa_check_code_' . $code);
+                $html .= $t('c2pa_check_code_' . $code) . ' ';
             }
-            $html .= '</li>';
+            $html .= '<code>' . $e($code) . '</code></li>';
         }
         $html .= '</ul>';
     }
 
     if ($row !== null) {
-        $html .= '<p>' . $t('c2pa_check_panel_checked') . ' ' . $e($text($row['verified_at'] ?? null))
-            . ', ' . $t('c2pa_check_panel_verifier') . ' ' . $e($text($row['verifier_version'] ?? null)) . '</p>';
+        $html .= $field('clearerleft item', 'c2pa_check_panel_checked', $e($text($row['verified_at'] ?? null)))
+            . $field('item', 'c2pa_check_panel_verifier', $e($text($row['verifier_version'] ?? null)));
+        if ($isAdmin) {
+            $html .= '<div class="c2pa-check-admin" data-c2pa-admin>'
+                . $field('item', 'c2pa_check_panel_format', $e($text($row['format'] ?? null)))
+                . $field('item', 'c2pa_check_panel_sha256', $codeHtml($row['file_sha256'] ?? null));
+            if ($status === 'error' && ($row['status'] ?? null) === 'error') {
+                $html .= $field('item', 'c2pa_check_panel_reason', $codeHtml($row['error'] ?? null));
+            }
+            $html .= '</div>';
+        }
     }
 
-    if ($row !== null && $isAdmin) {
-        $html .= '<dl data-c2pa-admin>'
-            . '<dt>' . $t('c2pa_check_panel_format') . '</dt><dd>' . $e($text($row['format'] ?? null)) . '</dd>'
-            . '<dt>' . $t('c2pa_check_panel_sha256') . '</dt><dd><code>'
-            . $e($text($row['file_sha256'] ?? null)) . '</code></dd>';
-        if ($status === 'error' && ($row['status'] ?? null) === 'error') {
-            $html .= '<dt>' . $t('c2pa_check_panel_reason') . '</dt><dd><code>'
-                . $e($text($row['error'] ?? null)) . '</code></dd>';
-        }
-        $html .= '</dl>';
-    }
+    $html .= '<div class="clearerleft"></div></div>';
 
     return $html . '</div></div>';
 }

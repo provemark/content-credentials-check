@@ -44,7 +44,7 @@ $lang['c2pa_check_status_error'] = 'The Content Credentials could not be checked
 $lang['c2pa_check_status_not_checked'] = 'Not checked. The file was uploaded before the plugin was active.';
 
 $lang['c2pa_check_panel_checked'] = 'Checked';
-$lang['c2pa_check_panel_verifier'] = 'verifier';
+$lang['c2pa_check_panel_verifier'] = 'Verifier';
 $lang['c2pa_check_panel_format'] = 'Format';
 $lang['c2pa_check_panel_sha256'] = 'SHA-256 of the checked file';
 $lang['c2pa_check_panel_reason'] = 'Reason';

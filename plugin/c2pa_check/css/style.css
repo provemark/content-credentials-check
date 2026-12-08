@@ -1,0 +1,58 @@
+/*
+ * SPEC-004 amendment 1: the Content Credentials panel on the resource page.
+ * Loaded by ResourceSpace on every page while the plugin is active
+ * (include/plugin_functions.php), so every selector is scoped to the
+ * panel's own classes (tests/unit/PanelTest.php checks this).
+ */
+
+.c2pa-check-card {
+    background: #fff;
+    border-radius: 6px;
+    padding: 12px 10px 10px;
+}
+
+.c2pa-check-verdict {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 4px 10px;
+    font-weight: 600;
+}
+
+.c2pa-check-verdict i {
+    font-size: 1.4em;
+    line-height: 1;
+    color: #767676;
+}
+
+.c2pa-check-panel[data-c2pa-status="valid"] .c2pa-check-verdict i,
+.c2pa-check-panel[data-c2pa-status="trusted"] .c2pa-check-verdict i {
+    color: #1a7f37;
+}
+
+.c2pa-check-panel[data-c2pa-status="invalid"] .c2pa-check-verdict i {
+    color: #c62828;
+}
+
+.c2pa-check-panel[data-c2pa-status="error"] .c2pa-check-verdict i {
+    color: #b26a00;
+}
+
+.c2pa-check-failures {
+    margin: 4px 0 4px 44px;
+    padding: 0;
+}
+
+.c2pa-check-failures li {
+    margin: 2px 0;
+    padding: 0;
+}
+
+.c2pa-check-failures code {
+    font-size: 0.8em;
+    color: #767676;
+}
+
+.c2pa-check-admin {
+    display: contents;
+}

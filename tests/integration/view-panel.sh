@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPEC-004 AC1-AC5 and AC8 against the development ResourceSpace in docker/.
+# SPEC-004 AC1-AC5, AC8 and amendment 1 AC10 against the development ResourceSpace in docker/.
 # AC6, AC7 and AC9 are unit tests (tests/unit/PanelTest.php,
 # tests/unit/ViewHookTest.php).
 #
@@ -113,6 +113,9 @@ check "AC1 exactly one panel" eq "$(grep -o 'data-c2pa-status=' "$tmp/admin-vali
 check "AC4 administrator sees the details" has "$tmp/admin-valid.html" "data-c2pa-admin"
 check "AC4 administrator sees the file hash" has "$tmp/admin-valid.html" "$(shasum -a 256 "$images/C-signed.jpg" | cut -d' ' -f1)"
 check "AC1 page shows no error" not page_has_error "$tmp/admin-valid.html"
+check "AC10 the plugin stylesheet is linked" has "$tmp/admin-valid.html" "plugins/$plugin/css/style.css"
+check "AC10 valid has the shield-check icon" has "$tmp/admin-valid.html" '<i class="icon-shield-check" aria-hidden="true"></i>'
+check "AC10 the stylesheet is served" eq "$(curl -s -o /dev/null -w '%{http_code}' "$rs_url/plugins/$plugin/css/style.css")" "200"
 
 # --- AC1 and AC4: valid, as a user without permission "a" ---
 check "AC1 user page returns 200" eq "$(view "$user_jar" "$tmp/user-valid.html" "$r_valid")" "200"
@@ -128,6 +131,7 @@ check "AC2 lists signingCredential.untrusted" has "$tmp/admin-invalid.html" 'dat
 check "AC2 lists assertion.dataHash.mismatch" has "$tmp/admin-invalid.html" 'data-code="assertion.dataHash.mismatch"'
 check "AC2 sentence for assertion.dataHash.mismatch" has "$tmp/admin-invalid.html" "The file content changed after it was signed."
 check "AC2 page shows no error" not page_has_error "$tmp/admin-invalid.html"
+check "AC10 invalid has the shield-x icon" has "$tmp/admin-invalid.html" '<i class="icon-shield-x" aria-hidden="true"></i>'
 
 # --- AC3: no row ---
 view "$user_jar" "$tmp/user-unchecked.html" "$r_unchecked" >/dev/null
