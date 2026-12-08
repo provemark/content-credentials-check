@@ -1398,3 +1398,18 @@ README are where the disclosure lives.
 - Decided by Maurice: approved SPEC-012 with the three proposals: `.zip`
   only; `composer.json` and `composer.lock` kept in the archive; the first
   archive is version 0.1 from a tag `v0.1`, created only on his word.
+
+## 2026-12-08 — SPEC-012 step 1: the build script
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-012 (AC2–AC6).
+- Produced: `tools/build-release.sh`; `tests/tools/build-release.test.sh`
+  (run by `tools/check.sh` with the other shell tests); SPEC-012
+  traceability for AC2–AC6.
+- Measured: red first (15 checks failed without the script). Then green,
+  33 checks. Eight mutations; one ("no fixed file modes") survived until
+  the second build ran under umask 002. A build of the current plugin
+  gives 156 entries, 357.5 KiB. `tools/check.sh` passed.
+- Reasoned: rounding the commit time to an even second, because zip
+  stores times in steps of two seconds.
+- Decided by Maurice: akkoord on step 1.

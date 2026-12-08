@@ -194,8 +194,25 @@ Filled when status becomes `implemented`.
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
 | AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
+| AC2 | `tests/tools/build-release.test.sh` :: "AC2 …" (8 checks: against `git archive` of the tag, byte for byte; vendor pattern; no `vendor/bin`; verifier `src/` digest from `tests/unit/DependencyTest.php`; no links, tests or `.git`) | `tools/build-release.sh` (`git archive`, `composer install --no-dev`, prune step) |
+| AC3 | `tests/tools/build-release.test.sh` :: "AC3 …" (two builds, the second under umask 002, two seconds apart; times; modes) | `tools/build-release.sh` (`TZ=UTC`, `touch -t`, `chmod`, sorted input, `zip -X -D`) |
+| AC4 | `tests/tools/build-release.test.sh` :: "AC4 …" | `tools/build-release.sh` (`shasum -a 256`) |
+| AC5 | `tests/tools/build-release.test.sh` :: "AC5 …" (unknown tag, tag not `v<version>`, output inside the working tree, broken `composer.lock`, missing output directory) | `tools/build-release.sh` (`refuse()`; output moved only when complete) |
+| AC6 | `tests/tools/build-release.test.sh` :: "AC6 …" (no extra fields; no build path, `$HOME`, user or host name) | `tools/build-release.sh` (`zip -X`) |
+
+Notes from implementation (step 1):
+
+- The test builds from a temporary clone with a temporary tag, after
+  adding an untracked file and a local change to the clone's plugin
+  directory; neither reaches the archive.
+- zip stores times in steps of two seconds, so the build uses the tag's
+  commit time rounded down to an even second.
+- A missing output directory is refused rather than created (fail
+  closed).
+- Mutations, each caught: the working tree instead of the tag; zip
+  without `-X`; no fixed times; a failing Composer ignored; no
+  working-tree check; no tag/version check; extra files in the output.
+  "No fixed file modes" first survived (git and Composer give 644 under
+  the usual umask); the second build now runs under umask 002 and
+  catches it.
+- Measured: the archive of the current plugin has 156 entries, 357.5 KiB.
