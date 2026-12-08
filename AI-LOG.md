@@ -1016,3 +1016,24 @@ README are where the disclosure lives.
 - Measured: a 24-megapixel uncompressed TIFF (144 MB, `magick -size 6000x4000 gradient:red-blue -depth 16 -compress none`), signed with c2patool 0.29.0 and a test signer, read with c2patool 0.29.0 and with the verifier's `bin/c2pa-verify` at `38ce063` (`/usr/bin/time -l`); the same file unsigned with the verifier.
 - Reasoned: what the plugin has to do once the verifier releases TIFF support (lock file, re-check), unchanged from the note.
 - Decided by Maurice: none in this repository.
+
+## 2026-12-08 — SPEC-008 built: Dutch language file
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build SPEC-008; Maurice read the Dutch before the commit.
+- Produced: `plugin/c2pa_check/languages/nl.php` (101 strings, the keys of
+  `en.php`); `tests/unit/LanguageTest.php` (7 tests, group SPEC-008);
+  `tests/integration/dutch-strings.sh`; README limitation now "English and
+  Dutch"; SPEC-008 `implemented`, traceability filled.
+- Measured: both tests seen red before the file existed (unit: file
+  missing; integration: 16 failed), green after. One mutation (a setting
+  name replaced by words) caught by `ac3SettingNamesAndValuesAreKept`.
+  `tools/check.sh --integration` passed. In the integration test a
+  `language` cookie passed next to curl's cookie jar was not sent; the
+  `?language=` parameter, which `setLanguage()` reads first, is used.
+- Reasoned: terms follow ResourceSpace's own Dutch (`bron`), "break" the
+  Content Credentials is "ongeldig maken", "do not verify" is "kloppen
+  niet"; every string the integration test checks differs from its
+  English text, so "the other language is absent" is meaningful.
+- Decided by Maurice: approved SPEC-008 with "Content Credentials"
+  untranslated; agreed to commit the Dutch file as written.

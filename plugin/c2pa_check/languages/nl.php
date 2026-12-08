@@ -1,0 +1,150 @@
+<?php
+
+// Every string the plugin shows, in Dutch (SPEC-008). Keys as in en.php;
+// "Content Credentials" stays in English, "resource" is "bron" as in
+// ResourceSpace's own Dutch.
+
+$lang['c2pa_check_title'] = 'Content Credentials-controle';
+$lang['c2pa_check_environment'] = 'Omgeving';
+$lang['c2pa_check_intro'] = 'De plugin werkt alleen als aan alle eisen hieronder is voldaan. '
+    . 'Hij wijzigt nooit een bron of een bestand.';
+$lang['c2pa_check_operational'] = 'De plugin werkt.';
+$lang['c2pa_check_not_operational'] = 'De plugin werkt niet: '
+    . 'hij doet niets totdat aan alle eisen hieronder is voldaan.';
+
+$lang['c2pa_check_column_requirement'] = 'Eis';
+$lang['c2pa_check_column_result'] = 'Resultaat';
+$lang['c2pa_check_column_found'] = 'Gevonden';
+
+$lang['c2pa_check_check_php'] = 'PHP 8.3 of nieuwer';
+$lang['c2pa_check_check_openssl'] = 'PHP-extensie openssl';
+$lang['c2pa_check_check_mbstring'] = 'PHP-extensie mbstring';
+$lang['c2pa_check_check_verifier'] = 'Meegeleverde verifier (provemark/c2pa-verifier)';
+$lang['c2pa_check_check_exiftool'] = 'ExifTool';
+
+$lang['c2pa_check_reason_ok'] = 'OK';
+$lang['c2pa_check_reason_too_old'] = 'Te oud';
+$lang['c2pa_check_reason_missing'] = 'Ontbreekt';
+$lang['c2pa_check_reason_mismatch'] = 'Versie komt niet overeen met de versie die Composer installeerde';
+$lang['c2pa_check_reason_elsewhere'] = 'Geladen van buiten de plugin';
+$lang['c2pa_check_reason_not_loadable'] = 'Kon niet worden geladen';
+$lang['c2pa_check_reason_not_attempted'] = 'Niet geprobeerd';
+$lang['c2pa_check_reason_not_found'] = 'Niet gevonden';
+$lang['c2pa_check_reason_not_working'] = 'Werkt niet';
+
+// SPEC-004: panel on the resource page.
+$lang['c2pa_check_panel_title'] = 'Content Credentials';
+$lang['c2pa_check_status_trusted'] = 'Content Credentials geverifieerd; de ondertekenaar staat op een '
+    . 'vertrouwenslijst.';
+$lang['c2pa_check_status_valid'] = 'Content Credentials intact: het bestand is niet gewijzigd sinds het werd '
+    . 'ondertekend. De ondertekenaar is niet gecontroleerd aan de hand van een vertrouwenslijst.';
+$lang['c2pa_check_status_invalid'] = 'Content Credentials aanwezig, maar ze kloppen niet: '
+    . 'het bestand of de Content Credentials zijn na het ondertekenen gewijzigd, of beschadigd.';
+$lang['c2pa_check_status_none'] = 'Dit bestand heeft geen Content Credentials.';
+$lang['c2pa_check_status_unsupported'] = 'Dit bestandsformaat wordt niet op Content Credentials gecontroleerd.';
+$lang['c2pa_check_status_error'] = 'De Content Credentials konden niet worden gecontroleerd.';
+$lang['c2pa_check_status_not_checked'] = 'Niet gecontroleerd. Het bestand is geüpload voordat de plugin actief was.';
+
+$lang['c2pa_check_panel_checked'] = 'Gecontroleerd';
+$lang['c2pa_check_panel_verifier'] = 'Verifier';
+$lang['c2pa_check_panel_format'] = 'Formaat';
+$lang['c2pa_check_panel_sha256'] = 'SHA-256 van het gecontroleerde bestand';
+$lang['c2pa_check_panel_reason'] = 'Reden';
+
+// Failure codes (C2PA 2.4 section 15) with a sentence.
+$lang['c2pa_check_code_assertion.dataHash.mismatch'] = 'De inhoud van het bestand is na het ondertekenen gewijzigd.';
+$lang['c2pa_check_code_assertion.hashedURI.mismatch'] = 'Een deel van de Content Credentials is na het ondertekenen '
+    . 'gewijzigd.';
+$lang['c2pa_check_code_claimSignature.mismatch'] = 'De handtekening past niet bij wat werd ondertekend.';
+$lang['c2pa_check_code_signingCredential.untrusted'] = 'De ondertekenaar staat niet op een vertrouwenslijst.';
+$lang['c2pa_check_code_signingCredential.expired'] = 'Het certificaat van de ondertekenaar was niet geldig op het '
+    . 'moment van ondertekenen.';
+$lang['c2pa_check_code_general.error'] = 'De verifier kon het bestand niet lezen.';
+
+// SPEC-003: personal data, in the panel for administrators.
+$lang['c2pa_check_privacy_title'] = 'Persoonsgegevens';
+$lang['c2pa_check_privacy_admin_note'] = 'Alleen zichtbaar voor beheerders. Soorten gegevens en waar ze staan; '
+    . 'geen waarden.';
+$lang['c2pa_check_privacy_none'] = 'Geen persoonsgegevens gevonden op de gecontroleerde plaatsen.';
+$lang['c2pa_check_privacy_error'] = 'Het bestand kon niet op persoonsgegevens worden gecontroleerd.';
+$lang['c2pa_check_category_location'] = 'GPS-locatie';
+$lang['c2pa_check_category_device_serial'] = 'Serienummer van camera of lens';
+$lang['c2pa_check_category_person_name'] = 'Naam van een persoon';
+$lang['c2pa_check_category_contact'] = 'Contactgegevens';
+$lang['c2pa_check_category_identity'] = 'Identiteitsverklaring';
+$lang['c2pa_check_where_file'] = 'in de metadata van het bestand';
+$lang['c2pa_check_where_manifest'] = 'in de Content Credentials';
+$lang['c2pa_check_where_ingredient_manifest'] = 'in de Content Credentials van een onderdeel';
+$lang['c2pa_check_privacy_warning'] = 'Metadata verwijderen bij downloaden haalt dit niet weg: '
+    . 'het maakt deel uit van de Content Credentials, en het daar verwijderen maakt ze ongeldig.';
+
+// SPEC-005: downloads, on the setup page.
+$lang['c2pa_check_downloads_title'] = 'Downloads en Content Credentials';
+$lang['c2pa_check_downloads_unchanged'] = 'Met deze instellingen laten downloads van originelen de bestanden '
+    . 'ongewijzigd, dus hun Content Credentials blijven intact.';
+$lang['c2pa_check_downloads_can_break'] = 'Met deze instellingen kunnen downloads van originelen de Content '
+    . 'Credentials ongeldig maken:';
+$lang['c2pa_check_downloads_unknown'] = 'De downloadinstellingen konden niet worden gecontroleerd.';
+$lang['c2pa_check_downloads_cause_strip'] = 'Downloads verwijderen bestaande metadata. Dat maakt de Content '
+    . 'Credentials ongeldig en laat de persoonsgegevens in het manifest staan. Zet $exiftool_remove_existing uit '
+    . 'om de Content Credentials intact te houden.';
+$lang['c2pa_check_downloads_cause_write_optional'] = 'Gebruikers kunnen kiezen om bij downloaden metadata te '
+    . 'schrijven, en sommige gekoppelde velden zijn schrijfbaar. Maak die velden alleen-lezen, of zet '
+    . '$force_exiftool_write_metadata = true met $exiftool_write_option = false.';
+$lang['c2pa_check_downloads_cause_write_forced'] = 'Elke download schrijft metadata, en sommige gekoppelde velden '
+    . 'zijn schrijfbaar. Maak die velden alleen-lezen, of zet $exiftool_write_option = false.';
+$lang['c2pa_check_downloads_no_process'] = 'In bestanden waarvan de extensie in $exiftool_no_process staat, wordt '
+    . 'geen metadata geschreven. Voorbeeldweergaven bevatten nooit Content Credentials.';
+
+// SPEC-005: map position, in the panel for administrators.
+$lang['c2pa_check_map_warning'] = 'De GPS-locatie in dit bestand is overgenomen als kaartpositie van de bron, '
+    . 'die iedereen ziet die deze bron kan bekijken. Metadata verwijderen bij downloaden haalt die niet weg. '
+    . 'Wis de kaartpositie van deze bron, of zet $disable_geocoding voor de hele installatie.';
+
+// SPEC-006: scan of the existing library and the report.
+$lang['c2pa_check_scan_title'] = 'Bestaande bronnen';
+$lang['c2pa_check_scan_not_checked'] = '%n bronnen zijn nog niet gecontroleerd.';
+$lang['c2pa_check_scan_all_checked'] = 'Alle bronnen zijn gecontroleerd.';
+$lang['c2pa_check_scan_unknown'] = 'Het aantal nog niet gecontroleerde bronnen kon niet worden gelezen.';
+$lang['c2pa_check_scan_cron'] = 'Bronnen die er al waren voor de plugin, worden gecontroleerd wanneer de cron-taak '
+    . 'van ResourceSpace draait; als dit aantal niet daalt, draait de cron-taak niet:';
+$lang['c2pa_check_scan_report_link'] = 'Open het rapport';
+$lang['c2pa_check_report_title'] = 'Content Credentials-rapport';
+$lang['c2pa_check_report_scope_unreadable'] = 'Het aantal bronnen kon niet worden gelezen.';
+$lang['c2pa_check_report_rows_unreadable'] = 'De opgeslagen resultaten konden niet worden gelezen; het rapport '
+    . 'hieronder is leeg.';
+$lang['c2pa_check_report_in_scope'] = 'Bronnen';
+$lang['c2pa_check_report_checked'] = 'Gecontroleerd';
+$lang['c2pa_check_report_not_checked'] = 'Nog niet gecontroleerd';
+$lang['c2pa_check_report_without_file'] = 'Zonder bestand';
+$lang['c2pa_check_report_verdicts'] = 'Content Credentials';
+$lang['c2pa_check_report_verdict_trusted'] = 'Geverifieerd, ondertekenaar op een vertrouwenslijst';
+$lang['c2pa_check_report_verdict_valid'] = 'Intact';
+$lang['c2pa_check_report_verdict_invalid'] = 'Kloppen niet';
+$lang['c2pa_check_report_verdict_none'] = 'Geen';
+$lang['c2pa_check_report_verdict_unsupported'] = 'Formaat niet gecontroleerd';
+$lang['c2pa_check_report_verdict_error'] = 'Kon niet worden gecontroleerd';
+$lang['c2pa_check_report_personal_data'] = 'Persoonsgegevens (bronnen)';
+$lang['c2pa_check_report_in_file'] = 'In de metadata van het bestand';
+$lang['c2pa_check_report_in_credentials'] = 'In de Content Credentials';
+$lang['c2pa_check_report_map'] = 'GPS-locatie overgenomen als kaartpositie';
+$lang['c2pa_check_report_list_title'] = 'Bronnen die aandacht vragen';
+$lang['c2pa_check_report_shown'] = '%shown van %total getoond.';
+$lang['c2pa_check_report_csv'] = 'Download de volledige lijst als CSV';
+$lang['c2pa_check_report_nothing'] = 'Geen enkele bron vraagt aandacht.';
+$lang['c2pa_check_report_col_resource'] = 'Bron';
+$lang['c2pa_check_report_col_verdict'] = 'Content Credentials';
+$lang['c2pa_check_report_col_map'] = 'Kaartpositie overgenomen';
+$lang['c2pa_check_report_col_checked_at'] = 'Gecontroleerd op';
+$lang['c2pa_check_report_yes'] = 'ja';
+$lang['c2pa_check_report_no'] = 'nee';
+
+// SPEC-005 AC9: the short line on the resource page.
+$lang['c2pa_check_download_line'] = 'Downloads van het origineel kunnen deze Content Credentials ongeldig maken; '
+    . 'zie de instellingenpagina van de plugin.';
+$lang['c2pa_check_download_line_unknown'] = 'Of downloads van het origineel deze Content Credentials ongeldig kunnen '
+    . 'maken, kon niet worden bepaald; zie de instellingenpagina van de plugin.';
+$lang['c2pa_check_download_line_link'] = 'Open de instellingenpagina';
+
+// SPEC-007: ExifTool did not answer within the time limit.
+$lang['c2pa_check_reason_timed_out'] = 'Antwoordde niet op tijd';

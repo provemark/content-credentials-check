@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -111,4 +111,8 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1–AC5              | —                           | —                    |
+| AC1 | `tests/unit/LanguageTest.php` :: `ac1TheDutchFileHasExactlyTheEnglishKeys`, `ac1EveryDutchStringIsANonEmptyString` | `plugin/c2pa_check/languages/nl.php` |
+| AC2 | `tests/unit/LanguageTest.php` :: `ac2PlaceholdersAreKeptAndThereIsNoMarkup` | `plugin/c2pa_check/languages/nl.php` |
+| AC3 | `tests/unit/LanguageTest.php` :: `ac3SettingNamesAndValuesAreKept`, `ac3ContentCredentialsStaysInEnglish`, `ac3FixedNamesAreKept` | `plugin/c2pa_check/languages/nl.php` |
+| AC4 | `tests/integration/dutch-strings.sh` (setup page, panel and report, Dutch and English, via `?language=`) | `plugin/c2pa_check/languages/nl.php`; ResourceSpace `register_plugin_language()` |
+| AC5 | `tests/unit/LanguageTest.php` :: `ac5TheFileOnlyAssignsLanguageStrings`; `tools/check.sh` (php -l, PHP_CodeSniffer, PHPStan) | `plugin/c2pa_check/languages/nl.php` |

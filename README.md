@@ -87,7 +87,7 @@ operational. The plugin is active for all user groups or none.
 - The report loads all checked rows at once: about 1 KiB of memory per
   checked resource (measured in
   [`docs/measurements/2026-12-08-performance.md`](docs/measurements/2026-12-08-performance.md)).
-- Strings are in English only.
+- Strings are in English and Dutch.
 
 ## Privacy
 
