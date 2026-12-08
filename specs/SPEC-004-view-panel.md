@@ -235,9 +235,9 @@ Notes from implementation:
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | draft                         |
+| Status   | approved                      |
 | Proposed | 2026-12-08                    |
-| Approved | —                             |
+| Approved | Maurice van Loon, 2026-12-08  |
 
 When approved, the changes below are added to this spec; everything above
 stays as approved.

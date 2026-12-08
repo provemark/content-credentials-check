@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -218,9 +218,9 @@ from the file. Shown to administrators only. Nothing is logged.
 
 ## Open questions
 
-- **Wording** (blocker for approval): the category names and the
-  sentence about the Content Credentials are what administrators will
-  read; please check them.
+- **Wording** (answered): the category names and the sentence about the
+  Content Credentials are approved as written (Maurice van Loon,
+  2026-12-08).
 - **Copyright notices** (non-blocker): `IFD0:Copyright` and
   `XMP-dc:Rights` often hold a person's name, but are meant to be
   public. Not counted in the first version.
