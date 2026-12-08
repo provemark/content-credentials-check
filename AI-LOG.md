@@ -1294,3 +1294,23 @@ README are where the disclosure lives.
   `tools/check.sh --integration` passed. The mutation "a line for 0 too"
   was caught by three tests (both lines).
 - Decided by Maurice: agreed to step 2.
+
+## 2026-12-08 — A clean installation by the README
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: do a clean installation following the README.
+- Produced: `docs/measurements/2026-12-08-clean-install.md`. No code or
+  spec changed.
+- Measured: in a fresh ResourceSpace 11.0 r30336 (separate Compose
+  project, no plugin mount), the README's steps from `git clone` to the
+  setup page all worked; uploads of A–E gave the expected verdicts and
+  findings; two resources uploaded before activation were checked by one
+  run of the image's daily cron job; panel, report, CSV and Dutch page as
+  intended; no PHP entry in the error log. Findings: a broken Composer
+  proxy `vendor/bin/c2pa-verify` is shipped (served as text, not run);
+  `composer.json`, `composer.lock` and `installed.json` are readable over
+  HTTP, as plugin `.yaml` files are; default ResourceSpace copied GPS to
+  the map position for 3 of 8 resources.
+- Reasoned: the broken proxy is dead weight, not a hole; removing it needs
+  an amendment to SPEC-001 AC11 (the prune step).
+- Decided by Maurice: asked for the clean installation.
