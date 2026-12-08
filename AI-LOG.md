@@ -1255,3 +1255,27 @@ README are where the disclosure lives.
 - Produced: SPEC-011 set to `approved`; open questions resolved as
   proposed (privacy row only; every version difference; last in order).
 - Decided by Maurice: approved SPEC-011 with the three proposals.
+
+## 2026-12-08 — SPEC-011 step 1: re-read after an ExifTool update
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-011 (AC1–AC5, AC7).
+- Produced: in `include/privacy.php` `c2pa_check_installed_exiftool_version()`,
+  `c2pa_check_stored_manifest_findings()`, `c2pa_check_rescan_file()`; in
+  `include/upload_hook.php` `c2pa_check_rescan_resource()` (falls back to
+  the whole check); in `include/library_scan.php` a third selection
+  `c2pa_check_scan_exiftool_outdated()`, a check per selection in
+  `c2pa_check_scan_in_order()`, the cron entry with three selections;
+  `tests/unit/ExiftoolRecheckTest.php` (11 tests, group SPEC-011);
+  `tests/integration/recheck-exiftool.sh`; README; SPEC-011 traceability
+  for step 1.
+- Measured: red first: 9 of 11 unit tests (the two green ones check
+  behaviour that already held: one budget over several selections, and two
+  selections without an ExifTool version), 4 integration checks. Green
+  after; `tools/check.sh --integration` passed (17 integration tests). Two
+  mutations caught (manifest findings taken over when none were scanned;
+  the whole check in place of the re-read).
+- Reasoned: any malformed stored entry makes the row unusable, so a
+  partial take-over never hides a finding; the whole check then rebuilds
+  it.
+- Decided by Maurice: agreed to step 1.

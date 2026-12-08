@@ -254,3 +254,91 @@ function c2pa_check_scan_resource(
         'findings' => json_encode($findings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
     ]));
 }
+
+/**
+ * The installed ExifTool version as the environment check found it
+ * (SPEC-001 AC7), or null when that check did not pass or has no version
+ * (SPEC-011).
+ *
+ * @param array<mixed> $environment the result of c2pa_check_environment()
+ */
+function c2pa_check_installed_exiftool_version(array $environment): ?string
+{
+    $checks = is_array($environment['checks'] ?? null) ? $environment['checks'] : [];
+    foreach ($checks as $check) {
+        if (!is_array($check) || ($check['id'] ?? null) !== 'exiftool') {
+            continue;
+        }
+        $value = $check['value'] ?? null;
+        return ($check['ok'] ?? null) === true && is_string($value) && $value !== '' ? $value : null;
+    }
+    return null;
+}
+
+/**
+ * The manifest findings of a stored privacy row (SPEC-011): the entries
+ * whose place is a manifest, in their stored order. Null when the row has
+ * nothing that can be taken over: no row, status other than "done", or
+ * findings that are not a JSON list of entries with a string category,
+ * a known place and a string item.
+ *
+ * @param array<mixed>|null $stored
+ * @return list<array{category: string, where: string, item: string}>|null
+ */
+function c2pa_check_stored_manifest_findings(?array $stored): ?array
+{
+    if ($stored === null || ($stored['status'] ?? null) !== 'done' || !is_string($stored['findings'] ?? null)) {
+        return null;
+    }
+    $entries = json_decode($stored['findings'], true);
+    if (!is_array($entries) || !array_is_list($entries)) {
+        return null;
+    }
+    $manifest = [];
+    foreach ($entries as $entry) {
+        if (
+            !is_array($entry)
+            || !is_string($entry['category'] ?? null)
+            || !is_string($entry['item'] ?? null)
+            || !in_array($entry['where'] ?? null, ['file', 'manifest', 'ingredient_manifest'], true)
+        ) {
+            return null;
+        }
+        if ($entry['where'] !== 'file') {
+            $manifest[] = ['category' => $entry['category'], 'where' => $entry['where'], 'item' => $entry['item']];
+        }
+    }
+    return $manifest;
+}
+
+/**
+ * SPEC-011: read the file again with ExifTool and rewrite the privacy row,
+ * keeping the stored manifest findings (and whether a manifest was
+ * scanned). False, with nothing run or written, when the stored row has
+ * nothing to take over: the caller then runs the whole check.
+ *
+ * @param callable(): array{operational: bool, ...}   $environment
+ * @param callable(int): (string|false)               $originalPath
+ * @param callable(string): (array<mixed>|string|null) $exiftool
+ * @param callable(int): (array<mixed>|null)          $storedRow   the stored privacy row
+ * @param callable(int, array<string, string|int|null>): void $store
+ * @param callable(): string|null                     $now
+ */
+function c2pa_check_rescan_file(
+    int $ref,
+    callable $environment,
+    callable $originalPath,
+    callable $exiftool,
+    callable $storedRow,
+    callable $store,
+    ?callable $now = null,
+): bool {
+    $stored = $storedRow($ref);
+    $manifest = c2pa_check_stored_manifest_findings($stored);
+    if ($manifest === null) {
+        return false;
+    }
+    $scanned = is_numeric($stored['manifest_scanned'] ?? null) && (int) $stored['manifest_scanned'] === 1;
+    c2pa_check_scan_resource($ref, $environment, $originalPath, $exiftool, $scanned ? $manifest : null, $store, $now);
+    return true;
+}

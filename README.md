@@ -87,8 +87,8 @@ operational. The plugin is active for all user groups or none.
 - Only the original file is checked; alternative files and previews are
   not.
 - After a verifier update, ResourceSpace's cron job checks every resource
-  again once, after the resources that were never checked. Resources are
-  not checked again after an ExifTool update.
+  again once, after the resources that were never checked; after an
+  ExifTool update it reads every file's metadata again once, last.
 - Strings are in English and Dutch.
 
 ## Privacy

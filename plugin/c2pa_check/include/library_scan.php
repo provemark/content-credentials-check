@@ -7,7 +7,8 @@ declare(strict_types=1);
 // is checked exactly as an upload is, by c2pa_check_upload_hook(), until none
 // are left or the time budget is spent; the next cron run continues.
 // SPEC-009: after those, resources whose verification row comes from another
-// verifier version are checked again, in the same budget.
+// verifier version are checked again, in the same budget. SPEC-011: last,
+// resources read with another ExifTool version have their file read again.
 
 // Seconds per cron run (SPEC-006, decided 2026-12-08).
 const C2PA_CHECK_SCAN_BUDGET = 300;
@@ -54,11 +55,13 @@ function c2pa_check_scan_library(
 /**
  * As c2pa_check_scan_library(), over several selections in turn (SPEC-009
  * AC4): each from the lowest ref until it is empty or fails, all within one
- * budget.
+ * budget. SPEC-011: $checks may give a selection its own check; null or
+ * absent means $checkOne.
  *
  * @param list<callable(int, int): (list<int>|null)> $selections
  * @param callable(int): void                        $checkOne
  * @param callable(): float                          $now        seconds
+ * @param list<(callable(int): void)|null>           $checks     per selection
  * @return int resources started
  */
 function c2pa_check_scan_in_order(
@@ -67,10 +70,12 @@ function c2pa_check_scan_in_order(
     callable $now,
     int $budgetSeconds,
     int $pageSize = C2PA_CHECK_SCAN_PAGE,
+    array $checks = [],
 ): int {
     $start = $now();
     $count = 0;
-    foreach ($selections as $candidates) {
+    foreach ($selections as $index => $candidates) {
+        $check = $checks[$index] ?? $checkOne;
         $after = 0;
         while (true) {
             if ($now() - $start >= $budgetSeconds) {
@@ -85,7 +90,7 @@ function c2pa_check_scan_in_order(
                     return $count;
                 }
                 try {
-                    $checkOne($ref);
+                    $check($ref);
                 } catch (Throwable) {
                     // The upload hook catches everything; this is a second net.
                 }
@@ -180,6 +185,24 @@ function c2pa_check_scan_select(
 }
 
 /**
+ * Refs of resources whose privacy row was read with another ExifTool
+ * version than $version, or with none (SPEC-011 AC2), with the paging and
+ * conditions of c2pa_check_scan_candidates(). Null when the query fails.
+ *
+ * @return list<int>|null
+ */
+function c2pa_check_scan_exiftool_outdated(int $afterRef, int $limit, string $version): ?array
+{
+    return c2pa_check_scan_select(
+        ' JOIN c2pa_check_privacy p ON p.resource = r.ref',
+        ' AND (p.exiftool_version IS NULL OR p.exiftool_version <> ?)',
+        ['s', $version],
+        $afterRef,
+        $limit
+    );
+}
+
+/**
  * How many resources c2pa_check_scan_outdated() would select in all, for the
  * setup page (SPEC-009 AC6). Null when the query fails or gives no number.
  */
@@ -239,6 +262,7 @@ function c2pa_check_cron_scan(?callable $environment = null): int
     require_once __DIR__ . '/environment.php';
     require_once __DIR__ . '/upload_hook.php';
     require_once __DIR__ . '/verification.php';
+    require_once __DIR__ . '/privacy.php';
 
     $env = $environment !== null ? $environment() : c2pa_check_environment();
     $version = c2pa_check_installed_verifier_version($env);
@@ -247,15 +271,28 @@ function c2pa_check_cron_scan(?callable $environment = null): int
     }
     $once = static fn (): array => $env;
 
+    $selections = [
+        'c2pa_check_scan_candidates',
+        static fn (int $after, int $limit): ?array => c2pa_check_scan_outdated($after, $limit, $version),
+    ];
+    $checks = [];
+    $exiftool = c2pa_check_installed_exiftool_version($env);
+    if ($exiftool !== null) {
+        $selections[] = static fn (int $after, int $limit): ?array
+            => c2pa_check_scan_exiftool_outdated($after, $limit, $exiftool);
+        $checks = [null, null, static function (int $ref) use ($once): void {
+            c2pa_check_rescan_resource($ref, $once);
+        }];
+    }
+
     return c2pa_check_scan_in_order(
-        [
-            'c2pa_check_scan_candidates',
-            static fn (int $after, int $limit): ?array => c2pa_check_scan_outdated($after, $limit, $version),
-        ],
+        $selections,
         static function (int $ref) use ($once): void {
             c2pa_check_upload_hook($ref, $once);
         },
         static fn (): float => microtime(true),
-        c2pa_check_scan_budget()
+        c2pa_check_scan_budget(),
+        C2PA_CHECK_SCAN_PAGE,
+        $checks
     );
 }

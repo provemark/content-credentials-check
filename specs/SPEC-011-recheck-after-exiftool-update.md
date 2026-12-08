@@ -165,4 +165,23 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1–AC7              | —                           | —                    |
+| AC1 | `tests/unit/ExiftoolRecheckTest.php` :: `ac1*` (2 tests); `tests/integration/recheck-exiftool.sh` :: "AC1 …" (D with an older version and no file findings) | `include/privacy.php` :: `c2pa_check_rescan_file()`, `c2pa_check_stored_manifest_findings()`; `include/upload_hook.php` :: `c2pa_check_rescan_resource()` |
+| AC2 | `tests/unit/ExiftoolRecheckTest.php` :: `ac2*` (2 tests); `tests/integration/recheck-exiftool.sh` :: "AC2 …" | `include/library_scan.php` :: `c2pa_check_scan_exiftool_outdated()`; `include/privacy.php` :: `c2pa_check_scan_resource()` (version on every row, unchanged) |
+| AC3 | `tests/unit/ExiftoolRecheckTest.php` :: `ac3NothingToTakeOverMeansTheWholeCheck` (7 cases); `tests/integration/recheck-exiftool.sh` :: "AC3 …" | `include/privacy.php` :: `c2pa_check_stored_manifest_findings()`; `include/upload_hook.php` :: `c2pa_check_rescan_resource()` |
+| AC4 | `tests/unit/ExiftoolRecheckTest.php` :: `ac4*` (3 tests) | `include/library_scan.php` :: `c2pa_check_scan_in_order()` (`$checks`), `c2pa_check_cron_scan()` |
+| AC5 | `tests/unit/ExiftoolRecheckTest.php` :: `ac5*` (3 tests) | `include/privacy.php` :: `c2pa_check_installed_exiftool_version()`; `include/library_scan.php` :: `c2pa_check_cron_scan()` |
+| AC6 | — (step 2) | — |
+| AC7 | `tests/integration/recheck-exiftool.sh` :: "AC7 …" | — (writes only through `c2pa_check_store_privacy_row()` and the upload hook) |
+
+Notes from implementation (step 1):
+
+- An entry in the stored findings that is not an object with a string
+  category and item and a known place makes the whole row unusable (AC3,
+  "findings that cannot be read"): the resource gets the whole check
+  rather than a partial take-over.
+- An exception while reading again counts as done for this ExifTool
+  version, as an error row would: it is not retried every run.
+- Mutations: taking over manifest findings when none were scanned is
+  caught by `ac1WithoutAScannedManifestNoneIsScannedNow`; the whole check
+  in place of the re-read is caught by the integration check that D's
+  verification row is untouched.

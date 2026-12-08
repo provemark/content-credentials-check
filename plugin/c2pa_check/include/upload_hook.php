@@ -68,6 +68,52 @@ function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): vo
 }
 
 /**
+ * SPEC-011: read the file of a resource again after an ExifTool update,
+ * keeping its stored manifest findings; the whole check, as on upload, when
+ * the stored privacy row has nothing to take over. Never throws.
+ *
+ * @param callable(): array{operational: bool, ...} $environment
+ */
+function c2pa_check_rescan_resource(int $ref, callable $environment): void
+{
+    require_once __DIR__ . '/privacy.php';
+
+    $hadMode = array_key_exists('use_error_exception', $GLOBALS);
+    $previousMode = $GLOBALS['use_error_exception'] ?? null;
+    $GLOBALS['use_error_exception'] = true;
+    try {
+        $command = get_utility_path('exiftool');
+        $done = c2pa_check_rescan_file(
+            $ref,
+            $environment,
+            'c2pa_check_original_path',
+            static fn (string $path): array|string|null => is_string($command) && $command !== ''
+                ? c2pa_check_run_exiftool($command, $path)
+                : null,
+            static function (int $ref): ?array {
+                $rows = ps_query(
+                    'SELECT status, findings, manifest_scanned FROM c2pa_check_privacy WHERE resource = ?',
+                    ['i', $ref]
+                );
+                return is_array($rows[0] ?? null) ? $rows[0] : null;
+            },
+            'c2pa_check_store_privacy_row',
+        );
+    } catch (Throwable) {
+        $done = true; // a failed read is retried after the next ExifTool update
+    } finally {
+        if ($hadMode) {
+            $GLOBALS['use_error_exception'] = $previousMode;
+        } else {
+            unset($GLOBALS['use_error_exception']);
+        }
+    }
+    if (!$done) {
+        c2pa_check_upload_hook($ref, $environment);
+    }
+}
+
+/**
  * Path of the stored original, or false. Read from the resource row, not the
  * get_resource_data() cache, which can be stale after a file replacement in
  * the same request. generate=false: create no folders.
