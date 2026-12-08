@@ -930,3 +930,27 @@ README are where the disclosure lives.
 - Reasoned: the spec's sentence about a reason line for privacy errors
   was inaccurate; nothing was built for it (noted in the spec).
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — Measurement: performance on large files and a large library (review item 5)
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: measure first for review item 5, before any spec.
+- Produced: `tests/measurements/performance.sh` (parts `files`, `scan`,
+  `report`); `docs/measurements/2026-12-08-performance.md`. No plugin code
+  changed. Large test images and the throw-away signer stayed outside the
+  repository.
+- Measured: synthetic JPEGs of 12–100 MP and a 24 MP PNG and TIFF (up to
+  144 MB): verification of a signed file takes about as long as its
+  SHA-256 (0.07–0.67 s) with 2–10 MiB peak memory; ExifTool about 40 ms
+  whatever the size; the plugin adds about 0.15 s to the upload of an
+  11 MB signed JPEG. One cron run checked 212 resources in 10.7 s. Report
+  with about 100 000 resources: page 0.36 s, CSV 0.31 s, peak memory
+  +80 MiB in a CLI run. Verifier v0.12.1 reports a c2patool-signed TIFF as
+  `format: unknown`, so the plugin stores `unsupported`. Files over
+  100 MB were refused by ResourceSpace's upload limit. The script first
+  failed ShellCheck (unquoted option lists), and its fix needed a guard
+  for empty arrays under macOS bash 3.2.
+- Reasoned: about 6 000 small or 600 large resources per 300-second cron
+  run; the report's memory (about 0.8–0.95 KiB per checked resource)
+  reaches the 1 GiB `memory_limit` near one million resources.
+- Decided by Maurice: asked for the measurement first.
