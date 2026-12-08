@@ -1159,3 +1159,21 @@ README are where the disclosure lives.
 - Reasoned: without an installed version the page shows no line, since
   nothing would be checked again; the report is unchanged (out of scope).
 - Decided by Maurice: agreed to step 2.
+
+## 2026-12-08 — SPEC-010 drafted: report memory
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a spec for the report's memory.
+- Produced: `specs/SPEC-010-report-memory.md`, status `draft`: rows read
+  in pages of 1 000 by `ref`, the builder keeps counts, the total and the
+  first 1 000 listed, the CSV written per row into `php://temp` and sent
+  when complete; the same output as SPEC-006 (byte-identical, AC1);
+  memory measured at 10 000, 100 000 and 300 000; three blocking open
+  questions (page size, memory criterion, CSV through a temporary file).
+- Measured: nothing run. Read: `ps_query()` returns the whole result as
+  an array (r30336, `include/database_functions.php` line 394); the
+  earlier measurement (+80 MiB at 100 930 resources, +62 MiB of it the
+  query result).
+- Reasoned: at about one million checked resources the page reaches a
+  `memory_limit` of 1 GiB; the list grows with the library too.
+- Decided by Maurice: asked for the spec.
