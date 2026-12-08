@@ -1186,3 +1186,26 @@ README are where the disclosure lives.
   proposed (pages of 1 000; less than 16 MiB difference between 10 000 and
   300 000; the CSV through `php://temp`, sent when complete).
 - Decided by Maurice: approved SPEC-010 with the three proposals.
+
+## 2026-12-08 — SPEC-010 step 1: the report in pages
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-010 (AC1, AC3–AC6).
+- Produced: `c2pa_check_report_rows_page()` (`include/report_data.php`);
+  in `include/report.php` the builder keeps the first `$keep` listed and
+  counts all (`listed`), passes each listed resource to `$onListed`;
+  `c2pa_check_report_stream()` reads pages after the highest ref and fails
+  as a whole; the CSV split into header and line functions, written page by
+  page by `c2pa_check_report_csv_write()`; `pages/report.php` reads in pages
+  of 1 000 and sends the CSV from `php://temp` only when complete, else the
+  header line; `tests/unit/ReportPagingTest.php` (10 tests, group
+  SPEC-010); SPEC-010 traceability for step 1.
+- Measured: red first: 9 of 10 tests (the green one checks that the list
+  counts as before without a total). Green after; `tools/check.sh
+  --integration` passed, with `report.sh` unchanged over 1 521 checked
+  resources (more than one page). Mutations: keeping the whole list is
+  caught; without the guard for a page without usable refs the test never
+  ends.
+- Reasoned: the oracle for AC1 is SPEC-006's own functions on all rows at
+  once, so equality is byte for byte, not by re-implementing the report.
+- Decided by Maurice: agreed to step 1.

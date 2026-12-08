@@ -17,16 +17,23 @@ const C2PA_CHECK_REPORT_PLACES = ['file', 'manifest', 'ingredient_manifest'];
  * "error"; a privacy row that cannot be read lists the resource as "error"
  * (SPEC-006 AC7). Unknown findings entries are ignored.
  *
+ * SPEC-010: 'list' keeps the first $keep listed resources only; 'listed'
+ * counts them all; $onListed, if given, receives every listed resource as
+ * it is found (for the CSV).
+ *
  * @param iterable<mixed> $rows
+ * @param (callable(array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
+ *     checked_at: string}): void)|null $onListed
  * @return array{
  *     verdicts: array<string, int>,
  *     categories: array<string, array{file: int, credentials: int}>,
  *     map: int,
  *     list: list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
- *         checked_at: string}>
+ *         checked_at: string}>,
+ *     listed: int
  * }
  */
-function c2pa_check_report_build(iterable $rows): array
+function c2pa_check_report_build(iterable $rows, int $keep = PHP_INT_MAX, ?callable $onListed = null): array
 {
     /** @var array<string, int> $verdicts */
     $verdicts = array_fill_keys(C2PA_CHECK_REPORT_VERDICTS, 0);
@@ -35,6 +42,7 @@ function c2pa_check_report_build(iterable $rows): array
     $inCredentials = $inFile;
     $map = 0;
     $list = [];
+    $listed = 0;
 
     foreach ($rows as $row) {
         if (!is_array($row)) {
@@ -66,7 +74,7 @@ function c2pa_check_report_build(iterable $rows): array
         $shown = $broken ? 'error' : $verdict;
         if (in_array($shown, ['invalid', 'error'], true) || $places !== [] || $mapped) {
             $checkedAt = $row['verified_at'] ?? null;
-            $list[] = [
+            $item = [
                 'ref' => (int) $ref,
                 'verdict' => $shown,
                 'places' => $places,
@@ -74,6 +82,13 @@ function c2pa_check_report_build(iterable $rows): array
                 'checked_at' => is_string($checkedAt)
                     && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $checkedAt) === 1 ? $checkedAt : '',
             ];
+            $listed++;
+            if (count($list) < $keep) {
+                $list[] = $item;
+            }
+            if ($onListed !== null) {
+                $onListed($item);
+            }
         }
     }
 
@@ -81,7 +96,62 @@ function c2pa_check_report_build(iterable $rows): array
     foreach (C2PA_CHECK_REPORT_CATEGORIES as $category) {
         $categories[$category] = ['file' => $inFile[$category] ?? 0, 'credentials' => $inCredentials[$category] ?? 0];
     }
-    return ['verdicts' => $verdicts, 'categories' => $categories, 'map' => $map, 'list' => $list];
+    return ['verdicts' => $verdicts, 'categories' => $categories, 'map' => $map, 'list' => $list,
+        'listed' => $listed];
+}
+
+/**
+ * SPEC-010: the report built from pages of rows, read by
+ * $page(afterRef, limit) in ascending ref order, each page after the highest
+ * ref of the previous one, until a page is shorter than $pageSize. Null when
+ * a page cannot be read (null), or a full page holds no usable ref: then
+ * nothing of it counts (AC4).
+ *
+ * @param callable(int, int): (array<mixed>|null) $page
+ * @param (callable(array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
+ *     checked_at: string}): void)|null $onListed
+ * @return array{
+ *     verdicts: array<string, int>,
+ *     categories: array<string, array{file: int, credentials: int}>,
+ *     map: int,
+ *     list: list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
+ *         checked_at: string}>,
+ *     listed: int
+ * }|null
+ */
+function c2pa_check_report_stream(callable $page, int $pageSize, int $keep, ?callable $onListed = null): ?array
+{
+    $pageSize = max($pageSize, 1);
+    $failed = false;
+    $rows = (static function () use ($page, $pageSize, &$failed): \Generator {
+        $after = 0;
+        while (true) {
+            $rows = $page($after, $pageSize);
+            if (!is_array($rows)) {
+                $failed = true;
+                return;
+            }
+            $highest = $after;
+            foreach ($rows as $row) {
+                yield $row;
+                $ref = is_array($row) ? ($row['ref'] ?? null) : null;
+                if (is_numeric($ref) && (int) $ref > $highest) {
+                    $highest = (int) $ref;
+                }
+            }
+            if (count($rows) < $pageSize) {
+                return;
+            }
+            if ($highest <= $after) {
+                $failed = true;
+                return;
+            }
+            $after = $highest;
+        }
+    })();
+
+    $report = c2pa_check_report_build($rows, $keep, $onListed);
+    return $failed ? null : $report;
 }
 
 /**
@@ -200,12 +270,19 @@ function c2pa_check_report_summary(?array $scope, array $report, array $lang): s
  * @param list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
  *     checked_at: string}> $list
  * @param array<array-key, mixed> $lang
+ * @param int|null $total all listed resources (SPEC-010: $list may hold the first ones only); null: count($list)
  */
-function c2pa_check_report_rows(array $list, array $lang, int $max, string $viewUrl, string $csvUrl): string
-{
+function c2pa_check_report_rows(
+    array $list,
+    array $lang,
+    int $max,
+    string $viewUrl,
+    string $csvUrl,
+    ?int $total = null,
+): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
-    $total = count($list);
+    $total ??= count($list);
     $shown = array_slice($list, 0, max($max, 0));
 
     $html = '<div class="c2pa-check-report-list" data-total="' . $total . '" data-shown="' . count($shown) . '">'
@@ -252,6 +329,28 @@ function c2pa_check_report_rows(array $list, array $lang, int $max, string $view
  */
 function c2pa_check_report_csv(array $list): string
 {
+    $csv = c2pa_check_report_csv_header();
+    foreach ($list as $item) {
+        $csv .= c2pa_check_report_csv_line($item);
+    }
+    return $csv;
+}
+
+/** The CSV's header line, with CRLF. */
+function c2pa_check_report_csv_header(): string
+{
+    return "resource,verdict,personal_data,map_position_copied,checked_at\r\n";
+}
+
+/**
+ * One CSV line, with CRLF. A cell that would start like a spreadsheet
+ * formula gets a leading apostrophe.
+ *
+ * @param array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
+ *     checked_at: string} $item
+ */
+function c2pa_check_report_csv_line(array $item): string
+{
     $cell = static function (string $value): string {
         if ($value !== '' && strpbrk($value[0], "=+-@\t\r") !== false) {
             $value = "'" . $value;
@@ -261,15 +360,28 @@ function c2pa_check_report_csv(array $list): string
         }
         return $value;
     };
-    $lines = ['resource,verdict,personal_data,map_position_copied,checked_at'];
-    foreach ($list as $item) {
-        $lines[] = implode(',', array_map($cell, [
-            (string) $item['ref'],
-            $item['verdict'],
-            c2pa_check_report_places_text($item['places']),
-            $item['map'] ? 'yes' : 'no',
-            $item['checked_at'],
-        ]));
-    }
-    return implode("\r\n", $lines) . "\r\n";
+    return implode(',', array_map($cell, [
+        (string) $item['ref'],
+        $item['verdict'],
+        c2pa_check_report_places_text($item['places']),
+        $item['map'] ? 'yes' : 'no',
+        $item['checked_at'],
+    ])) . "\r\n";
+}
+
+/**
+ * SPEC-010: the whole CSV written to $out, page by page, keeping no list.
+ * False when a page cannot be read; $out then holds a partial CSV that the
+ * caller must not send.
+ *
+ * @param callable(int, int): (array<mixed>|null) $page
+ * @param resource                               $out
+ */
+function c2pa_check_report_csv_write(callable $page, int $pageSize, $out): bool
+{
+    fwrite($out, c2pa_check_report_csv_header());
+    $report = c2pa_check_report_stream($page, $pageSize, 0, static function (array $item) use ($out): void {
+        fwrite($out, c2pa_check_report_csv_line($item));
+    });
+    return $report !== null;
 }

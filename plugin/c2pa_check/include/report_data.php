@@ -88,6 +88,8 @@ function c2pa_check_report_scope(): ?array
  */
 function c2pa_check_report_rows_data(): ?array
 {
+    // Kept for the SPEC-006 measurement; the report page reads in pages
+    // (SPEC-010, c2pa_check_report_rows_page()).
     [$where, $parameters] = c2pa_check_report_scope_where();
     $sql = 'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.verified_at'
         . ' FROM resource r'
@@ -98,4 +100,27 @@ function c2pa_check_report_rows_data(): ?array
 
     $rows = c2pa_check_report_query(static fn (): mixed => ps_query($sql, $parameters));
     return is_array($rows) ? array_values($rows) : null;
+}
+
+/**
+ * SPEC-010: one page of the checked resources' rows, ref above $afterRef,
+ * ascending, at most $limit: the columns and conditions of
+ * c2pa_check_report_rows_data(). Null when the query fails.
+ *
+ * @return array<mixed>|null
+ */
+function c2pa_check_report_rows_page(int $afterRef, int $limit): ?array
+{
+    [$where, $parameters] = c2pa_check_report_scope_where();
+    $sql = 'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.verified_at'
+        . ' FROM resource r'
+        . ' JOIN c2pa_check_verification v ON v.resource = r.ref'
+        . ' JOIN c2pa_check_privacy p ON p.resource = r.ref'
+        . ' WHERE ' . $where . " AND TRIM(IFNULL(r.file_extension, '')) <> ''"
+        . ' AND r.ref > ?'
+        . ' ORDER BY r.ref LIMIT ?';
+    array_push($parameters, 'i', max($afterRef, 0), 'i', max($limit, 1));
+
+    $rows = c2pa_check_report_query(static fn (): mixed => ps_query($sql, $parameters));
+    return is_array($rows) ? $rows : null;
 }

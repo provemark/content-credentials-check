@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 // SPEC-006: the report across the library. Administrators only; read-only.
-// ?format=csv gives the list as a CSV download.
+// ?format=csv gives the list as a CSV download. SPEC-010: rows are read in
+// pages of 1 000, so memory does not grow with the library.
 
 include __DIR__ . '/../../../include/boot.php';
 include __DIR__ . '/../../../include/authenticate.php';
@@ -17,24 +18,39 @@ if (!checkperm('a')) {
     exit(escape($c2pa_check_lang['error-permissiondenied'] ?? 'Permission denied.'));
 }
 
-$c2pa_check_rows = c2pa_check_report_rows_data();
-$c2pa_check_report = c2pa_check_report_build($c2pa_check_rows ?? []);
 $c2pa_check_base = is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/';
 
 if (getval('format', '') === 'csv') {
+    // SPEC-010 AC4/AC6: written to a buffer (2 MiB in memory, the rest in a
+    // temporary file removed at the end of the request) and sent only when
+    // every page was read; otherwise the header line only, as SPEC-006 sends
+    // when its query fails.
+    $c2pa_check_buffer = fopen('php://temp/maxmemory:2097152', 'w+');
+    $c2pa_check_complete = $c2pa_check_buffer !== false
+        && c2pa_check_report_csv_write('c2pa_check_report_rows_page', 1000, $c2pa_check_buffer);
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="c2pa-check-report.csv"');
     header('X-Content-Type-Options: nosniff');
-    echo c2pa_check_report_csv($c2pa_check_report['list']);
+    if ($c2pa_check_complete && rewind($c2pa_check_buffer)) {
+        fpassthru($c2pa_check_buffer);
+    } else {
+        echo c2pa_check_report_csv_header();
+    }
+    if ($c2pa_check_buffer !== false) {
+        fclose($c2pa_check_buffer);
+    }
     exit();
 }
+
+$c2pa_check_streamed = c2pa_check_report_stream('c2pa_check_report_rows_page', 1000, 1000);
+$c2pa_check_report = $c2pa_check_streamed ?? c2pa_check_report_build([]);
 
 $c2pa_check_scope = c2pa_check_report_scope();
 
 include __DIR__ . '/../../../include/header.php';
 echo '<div class="BasicsBox c2pa-check-report">'
     . '<h1>' . escape($c2pa_check_lang['c2pa_check_report_title'] ?? 'c2pa_check_report_title') . '</h1>'
-    . ($c2pa_check_rows === null
+    . ($c2pa_check_streamed === null
         ? '<p data-c2pa-report-rows="unreadable">'
             . escape($c2pa_check_lang['c2pa_check_report_rows_unreadable'] ?? '') . '</p>'
         : '')
@@ -44,7 +60,8 @@ echo '<div class="BasicsBox c2pa-check-report">'
         $c2pa_check_lang,
         1000,
         $c2pa_check_base . 'pages/view.php?ref=',
-        $c2pa_check_base . 'plugins/c2pa_check/pages/report.php?format=csv'
+        $c2pa_check_base . 'plugins/c2pa_check/pages/report.php?format=csv',
+        $c2pa_check_report['listed']
     )
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';
