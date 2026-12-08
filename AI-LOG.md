@@ -1228,3 +1228,22 @@ README are where the disclosure lives.
 - Reasoned: memory no longer depends on the library; time grows about
   linearly (about 3.3 s per million checked resources for the page).
 - Decided by Maurice: agreed to step 2.
+
+## 2026-12-08 — SPEC-011 drafted: re-check after an ExifTool update
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a spec for checking again after an ExifTool update.
+- Produced: `specs/SPEC-011-recheck-after-exiftool-update.md`, status
+  `draft`: a third cron selection on `exiftool_version`; only the privacy
+  row is read again, keeping the stored manifest findings, the whole check
+  when nothing can be taken over; a setup page line; AC1–AC7; three
+  blocking open questions (privacy row only, every version, order).
+- Measured: the plugin's file findings (`c2pa_check_file_findings()` on
+  `exiftool -j -G1 -a`) for every fixture A–E are identical under ExifTool
+  12.76 (container) and 13.55 (host). Read: every privacy row, error rows
+  included, already records the ExifTool version.
+- Reasoned: an ExifTool update cannot change the verdict or the manifest
+  findings, and re-verifying costs as long as hashing each file; many
+  re-reads will find nothing new, which is stated as an alternative (not
+  building it).
+- Decided by Maurice: asked for the spec.
