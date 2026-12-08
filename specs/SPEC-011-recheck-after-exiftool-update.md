@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -143,18 +143,21 @@ logged.
 
 ## Open questions
 
-- **Privacy row only, or the whole check** (blocker): proposal: only the
+- **Privacy row only, or the whole check** — resolved 2026-12-08 by
+  Maurice: the privacy row only, as proposed. Was: proposal: only the
   privacy row, keeping the stored manifest findings, because an ExifTool
   update cannot change the verdict or the manifest findings and re-verifying
   costs as long as hashing every file. Alternative: the whole check, as
   SPEC-009 does; simpler (no new code path), but every master is hashed
   and verified again after each ExifTool update.
-- **Every version** (blocker): proposal: every version difference, since
+- **Every version** — resolved 2026-12-08 by Maurice: every version
+  difference, as proposed. Was: proposal: every version difference, since
   the plugin cannot tell which releases change the tags it reads.
   Measured: no difference between 12.76 and 13.55 on the fixtures, so many
   re-reads will find nothing new. Alternative: do not build this, and keep
   the README limitation; or a re-check on demand (its own spec).
-- **Order** (blocker): proposal: last, after the verifier re-check.
+- **Order** — resolved 2026-12-08 by Maurice: last, as proposed. Was:
+  proposal: last, after the verifier re-check.
 
 ## Traceability
 

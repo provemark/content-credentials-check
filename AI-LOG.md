@@ -1247,3 +1247,11 @@ README are where the disclosure lives.
   re-reads will find nothing new, which is stated as an alternative (not
   building it).
 - Decided by Maurice: asked for the spec.
+
+## 2026-12-08 — SPEC-011 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval with the three proposals.
+- Produced: SPEC-011 set to `approved`; open questions resolved as
+  proposed (privacy row only; every version difference; last in order).
+- Decided by Maurice: approved SPEC-011 with the three proposals.
