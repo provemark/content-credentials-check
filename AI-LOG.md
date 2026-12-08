@@ -371,3 +371,26 @@ README are where the disclosure lives.
   guessed; failure URIs are not shown, only codes.
 - Decided by Maurice: SPEC-004 approved with the status sentences as
   drafted; approved this step.
+
+## 2026-12-08 — SPEC-004 step 2: view hook and integration test; SPEC-004 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: second step of SPEC-004: the hook on the resource page with an
+  integration test.
+- Produced: `plugin/c2pa_check/hooks/view.php`
+  (`HookC2pa_checkViewCustompanels()`); `tests/unit/ViewHookTest.php`
+  (7 tests); the fake ResourceSpace extended with SELECT results and
+  `checkperm()`; `rs_set_plugin()` in `tests/lib/resourcespace.sh`;
+  `tests/integration/view-panel.sh` (33 checks). SPEC-004 set to
+  `implemented` with its traceability.
+- Measured: `view.php` raises `resource.new_hit_count` on every view
+  (`update_hitcount()`), so AC8 leaves that column out; a digest with it
+  changes on one view, without it does not. A first share key had no user:
+  `generate_resource_access_key()` reads the user from globals. Unit tests
+  seen red (hook file missing), then green; the integration test failed 13
+  checks with `hooks/view.php` removed and passes with it. A first mutation
+  check did not apply (the sed pattern did not match) and was redone with
+  an exact replacement: removing the share-link rule fails a unit test. All
+  static checks and the three integration tests pass.
+- Reasoned: on a failed query the hook prints nothing rather than a guess.
+- Decided by Maurice: approved this step.

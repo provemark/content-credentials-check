@@ -50,3 +50,11 @@ rs_csrf() {
     curl -s -b "$1" "$rs_url/$2" \
         | grep -oE '"CSRFToken":"[^"]+"' | head -1 | sed -E 's/.*:"([^"]+)"/\1/'
 }
+
+# rs_set_plugin <cookie-jar> <activate|deactivate> <plugin>: through the Plugins page
+rs_set_plugin() {
+    local token
+    token="$(rs_csrf "$1" pages/team/team_plugins.php)"
+    curl -s -b "$1" -o /dev/null "$rs_url/pages/team/team_plugins.php" \
+        --data-urlencode "$2=$3" --data-urlencode "CSRFToken=$token"
+}

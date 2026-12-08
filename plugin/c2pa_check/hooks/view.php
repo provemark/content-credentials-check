@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+// Included by ResourceSpace on pages/view.php while the plugin is active
+// (register_plugin()). Defines hook functions only.
+
+/**
+ * SPEC-004: the Content Credentials panel, below the resource display area
+ * (pages/view.php, hook "custompanels"). view.php has already refused users
+ * without access to $ref. Reads the stored row only: no verification, no
+ * write. Prints nothing for an external share link ($k) or when the row
+ * cannot be read. Returns false so further panels still render.
+ */
+function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    $shareKey = $GLOBALS['k'] ?? '';
+    $ref = $GLOBALS['ref'] ?? null;
+    if ((is_string($shareKey) && $shareKey !== '') || !is_numeric($ref)) {
+        return false;
+    }
+
+    require_once __DIR__ . '/../include/panel.php';
+    require_once __DIR__ . '/../include/setup_page.php';
+
+    $hadMode = array_key_exists('use_error_exception', $GLOBALS);
+    $previousMode = $GLOBALS['use_error_exception'] ?? null;
+    $GLOBALS['use_error_exception'] = true; // a failed query throws instead of exit()
+    try {
+        $rows = ps_query(
+            'SELECT status, format, failure_codes, error, file_sha256, verifier_version, verified_at'
+                . ' FROM c2pa_check_verification WHERE resource = ?',
+            ['i', (int) $ref]
+        );
+        $row = $rows[0] ?? null;
+        $html = c2pa_check_render_panel(
+            is_array($row) ? $row : null,
+            c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
+            checkperm('a')
+        );
+    } catch (Throwable) {
+        $html = '';
+    } finally {
+        if ($hadMode) {
+            $GLOBALS['use_error_exception'] = $previousMode;
+        } else {
+            unset($GLOBALS['use_error_exception']);
+        }
+    }
+
+    echo $html;
+    return false;
+}

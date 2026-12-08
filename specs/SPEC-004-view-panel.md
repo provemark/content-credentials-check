@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -201,13 +201,32 @@ Filled when status becomes `implemented`. Every acceptance criterion maps to
 at least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
-|----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
+|---|---|---|
+| AC1 | `tests/integration/view-panel.sh` (AC1); `tests/unit/PanelTest.php` :: `validShowsItsSentenceDateAndVersionWithoutFailureList`; `tests/unit/ViewHookTest.php` :: `ac1PrintsThePanelForTheStoredRow` | `hooks/view.php` :: `HookC2pa_checkViewCustompanels()`; `include/panel.php` :: `c2pa_check_render_panel()`; `languages/en.php` |
+| AC2 | `tests/integration/view-panel.sh` (AC2); `tests/unit/PanelTest.php` :: `ac2InvalidListsEveryCodeWithItsSentenceWhereThereIsOne` | `include/panel.php` :: `c2pa_check_render_panel()`, `c2pa_check_failure_codes()`; `languages/en.php` (`c2pa_check_code_*`) |
+| AC3 | `tests/integration/view-panel.sh` (AC3, no row); `tests/unit/PanelTest.php` :: `ac3EveryStatusHasItsOwnSentence`, `ac3NoRowIsNotChecked`; `tests/unit/ViewHookTest.php` :: `ac3NoRowIsNotChecked` | `include/panel.php` :: `c2pa_check_render_panel()`; `languages/en.php` (`c2pa_check_status_*`) |
+| AC4 | `tests/integration/view-panel.sh` (AC4); `tests/unit/PanelTest.php` :: `ac4AdministratorSeesFormatHashAndErrorKey`, `ac4ErrorKeyOnlyForErrorRows`; `tests/unit/ViewHookTest.php` :: `ac4AdministratorGetsTheDetails` | `include/panel.php` :: `c2pa_check_render_panel()`; `hooks/view.php` :: `HookC2pa_checkViewCustompanels()` (`checkperm('a')`) |
+| AC5 | `tests/integration/view-panel.sh` (AC5); `tests/unit/ViewHookTest.php` :: `ac5ShareLinkPrintsNothingAndReadsNothing` | `hooks/view.php` :: `HookC2pa_checkViewCustompanels()` |
+| AC6 | `tests/unit/PanelTest.php` :: `ac6StoredValuesAreEscaped` | `include/panel.php` :: `c2pa_check_render_panel()` |
+| AC7 | `tests/unit/PanelTest.php` :: `ac7BrokenRowShowsTheErrorSentenceWithoutWarnings`, `aMissingLanguageStringShowsItsKey`; `tests/unit/ViewHookTest.php` :: `aDatabaseFailurePrintsNothingAndRestoresTheMode` | `include/panel.php` :: `c2pa_check_render_panel()`, `c2pa_check_failure_codes()`; `hooks/view.php` :: `HookC2pa_checkViewCustompanels()` |
+| AC8 | `tests/integration/view-panel.sh` (AC8); `tests/unit/ViewHookTest.php` :: `ac8OnlyOneSelectAndNoWrite` | `hooks/view.php` :: `HookC2pa_checkViewCustompanels()` |
+| AC9 | `tests/unit/ViewHookTest.php` :: `ac9ShowingNeedsNoVerifierAndNoEnvironmentCheck` | `hooks/view.php` :: `HookC2pa_checkViewCustompanels()` (loads neither the environment check nor the verifier) |
+
+Unit tests are in group `SPEC-004`. Source paths are below `plugin/c2pa_check/`.
+
+Notes from implementation:
+
+- `pages/view.php` raises `resource.new_hit_count` on every view
+  (`update_hitcount()`, line 17), plugin or not. AC8 therefore compares the
+  `resource` table without that column; with it, a single view changes the
+  digest (checked).
+- Values are escaped with `htmlspecialchars()` (`ENT_QUOTES`, UTF-8), as
+  `escape()` does, so the render function runs without ResourceSpace.
+- When the query for the row fails, the hook prints no panel rather than a
+  guess; a failed query would otherwise end the page with `exit()`
+  (same measure as SPEC-002: `$use_error_exception`).
+- `generate_resource_access_key()` takes the user from the globals
+  `$userref` and `$usergroup`, not from its parameter; the integration test
+  sets them.
+- Both tests were seen red: the unit tests with the hook file missing, the
+  integration test with `hooks/view.php` removed (13 checks failed).

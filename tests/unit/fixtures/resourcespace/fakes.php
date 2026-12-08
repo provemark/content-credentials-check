@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-// SPEC-002 test fixture: stand-ins for the ResourceSpace functions the upload
-// hook calls, with the signatures in tests/stubs/resourcespace.php. Loaded
+// SPEC-002 and SPEC-004 test fixture: stand-ins for the ResourceSpace functions the upload
+// hook and the view hook call, with the signatures in tests/stubs/resourcespace.php. Loaded
 // only in a separate test process, after FakeResourceSpace.php, which holds
 // their state. Excluded from PHPStan, which reads the signatures from the
 // stubs.
@@ -28,7 +28,12 @@ function ps_query(
     if (FakeResourceSpace::$queryThrows) {
         throw new ErrorException('fake database failure');
     }
-    return [];
+    return str_starts_with(ltrim($sql), 'SELECT') ? FakeResourceSpace::$selectRows : [];
+}
+
+function checkperm($perm): bool
+{
+    return in_array($perm, FakeResourceSpace::$permissions, true);
 }
 
 function ps_value($query, $parameters, $default, $cache = "")
