@@ -1,0 +1,5 @@
+.DS_Store
+/vendor/
+/.idea/
+CLAUDE.md
+.claude/settings.local.json
