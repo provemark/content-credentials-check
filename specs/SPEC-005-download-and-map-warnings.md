@@ -25,8 +25,8 @@ and 4):
    credentials become invalid (`assertion.dataHash.mismatch`); a strip keeps
    the manifest, including any personal data in it. With default settings
    nothing happens; it depends on four settings and on a flag per metadata
-   field. An administrator cannot see from the resource page whether this
-   installation's settings put this file's credentials at risk.
+   field. Nowhere can an administrator see whether this installation's
+   settings put Content Credentials at risk.
 2. **GPS from the file becomes a map position.** On upload ResourceSpace
    copies the file's EXIF GPS into `resource.geo_lat` and `geo_long`, shown
    on the resource's map to everyone who can see the resource. Removing
@@ -74,115 +74,141 @@ map when geocoding is enabled and both are set (line 1519).
 
 ## Scope
 
+The download causes are settings of the whole installation, not of one
+file; repeating them on every resource page would be noise. So they are
+shown once, where they can be fixed, and the resource page shows only what
+belongs to that resource.
+
 **In scope**
 
-- In the panel, for administrators only (`checkperm('a')`), a part
-  "ResourceSpace settings" with up to two warnings:
-  - **Download warning**, only when the stored verdict is `trusted` or
-    `valid` (there are intact credentials to lose). It names each cause
-    that applies, from this fixed list, each with one sentence of advice:
-    - `strip`: downloads strip existing metadata;
-    - `write_forced`: downloads always write metadata, and writable mapped
-      fields exist;
-    - `write_optional`: users can choose to write metadata on download, and
-      writable mapped fields exist.
-    The wording is "can break": whether a given download changes the file
-    also depends on field values and on what metadata the file has, which
-    the plugin does not know at view time.
-  - **Map warning**, when SPEC-003 found a `location` in the file metadata
-    (`where` = `file`) and `geo_lat` and `geo_long` of the resource are
-    both set.
-- The causes are worked out from the globals above, the resource's
-  `file_extension`, and the number of fields in `resource_type_field` with
-  a non-empty `exiftool_field` and `read_only` = 0. One query for the
-  fields, one for the resource, only for administrators.
+- **Setup page** (`pages/setup.php`, SPEC-001; administrators only): a
+  read-only section "Downloads and Content Credentials" below the
+  environment check. It says either that downloads of originals leave the
+  files unchanged with these settings, or that they can break Content
+  Credentials, naming each cause that applies, from this fixed list, each
+  with one sentence of advice:
+  - `strip`: downloads strip existing metadata;
+  - `write_forced`: downloads always write metadata, and writable mapped
+    fields exist;
+  - `write_optional`: users can choose to write metadata on download, and
+    writable mapped fields exist.
+  The wording is "can break": whether a given download changes a file also
+  depends on field values and on what metadata the file has. The section
+  also states that extensions in `$exiftool_no_process` are not written
+  (no extension list is shown).
+- **Resource page, map warning** (in the panel, administrators only): when
+  SPEC-003 found a `location` in the file metadata (`where` = `file`) and
+  `geo_lat` and `geo_long` of the resource are both set, one sentence with
+  advice. It is per resource and can be fixed per resource (clear the map
+  position) or for the installation (`$disable_geocoding`).
+- **Resource page, one short line** — only if the open question below is
+  answered yes: when the verdict is `trusted` or `valid` and the setup
+  section lists at least one cause for this resource's extension: "Downloads
+  of the original can break these Content Credentials; see the plugin's
+  setup page." No causes and no advice on the resource page.
+- The causes are worked out by one pure function from the globals above,
+  an extension (or none, for the setup page), and the number of fields in
+  `resource_type_field` with a non-empty `exiftool_field` and
+  `read_only` = 0.
 - English strings in `languages/en.php`; styles in `css/style.css`.
 
 **Out of scope** (each needs its own spec before it may be built)
 
-- Changing any setting, field flag or file; blocking or altering a
-  download (version 2 in `PROPOSAL.md`).
-- Showing the warnings to users who are not administrators.
+- Changing any setting, field flag, map position or file; blocking or
+  altering a download (version 2 in `PROPOSAL.md`).
+- Showing anything of this to users who are not administrators.
 - Collection-download and alternative-file paths beyond what is listed
-  above; a per-user view of each user's own preference.
+  above; each user's own preference.
 - Whether a position that exists only in the manifest becomes a map
   position (not measured).
 - Previews: they never carry credentials (measured, consequence 3).
 
 ## Behavior
 
-Each criterion is tested with this spec's group, in unit tests of a pure
-decision function and in an integration test that sets the globals in
-`docker/config.php` (as SPEC-002 AC7 does).
+Each criterion is tested with this spec's group, in unit tests of the pure
+decision function and the renderers, and in integration tests that set the
+globals in `docker/config.php` (as SPEC-002 AC7 does).
 
-- **AC1 — Defaults: no download warning**
+**Setup page**
+
+- **AC1 — Defaults: downloads leave files unchanged**
   - Given the defaults of release 11.0 r30336 (`$exiftool_write` true,
     `$exiftool_write_option` false, `$force_exiftool_write_metadata` false,
-    `$exiftool_remove_existing` false) and all mapped fields read-only, and
-    resource C (`valid`)
-  - When an administrator opens it
-  - Then the panel shows no download warning.
+    `$exiftool_remove_existing` false) and all mapped fields read-only
+  - When an administrator opens the setup page
+  - Then the section says downloads leave originals unchanged and lists no
+    cause.
 
 - **AC2 — Strip**
-  - Given `$exiftool_remove_existing` true and `$exiftool_write` false, and
-    resource D (`valid`)
-  - Then the download warning names `strip` only.
-  - And given `$exiftool_remove_existing` true, `$exiftool_write` true and
-    write possible (AC3 or AC4), it names `strip` together with the write
-    cause; with `$exiftool_write` true and write not possible, no warning
-    (measured M4: nothing happens).
+  - Given `$exiftool_remove_existing` true and `$exiftool_write` false
+  - Then the section lists `strip` only.
+  - And given `$exiftool_remove_existing` true, `$exiftool_write` true and a
+    write cause (AC3 or AC4), it lists `strip` with that cause; with
+    `$exiftool_write` true and no write possible, no cause (measured M4:
+    nothing happens).
 
 - **AC3 — Write optional**
   - Given `$force_exiftool_write_metadata` false and at least one writable
     mapped field
-  - Then the warning names `write_optional` (users can switch it on,
-    whatever the global `$exiftool_write_option`).
-  - And with no writable mapped field and no strip: no warning.
+  - Then it lists `write_optional` (users can switch it on, whatever the
+    global `$exiftool_write_option`).
+  - And with no writable mapped field and no strip: no cause.
 
 - **AC4 — Write forced**
   - Given `$force_exiftool_write_metadata` true, `$exiftool_write_option`
     true and at least one writable mapped field
-  - Then it names `write_forced`.
+  - Then it lists `write_forced`.
   - And with `$force_exiftool_write_metadata` true and
     `$exiftool_write_option` false: no write cause (users cannot switch it
-    on); with `strip` only if `$exiftool_write` is false.
+    on).
 
-- **AC5 — Extension and ExifTool**
-  - Given the resource's extension is in `$exiftool_no_process`
-  - Then there is no write cause, and `strip` only via the
-    `!$exiftool_write` path (which does not check the extension).
+- **AC5 — The warning matches a real download**
+  - Given a configuration for which the section lists a cause (M3 and M8
+    of the measurements) and one for which it lists none (M0)
+  - When fixture D is downloaded as original
+  - Then with a cause the downloaded file is Invalid for the verifier and
+    c2patool, and without one it is byte-identical to the upload.
 
-- **AC6 — Only intact credentials**
-  - Given causes apply but the verdict is `invalid`, `none`,
-    `unsupported`, `error` or not checked
-  - Then no download warning is shown.
+- **AC6 — Settings that cannot be read** *(error path)*
+  - Given one of the four globals is missing or not a boolean,
+    `$exiftool_no_process` is not a list, or the field query fails
+  - Then the section says "The download settings could not be checked"
+    (fail closed: never "unchanged"), no PHP warning occurs, and the
+    environment check above it is unchanged.
+
+**Resource page**
 
 - **AC7 — Map warning**
   - Given resource B or D (EXIF GPS; SPEC-003 location in the file) with
     `geo_lat` and `geo_long` set by ResourceSpace on upload
-  - Then the map warning is shown.
+  - When an administrator opens it
+  - Then the panel shows the map warning.
   - And for A and C (no GPS), for a resource whose map position is set but
     whose SPEC-003 row has no file location, and when SPEC-003 has no row
     or an error row: no map warning.
 
-- **AC8 — Settings that cannot be read** *(error path)*
-  - Given one of the four globals is missing or not a boolean,
-    `$exiftool_no_process` is not a list, or the field query fails
-  - When an administrator opens the resource
-  - Then the part shows "The download settings could not be checked" in
-    place of the download warning (fail closed: never silence), no PHP
-    warning occurs, the rest of the panel is unchanged, and the map warning
-    is still decided on its own.
+- **AC8 — Map position that cannot be read** *(error path)*
+  - Given the resource query fails or returns no row
+  - Then there is no map warning, no PHP warning, and the rest of the panel
+    is unchanged.
 
-- **AC9 — Administrators only, read-only**
+- **AC9 — Short line** *(only if the open question is answered yes)*
+  - Given the verdict is `trusted` or `valid` and the decision function
+    gives at least one cause for the resource's extension
+  - Then the panel shows the short line and a link to the setup page.
+  - And for any other verdict, or no cause: no line. If the settings cannot
+    be read, the line says so instead.
+
+**Both**
+
+- **AC10 — Administrators only, read-only, escaped**
   - Given a user without permission `a`, or a share link
-  - Then nothing of this part is shown and its two queries do not run.
-  - For every AC: no table is written, no setting changes, and the stored
-    original is byte-identical.
-
-- **AC10 — Escaped and fixed**
-  - Every string comes from the language file or from the fixed cause
-    list; no setting value, field name or path is shown.
+  - Then nothing of this is shown on the resource page and its queries do
+    not run (the setup page already refuses them, SPEC-001 AC4).
+  - For every AC: no table is written, no setting changes, the stored
+    original is byte-identical, and every string comes from the language
+    file or the fixed cause list (no setting value, field name, extension
+    or path is shown).
 
 ## References
 
@@ -209,14 +235,15 @@ decision function and in an integration test that sets the globals in
 ```php
 // include/download_risk.php — pure, tested without ResourceSpace
 /** @return list<'strip'|'write_forced'|'write_optional'>|null null: cannot be read */
-function c2pa_check_download_causes(array $settings, string $extension, int $writableFields): ?array;
+function c2pa_check_download_causes(array $settings, ?string $extension, int $writableFields): ?array;
 
-// include/panel.php — c2pa_check_render_settings(?array $causes, bool $mapWarning, array $lang)
-// hooks/view.php — for administrators: SELECT file_extension, geo_lat, geo_long FROM resource WHERE ref = ?
-//                  SELECT COUNT(*) FROM resource_type_field WHERE exiftool_field <> '' AND read_only = 0
+// include/setup_page.php — c2pa_check_render_downloads(?array $causes, array $lang)
+// include/panel.php      — map warning (and the short line) in the administrators' part
+// hooks/view.php         — for administrators: SELECT geo_lat, geo_long, file_extension FROM resource WHERE ref = ?
+//                          (and, for the short line, the field count)
 ```
 
-Advice sentences (to be approved with the strings):
+Advice sentences on the setup page (to be approved with the strings):
 
 - `strip`: "Downloads remove existing metadata. That breaks the Content
   Credentials and leaves personal data in the manifest. Turn off
@@ -228,26 +255,37 @@ Advice sentences (to be approved with the strings):
 - `write_forced`: "Every download writes metadata, and some mapped fields
   are writable. Set those fields to read-only, or set
   `$exiftool_write_option = false`."
-- map: "The GPS location in this file has been copied to the resource's map
-  position, which everyone who can see this resource can see. Removing
-  metadata on download does not remove it."
+
+Map warning on the resource page: "The GPS location in this file has been
+copied to the resource's map position, which everyone who can see this
+resource can see. Removing metadata on download does not remove it. Clear
+the map position of this resource, or set `$disable_geocoding` for the
+whole installation."
 
 ## Privacy
 
-Reads settings, the resource's extension and map position (only whether it
-is set), and a count of fields. Shows only fixed sentences; stores and logs
-nothing. The map position itself is never shown or stored by the plugin.
+Reads settings, a count of fields, and per resource only whether a map
+position is set and the file's extension. Shows only fixed sentences;
+stores and logs nothing. The map position itself is never shown or stored
+by the plugin.
 
 ## Open questions
 
+- **The short line on the resource page** (blocker for AC9 only): show
+  it, or nothing at all about downloads on the resource page? Proposal:
+  show it. The setup page is where the cause is fixed, but an
+  administrator looking at a signed file is where the risk is noticed; one
+  line with a link costs little. If the answer is no, AC9 and the field
+  count on the resource page are dropped.
 - **Name settings in the advice?** (non-blocker) The advice names
   configuration variables, which only a system administrator can change.
-  Proposal: yes, as shown; administrators are the only audience.
-- **Show the download warning to users?** (non-blocker) Users switch
+  Proposal: yes, as shown; the setup page is for administrators.
+- **Show warnings to users?** (non-blocker) Users switch
   `$exiftool_write_option` on themselves. Out of scope here; a later spec.
-- **Remove the advice to add an extension to `$exiftool_no_process`**
-  (decided in this draft): it also stops metadata extraction on upload
-  (`extract_exif_comment()` line 539), so it is not offered.
+- **No advice to add an extension to `$exiftool_no_process`** (decided in
+  this draft): it also stops metadata extraction on upload
+  (`extract_exif_comment()` line 539), and the strip path does not check
+  it.
 
 ## Traceability
 

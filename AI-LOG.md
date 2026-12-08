@@ -661,3 +661,17 @@ README are where the disclosure lives.
   measured); "can break" rather than "will break", because field values
   and the file's own metadata decide each download.
 - Decided by Maurice: asked for this draft.
+
+## 2026-12-08 — SPEC-005 draft revised: download causes on the setup page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: Maurice questioned warning per resource about something the
+  plugin cannot change; asked to revise the draft as proposed.
+- Produced: SPEC-005 (still `draft`): the download causes and advice move
+  to the setup page, shown once for the installation; the resource page
+  keeps the map warning (with advice) and, if Maurice agrees, one short
+  line linking to the setup page; AC1–AC10 rewritten, AC5 checks the
+  setup page's verdict against a real download.
+- Reasoned: the causes are installation settings, so repeating them on
+  every resource page is noise; the setup page is where they are fixed.
+- Decided by Maurice: asked for this revision. Open: the short line.
