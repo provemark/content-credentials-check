@@ -17,3 +17,18 @@ function HookC2pa_checkAllUploadfilesuccess($resource_ref): void // phpcs:ignore
     require_once __DIR__ . '/../include/upload_hook.php';
     c2pa_check_upload_hook($resource_ref);
 }
+
+/**
+ * SPEC-001 amendment 2: fired by delete_resource()
+ * (include/resource_functions.php) just before a resource is removed from
+ * the database, not when it is moved to the deleted state. hook() passes
+ * array($ref) by position. Returns false so ResourceSpace carries on.
+ *
+ * @param mixed $ref
+ */
+function HookC2pa_checkAllBeforedeleteresourcefromdb($ref): bool // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    require_once __DIR__ . '/../include/delete_hook.php';
+    c2pa_check_delete_hook($ref);
+    return false;
+}

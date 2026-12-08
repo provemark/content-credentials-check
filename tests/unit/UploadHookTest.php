@@ -178,11 +178,19 @@ final class UploadHookTest extends TestCase
                 . '(INTO\s+|FROM\s+|TABLE\s+)?(\w+)/';
             preg_match_all($sqlWrite, $code, $m, PREG_SET_ORDER);
             foreach ($m as $match) {
-                $writes[] = strtoupper($match[1]) . ' ' . $match[3];
+                $write = strtoupper($match[1]) . ' ' . $match[3];
+                $writes[] = $write;
+                if (str_starts_with($write, 'DELETE ')) {
+                    // SPEC-001 amendment 2: deletes only in the delete hook
+                    self::assertStringEndsWith('/include/delete_hook.php', $path, $write);
+                }
             }
         }
 
         sort($writes);
-        self::assertSame(['REPLACE c2pa_check_privacy', 'REPLACE c2pa_check_verification'], $writes);
+        self::assertSame([
+            'DELETE c2pa_check_privacy', 'DELETE c2pa_check_verification',
+            'REPLACE c2pa_check_privacy', 'REPLACE c2pa_check_verification',
+        ], $writes);
     }
 }

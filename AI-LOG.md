@@ -596,3 +596,28 @@ README are where the disclosure lives.
   fail the test. Mutation: removing the directory-name guard fails a
   refusal test. All static checks and the five integration tests pass.
 - Decided by Maurice: approved the revised AC12 and this step.
+
+## 2026-12-08 — SPEC-001 amendment 2 step 2: rows go with the resource
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: second step of amendment 2 (AC13).
+- Produced: `include/delete_hook.php` (`c2pa_check_delete_hook()`: deletes
+  the resource's row from both plugin tables, each delete caught on its
+  own, only for a positive integer reference);
+  `HookC2pa_checkAllBeforedeleteresourcefromdb()` in `hooks/all.php`;
+  `tests/unit/DeleteHookTest.php` (6 tests); the write guard in
+  `tests/unit/UploadHookTest.php` now allows the two deletes, and only in
+  `include/delete_hook.php`; `tests/integration/delete-resource.sh`.
+- Measured: unit tests seen red (hook undefined), integration test red
+  without the hook ("rows are gone after the final deletion"), then all
+  green. A final deletion with the plugin deactivated changed `resource`,
+  `resource_dimensions`, `resource_log` and `resource_node`; with the
+  plugin active nothing else beyond the plugin's two tables. Table `user`
+  first showed up as changed without any hook: `last_active` and
+  `logged_in` change on any signed-in request, so the comparison leaves
+  out those two columns. The table list (69 tables, 1007 characters) was
+  close to MariaDB's default `group_concat_max_len` of 1024; raised for
+  the test's queries. Mutations: leaving out the privacy delete, or
+  accepting reference 0, each fail unit tests. All static checks and the
+  six integration tests pass.
+- Decided by Maurice: approved this step.
