@@ -954,3 +954,18 @@ README are where the disclosure lives.
   run; the report's memory (about 0.8–0.95 KiB per checked resource)
   reaches the 1 GiB `memory_limit` near one million resources.
 - Decided by Maurice: asked for the measurement first.
+
+## 2026-12-08 — Note for the verifier: TIFF is asked for
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: write down the TIFF finding as a note for the verifier.
+- Produced: `docs/upstream/verifier-tiff.md`: what was found (c2patool
+  Valid, verifier v0.12.1 `format: unknown`), why it matters for museums
+  and archives, what the verifier's own notes already say (step 203
+  survey, step 262 decision that TIFF waits until asked), suggested
+  acceptance points, and what the plugin does meanwhile. Kept in this
+  repository, because the verifier repository has its own step process;
+  nothing was written there.
+- Measured: nothing new; read the verifier's notes `step-262` and
+  `step-203`.
+- Decided by Maurice: asked for this note.
