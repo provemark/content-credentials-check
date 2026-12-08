@@ -1115,3 +1115,28 @@ README are where the disclosure lives.
   resolved as proposed (every row with another version; resources without
   a row first; error rows record the installed version).
 - Decided by Maurice: approved SPEC-009 with the three proposals.
+
+## 2026-12-08 — SPEC-009 step 1: re-check by cron
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-009 (AC1–AC5, AC7).
+- Produced: `include/verification.php`: error rows record the installed
+  verifier version (`c2pa_check_installed_verifier_version()`, from the
+  environment check); `include/library_scan.php`: a second selection
+  (`c2pa_check_scan_outdated()`), a shared query
+  (`c2pa_check_scan_select()`), `c2pa_check_scan_in_order()` with one
+  budget over both selections, the cron entry wired to it and doing
+  nothing without an installed version; `tests/unit/RecheckTest.php` (16
+  tests, group SPEC-009); `tests/integration/recheck.sh`; README
+  limitation; SPEC-009 traceability for step 1.
+- Measured: red first: 15 of 16 unit tests (the one green test checks
+  behaviour that already held: a result row takes the verifier's
+  version), 5 integration checks. Green after; `tools/check.sh
+  --integration` passed (15 integration tests). Two mutations caught:
+  dropping `IS NULL OR` from the selection, and swapping the order of the
+  two selections. The development database held about 1,000 rows from
+  v0.12.1; the integration test's first cron run re-checks them.
+- Reasoned: the version on error rows comes from the environment check,
+  not from `Verifier::VERSION`, so no verifier file is loaded for a
+  missing file; the check already compares the two (SPEC-001 AC6).
+- Decided by Maurice: agreed to step 1.

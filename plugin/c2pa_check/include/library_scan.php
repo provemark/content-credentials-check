@@ -6,6 +6,8 @@ declare(strict_types=1);
 // from ResourceSpace's cron job (batch/cron.php, hook "cron"). Each resource
 // is checked exactly as an upload is, by c2pa_check_upload_hook(), until none
 // are left or the time budget is spent; the next cron run continues.
+// SPEC-009: after those, resources whose verification row comes from another
+// verifier version are checked again, in the same budget.
 
 // Seconds per cron run (SPEC-006, decided 2026-12-08).
 const C2PA_CHECK_SCAN_BUDGET = 300;
@@ -46,30 +48,53 @@ function c2pa_check_scan_library(
     int $budgetSeconds,
     int $pageSize = C2PA_CHECK_SCAN_PAGE,
 ): int {
+    return c2pa_check_scan_in_order([$candidates], $checkOne, $now, $budgetSeconds, $pageSize);
+}
+
+/**
+ * As c2pa_check_scan_library(), over several selections in turn (SPEC-009
+ * AC4): each from the lowest ref until it is empty or fails, all within one
+ * budget.
+ *
+ * @param list<callable(int, int): (list<int>|null)> $selections
+ * @param callable(int): void                        $checkOne
+ * @param callable(): float                          $now        seconds
+ * @return int resources started
+ */
+function c2pa_check_scan_in_order(
+    array $selections,
+    callable $checkOne,
+    callable $now,
+    int $budgetSeconds,
+    int $pageSize = C2PA_CHECK_SCAN_PAGE,
+): int {
     $start = $now();
-    $after = 0;
     $count = 0;
-    while (true) {
-        if ($now() - $start >= $budgetSeconds) {
-            return $count;
-        }
-        $page = $candidates($after, $pageSize);
-        if ($page === null || $page === []) {
-            return $count;
-        }
-        foreach ($page as $ref) {
+    foreach ($selections as $candidates) {
+        $after = 0;
+        while (true) {
             if ($now() - $start >= $budgetSeconds) {
                 return $count;
             }
-            try {
-                $checkOne($ref);
-            } catch (Throwable) {
-                // The upload hook catches everything; this is a second net.
+            $page = $candidates($after, $pageSize);
+            if ($page === null || $page === []) {
+                break;
             }
-            $count++;
-            $after = max($after, $ref);
+            foreach ($page as $ref) {
+                if ($now() - $start >= $budgetSeconds) {
+                    return $count;
+                }
+                try {
+                    $checkOne($ref);
+                } catch (Throwable) {
+                    // The upload hook catches everything; this is a second net.
+                }
+                $count++;
+                $after = max($after, $ref);
+            }
         }
     }
+    return $count;
 }
 
 /**
@@ -82,14 +107,57 @@ function c2pa_check_scan_library(
  */
 function c2pa_check_scan_candidates(int $afterRef, int $limit): ?array
 {
+    return c2pa_check_scan_select(
+        ' LEFT JOIN c2pa_check_verification v ON v.resource = r.ref'
+        . ' LEFT JOIN c2pa_check_privacy p ON p.resource = r.ref',
+        ' AND (v.resource IS NULL OR p.resource IS NULL)',
+        [],
+        $afterRef,
+        $limit
+    );
+}
+
+/**
+ * Refs of resources whose verification row comes from another verifier
+ * version than $version, or from none (SPEC-009 AC2), with the same paging
+ * and the same conditions as c2pa_check_scan_candidates(). Null when the
+ * query fails.
+ *
+ * @return list<int>|null
+ */
+function c2pa_check_scan_outdated(int $afterRef, int $limit, string $version): ?array
+{
+    return c2pa_check_scan_select(
+        ' JOIN c2pa_check_verification v ON v.resource = r.ref',
+        ' AND (v.verifier_version IS NULL OR v.verifier_version <> ?)',
+        ['s', $version],
+        $afterRef,
+        $limit
+    );
+}
+
+/**
+ * The shared query of both selections: ref > $afterRef (at least 0), a
+ * file extension, not in $resource_deletion_state, ascending, at most
+ * $limit. While it runs, errorhandler() throws instead of exit(); null when
+ * it fails.
+ *
+ * @param list<int|string> $joinParameters type and value pairs for $condition
+ * @return list<int>|null
+ */
+function c2pa_check_scan_select(
+    string $join,
+    string $condition,
+    array $joinParameters,
+    int $afterRef,
+    int $limit,
+): ?array {
     $deletedState = $GLOBALS['resource_deletion_state'] ?? null;
-    $sql = 'SELECT r.ref value FROM resource r'
-        . ' LEFT JOIN c2pa_check_verification v ON v.resource = r.ref'
-        . ' LEFT JOIN c2pa_check_privacy p ON p.resource = r.ref'
+    $sql = 'SELECT r.ref value FROM resource r' . $join
         . ' WHERE r.ref > ?'
         . " AND TRIM(IFNULL(r.file_extension, '')) <> ''"
-        . ' AND (v.resource IS NULL OR p.resource IS NULL)';
-    $parameters = ['i', max($afterRef, 0)];
+        . $condition;
+    $parameters = array_merge(['i', max($afterRef, 0)], $joinParameters);
     if (is_int($deletedState)) {
         $sql .= ' AND r.archive <> ?';
         array_push($parameters, 'i', $deletedState);
@@ -131,15 +199,20 @@ function c2pa_check_cron_scan(?callable $environment = null): int
 {
     require_once __DIR__ . '/environment.php';
     require_once __DIR__ . '/upload_hook.php';
+    require_once __DIR__ . '/verification.php';
 
     $env = $environment !== null ? $environment() : c2pa_check_environment();
-    if ($env['operational'] !== true) {
+    $version = c2pa_check_installed_verifier_version($env);
+    if ($env['operational'] !== true || $version === null) {
         return 0;
     }
     $once = static fn (): array => $env;
 
-    return c2pa_check_scan_library(
-        'c2pa_check_scan_candidates',
+    return c2pa_check_scan_in_order(
+        [
+            'c2pa_check_scan_candidates',
+            static fn (int $after, int $limit): ?array => c2pa_check_scan_outdated($after, $limit, $version),
+        ],
         static function (int $ref) use ($once): void {
             c2pa_check_upload_hook($ref, $once);
         },

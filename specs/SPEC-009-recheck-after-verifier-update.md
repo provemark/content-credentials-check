@@ -180,4 +180,18 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1–AC7              | —                           | —                    |
+| AC1 | `tests/integration/recheck.sh` :: "AC1 …" (TIFF row set to v0.12.1's `unsupported`, then one cron run) | `include/library_scan.php` :: `c2pa_check_cron_scan()`, `c2pa_check_scan_outdated()` |
+| AC2 | `tests/unit/RecheckTest.php` :: `ac2TheOutdatedQuerySelectsRowsFromAnotherVersion`, `ac2WithoutADeletedStateThereIsNoArchiveCondition`; `tests/integration/recheck.sh` :: "AC2 …" | `include/library_scan.php` :: `c2pa_check_scan_outdated()`, `c2pa_check_scan_select()` |
+| AC3 | `tests/unit/RecheckTest.php` :: `ac3*` (5 tests), `aResultRowStillTakesTheVersionTheVerifierReports`; `tests/integration/recheck.sh` :: "AC3 …" | `include/verification.php` :: `c2pa_check_verify_resource()`, `c2pa_check_installed_verifier_version()` |
+| AC4 | `tests/unit/RecheckTest.php` :: `ac4*` (4 tests) | `include/library_scan.php` :: `c2pa_check_scan_in_order()`, `c2pa_check_cron_scan()` |
+| AC5 | `tests/unit/RecheckTest.php` :: `ac5*` (4 tests); `tests/unit/LibraryScanTest.php` :: `ac4NotOperationalChecksNothingAndQueriesNothing` | `include/library_scan.php` :: `c2pa_check_cron_scan()`; `include/verification.php` :: `c2pa_check_installed_verifier_version()` |
+| AC6 | — (step 2) | — |
+| AC7 | `tests/integration/recheck.sh` :: "AC7 …"; the SPEC-006 AC10 tests unchanged | — (no new write; the re-check is `c2pa_check_upload_hook()`) |
+
+Notes from implementation (step 1):
+
+- `tests/integration/recheck.sh` starts with one cron run that checks what
+  earlier test runs left in the development database (about 1,000 rows
+  from v0.12.1), so the runs it measures start from a settled library.
+- A failed first selection does not stop the second: each selection that
+  fails selects nothing (AC5), and the other still runs.

@@ -44,7 +44,8 @@ function c2pa_check_verify_resource(
     $now ??= static fn (): string => date('Y-m-d H:i:s');
 
     // AC9: fail closed, before any verifier file is loaded.
-    if ($environment()['operational'] !== true) {
+    $env = $environment();
+    if ($env['operational'] !== true) {
         return null;
     }
 
@@ -56,7 +57,9 @@ function c2pa_check_verify_resource(
         'error' => null,
         'file_sha256' => null,
         'file_size' => null,
-        'verifier_version' => null,
+        // SPEC-009 AC3: error rows record the installed version too, so the
+        // cron scan retries them once per verifier version, not every run.
+        'verifier_version' => c2pa_check_installed_verifier_version($env),
         'verified_at' => $now(),
     ];
 
@@ -111,6 +114,26 @@ function c2pa_check_verify_resource(
     ]));
 
     return in_array($status, ['trusted', 'valid', 'invalid', 'none'], true) ? $summary : null;
+}
+
+/**
+ * The installed verifier version as the environment check found it
+ * (SPEC-001 AC6), or null when that check did not pass or has no version
+ * (SPEC-009).
+ *
+ * @param array<mixed> $environment the result of c2pa_check_environment()
+ */
+function c2pa_check_installed_verifier_version(array $environment): ?string
+{
+    $checks = is_array($environment['checks'] ?? null) ? $environment['checks'] : [];
+    foreach ($checks as $check) {
+        if (!is_array($check) || ($check['id'] ?? null) !== 'verifier') {
+            continue;
+        }
+        $value = $check['value'] ?? null;
+        return ($check['ok'] ?? null) === true && is_string($value) && $value !== '' ? $value : null;
+    }
+    return null;
 }
 
 /**
