@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -236,10 +236,8 @@ show filesystem paths. Nothing is logged by the plugin.
 
 ## Open questions
 
-- **Plugin name** (blocker for approval): it becomes the directory name, the
-  YAML `name`, the hook function prefix and the database row. Proposal:
-  `c2pa_check`, title "Content Credentials check". Alternatives:
-  `contentcredentials`, `c2pa_privacy`.
+- ~~**Plugin name**~~ Decided 2026-12-08: `c2pa_check`, title "Content
+  Credentials check".
 - **Licence** (blocker for publishing, not for approval): BSD-3-Clause like
   ResourceSpace, GPL, or open core (`PROPOSAL.md` open question 3). The
   bundled verifier is MIT, which allows any of these as long as its
