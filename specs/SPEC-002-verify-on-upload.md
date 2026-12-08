@@ -175,6 +175,8 @@ Credentials" or "format not supported" from "broken Content Credentials".
   - For AC1 to AC7: the stored original is byte-identical to the uploaded
     file, and the only table the plugin writes is
     `c2pa_check_verification`.
+  - Extended by SPEC-001 amendment 2: the plugin also deletes its own
+    rows when a resource is removed from the database.
 
 - **AC11 — No personal data stored**
   - When fixture `D-signed-personal.jpg` is uploaded

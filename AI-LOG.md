@@ -546,3 +546,12 @@ README are where the disclosure lives.
   `register_argc_argv` is `On`; not tried, because it writes files.
   Pruning protects every web server, a `.htaccess` only some.
 - Decided by Maurice: asked for the review and for this draft.
+
+## 2026-12-08 — SPEC-001 amendment 2 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval; the prune script lives in the repository's
+  `tools/`.
+- Produced: amendment 2 set to `approved`, open question resolved; a
+  pointer to the amendment under AC10 of SPEC-002 and SPEC-003.
+- Decided by Maurice: approved amendment 2, prune script in `tools/`.

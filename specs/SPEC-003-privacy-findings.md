@@ -175,6 +175,8 @@ knows which manifest and assertion a value is in.
     run read-only (no `-o`, no tag assignment, no `-overwrite_original`),
     and the only tables the plugin writes are `c2pa_check_verification`
     and `c2pa_check_privacy`.
+  - Extended by SPEC-001 amendment 2: the plugin also deletes its own
+    rows when a resource is removed from the database.
 
 ## References
 

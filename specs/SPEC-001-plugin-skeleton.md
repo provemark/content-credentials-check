@@ -391,9 +391,9 @@ core, conflict with SVN updates, need shell access and mix its PHP floor
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | draft                         |
+| Status   | approved                      |
 | Proposed | 2026-12-08                    |
-| Approved | —                             |
+| Approved | Maurice van Loon, 2026-12-08  |
 
 When approved, the changes below replace or extend the parts of this spec,
 SPEC-002 and SPEC-003 they name; the sections above stay as the record of
@@ -444,7 +444,8 @@ nor scanned, and nothing says so.
   `plugin/c2pa_check/vendor/provemark/c2pa-verifier/` holds only `src/`,
   `LICENSE` and `composer.json`. A Composer `post-install-cmd` and
   `post-update-cmd` script in `plugin/c2pa_check/composer.json` runs
-  a prune script (location: see open questions), which deletes
+  `tools/prune-vendor.php` in the repository (resolved, see open
+  questions), which deletes
   everything else in that package directory and nothing outside it. `vendor/composer/installed.json` stays (the
   environment check reads it). Amendment 1's open question on the size of
   the shipped dependency is answered by this: prune.
@@ -513,7 +514,8 @@ nor scanned, and nothing says so.
 
 ### Open questions
 
-- **Where the prune script lives** (blocker): in `plugin/c2pa_check/`
+- **Where the prune script lives** — resolved 2026-12-08 by Maurice: in
+  the repository's `tools/`, as proposed below. Was: in `plugin/c2pa_check/`
   (then it ships too and is itself a PHP file under the web root, guarded
   by AC12) or in the repository's `tools/` (then a plugin directory taken
   from the repository needs that tool to be complete). Proposal: the
