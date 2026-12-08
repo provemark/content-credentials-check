@@ -1314,3 +1314,20 @@ README are where the disclosure lives.
 - Reasoned: the broken proxy is dead weight, not a hole; removing it needs
   an amendment to SPEC-001 AC11 (the prune step).
 - Decided by Maurice: asked for the clean installation.
+
+## 2026-12-08 — SPEC-001 amendment 5 drafted: no Composer bin proxy
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft the amendment for the broken proxy found in the clean
+  installation.
+- Produced: SPEC-001 amendment 5, status `draft`: the prune step also
+  removes `vendor/bin/`; AC11 revised (no `vendor/bin/`, idempotent, a
+  link removed without following it).
+- Measured: nothing new; the finding is in
+  `docs/measurements/2026-12-08-clean-install.md`. Read: the installed
+  `installed.json` lists the verifier's `bin`, which is why Composer
+  writes the proxy.
+- Reasoned: Composer has no setting that suppresses proxies for a
+  dependency's `bin`; the plugin has one dependency, so removing
+  `vendor/bin/` touches nothing else.
+- Decided by Maurice: asked for the draft.

@@ -756,3 +756,70 @@ maps only `unknown` to `unsupported`, so `tiff` gets a verdict.
 - **Re-checking existing resources** (non-blocker): needed for TIFFs
   stored as `unsupported` before this update; its own spec, when Maurice
   asks for it.
+
+## Amendment 5 — no Composer bin proxy in the plugin
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | draft                         |
+| Proposed | 2026-12-08                    |
+| Approved | —                             |
+
+When approved, the criterion below replaces AC11 as added in amendment 2;
+that text stays as the record of what was approved and built.
+
+### Problem
+
+Measured in a clean installation by the README
+(`docs/measurements/2026-12-08-clean-install.md`): Composer writes a proxy
+for the verifier's command-line tool to `vendor/bin/c2pa-verify`, because
+the verifier's `composer.json` declares `bin`. The prune step (AC11,
+`tools/prune-vendor.php`) then removes the tool itself from
+`vendor/provemark/c2pa-verifier/bin/`, so the proxy points at nothing: run
+by PHP it warns twice and stops. The plugin directory is served by the web
+server; the proxy has no `.php` extension, so Apache serves it as text
+(200, 3 375 bytes of Composer's generic proxy code, no installation paths
+or versions) and does not run it, and AC12 does not cover it. It is dead
+weight, not a hole, but it contradicts the intent of amendment 2: ship
+only what the plugin uses.
+
+Composer has no setting that stops proxies for a dependency's `bin`
+(Composer 2: `config.bin-dir` moves them, `bin-compat` changes their form).
+The plugin has exactly one dependency (AC8), so nothing else uses
+`vendor/bin/`.
+
+### Changes
+
+- `tools/prune-vendor.php` also removes the directory `vendor/bin/` next to
+  the package's `vendor/` (two levels above the given
+  `vendor/provemark/c2pa-verifier`), when it exists. A `vendor/bin` that is
+  a link is removed as a link, never followed; anything else under
+  `vendor/` is left alone.
+- The script's output names what it removed.
+
+### AC11, revised
+
+- **AC11 — Only the verifier's source is shipped**
+  - Given `composer install --no-dev` has run in `plugin/c2pa_check/`
+  - Then `vendor/provemark/c2pa-verifier/` contains exactly `src/`,
+    `LICENSE` and `composer.json`, `src/` is still byte-identical to
+    `src/` of the pinned tag (AC8), `vendor/bin/` does not exist, and the
+    environment check is operational.
+  - And after the prune script has run a second time, nothing changed
+    (also when `vendor/bin/` is already gone).
+  - And a `vendor/bin` that is a link is removed without following it.
+
+### References
+
+- Composer 2: proxies for a package's `bin` in `config.bin-dir`
+  (default `vendor/bin`); `config.bin-compat`.
+- Measurement: `docs/measurements/2026-12-08-clean-install.md`, finding 1.
+- `tools/prune-vendor.php`; `plugin/c2pa_check/composer.json` (`scripts`).
+
+### Open questions
+
+- None blocking. Version files readable over HTTP (`composer.json`,
+  `composer.lock`, `vendor/composer/installed.json`, finding 2 of the same
+  measurement) are left as they are, as the `.yaml` of every
+  ResourceSpace plugin is readable too; a change there would need its own
+  amendment.
