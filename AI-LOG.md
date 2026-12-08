@@ -75,3 +75,34 @@ README are where the disclosure lives.
   `has_manifest`, not from `validation_state`.
 - Decided by Maurice: the test CA's private keys stay out of the repository
   and are generated anew on every run.
+
+## 2026-12-08 — Measured: the four consequences
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 3 of `PROPOSAL.md` section 9, test the four consequences in
+  section 3 as a repeatable script; then also measure a download after an
+  editor changes metadata; replace the installation's secret keys.
+- Produced: `tests/measurements/consequences.sh`, `inspect.py`,
+  `summarise.py`; `docker/install.sh` (scripted installer, `--reset`);
+  `docs/measurements/2026-12-08-four-consequences.md`; corrections to
+  `PROPOSAL.md` section 3 and open question 1; `docker/README.md` updated.
+- Measured (release 11.0 r30336, ExifTool 12.76 in the container; inspection
+  with c2patool 0.29.0, provemark verifier v0.12.1, ExifTool 13.55):
+  consequences 2, 3 and 4 hold. Consequence 1 holds only when
+  `$exiftool_write_option` is on, a mapped field is not flagged read-only and
+  its value differs from the file; in a fresh install all 20 mapped fields
+  are read-only, so with defaults downloads are byte-identical. With defaults
+  `$exiftool_remove_existing` alone does nothing (the strip in
+  `download.php` needs `$exiftool_write` off). When the strip runs, EXIF and
+  GPS leave the file but the manifest with its `stds.exif` GPS and serial
+  stays, and the credentials become invalid. Previews `thm`, `pre`, `col`
+  carry no manifest; `scr`, `lpr`, `hpr` were not created for the small
+  fixtures and are not measured. B and D's GPS is in `resource.geo_lat/long`.
+- Reasoned: the plugin's download warning must combine three settings, the
+  per-user preference and the per-field read-only flag.
+- Incident: while debugging API signing the assistant printed the
+  installation's `$scramble_key` and `$api_scramble_key` in the session
+  (local test install, bound to 127.0.0.1, never committed). Replaced by a
+  reset and a new install, which generated new keys.
+- Decided by Maurice: measure as a rerunnable script; add the edited-metadata
+  scenario; replace the keys.

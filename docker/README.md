@@ -25,7 +25,10 @@ chmod 666 config.php          # the installer writes it from inside the containe
 docker compose up -d --build
 ```
 
-Open <http://localhost:8080> and complete the installer:
+Then either run `./install.sh`, which posts the installer form with the
+values below and writes a random administrator password to `admin.local`
+(`./install.sh --reset` first removes the containers and all test data), or
+open <http://localhost:8080> and complete the installer by hand:
 
 - Base URL: `http://localhost:8080`
 - MySQL server: `mariadb`; database, user and password from `db.env`;
@@ -34,7 +37,10 @@ Open <http://localhost:8080> and complete the installer:
 - Administrator e-mail: a placeholder such as `admin@example.test`
 - No structural plugin
 
-`db.env`, `config.php` and any local credentials file stay untracked.
+`db.env`, `config.php` and `admin.local` stay untracked. `config.php` holds
+the keys the installer generates (`$scramble_key`, `$api_scramble_key`);
+`$scramble_key` also names the filestore folders, so replace the keys with a
+reset and a new install, not by editing them.
 
 ## Stop or reset
 
