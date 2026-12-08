@@ -1177,3 +1177,12 @@ README are where the disclosure lives.
 - Reasoned: at about one million checked resources the page reaches a
   `memory_limit` of 1 GiB; the list grows with the library too.
 - Decided by Maurice: asked for the spec.
+
+## 2026-12-08 — SPEC-010 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval with the three proposals.
+- Produced: SPEC-010 set to `approved`; open questions resolved as
+  proposed (pages of 1 000; less than 16 MiB difference between 10 000 and
+  300 000; the CSV through `php://temp`, sent when complete).
+- Decided by Maurice: approved SPEC-010 with the three proposals.

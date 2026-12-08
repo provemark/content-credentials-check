@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -144,13 +144,16 @@ of the request.
 
 ## Open questions
 
-- **Page size** (blocker): proposal 1 000 rows a query; 100 000 checked
+- **Page size** — resolved 2026-12-08 by Maurice: 1 000, as proposed.
+  Was: proposal 1 000 rows a query; 100 000 checked
   resources then take 100 queries. Larger pages use more memory, smaller
   ones more time.
-- **Memory criterion** (blocker): proposal "less than 16 MiB difference
+- **Memory criterion** — resolved 2026-12-08 by Maurice: less than
+  16 MiB difference, as proposed. Was: proposal "less than 16 MiB difference
   between 10 000 and 300 000". Alternative: a fixed ceiling, for example
   32 MiB above the start, which also depends on ResourceSpace's own use.
-- **CSV through a temporary file** (blocker): proposal as above, so that a
+- **CSV through a temporary file** — resolved 2026-12-08 by Maurice:
+  `php://temp`, sent when complete, as proposed. Was: proposal as above, so that a
   failure halfway never sends a partial CSV that looks complete.
   Alternative: send each page as it is read, keeping memory and disk
   lowest, and end a failed download with a last line `incomplete`, which
