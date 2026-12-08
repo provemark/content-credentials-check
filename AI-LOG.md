@@ -276,3 +276,29 @@ README are where the disclosure lives.
 - Reasoned: the digest lets the test check the installed source without a
   checkout of the verifier on the test machine.
 - Decided by Maurice: amendment approved; implement it.
+
+## 2026-12-08 — SPEC-002 step 1: table definition and decision logic
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: first step of SPEC-002: the table and the decision logic with
+  unit tests, without the hook.
+- Produced: `plugin/c2pa_check/dbstruct/table_c2pa_check_verification.txt`;
+  `plugin/c2pa_check/include/verification.php` with
+  `c2pa_check_verify_resource()` (environment check, file lookup, verifier
+  and database write injected), `c2pa_check_status()` (the mapping) and
+  `c2pa_check_verify_stream()` (adapter: the real verifier's report reduced
+  to format, manifest presence, state, and the active manifest's failure
+  codes with URIs); `tests/unit/VerificationTest.php` (16 tests, group
+  SPEC-002).
+- Measured: all 16 tests seen red first (file missing; one earlier run
+  failed on a helper named `run()`, which PHPUnit reserves), then green on
+  PHP 8.5 and 8.3, with all static checks. Adapter tests run the real
+  verifier on fixtures A and C, a text file and a copy of C with a flipped
+  signature byte; the AC11 unit test runs it on fixture D and finds none of
+  the fictitious values or the signer name in the row. Mutation checks:
+  removing the not-operational guard, the `unsupported` mapping, or the
+  `file_unreadable` key each makes a test fail.
+- Reasoned: the file hash is computed from the same stream the verifier
+  reads; exception messages are not stored because they can quote file
+  content; an unknown verifier state is stored as `error`, not guessed.
+- Decided by Maurice: approved this step.

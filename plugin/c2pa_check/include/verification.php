@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * SPEC-002: verify the stored original of a resource and store the verdict.
+ *
+ * c2pa_check_verify_resource() is the decision logic; everything it touches
+ * (environment check, file lookup, verifier, database) is passed in, so it
+ * is tested without ResourceSpace. It stores no value from the file or the
+ * manifest: only a status, the format, failure codes with their JUMBF URIs,
+ * a fixed error key, the file's hash and size, the verifier version and a
+ * time. Exception messages are never stored (they can quote file content).
+ *
+ * @phpstan-type Summary array{format: string, has_manifest: bool, state: string,
+ *     failures: list<array{code: string, url: string}>, version: string}
+ * @phpstan-type Row array{status: string, has_manifest: int, format: string|null,
+ *     failure_codes: string|null, error: string|null, file_sha256: string|null,
+ *     file_size: int|null, verifier_version: string|null, verified_at: string}
+ */
+
+/**
+ * @param callable(): array{operational: bool, ...}         $environment  the SPEC-001 check
+ * @param callable(int): (string|false)                     $originalPath path of the stored original
+ * @param callable(resource): array{format: string, has_manifest: bool, state: string,
+ *     failures: list<array{code: string, url: string}>, version: string} $verify
+ * @param callable(int, array<string, string|int|null>): void $store      replace the row for this resource
+ * @param callable(): string|null                           $now          'Y-m-d H:i:s'
+ */
+function c2pa_check_verify_resource(
+    int $ref,
+    callable $environment,
+    callable $originalPath,
+    callable $verify,
+    callable $store,
+    ?callable $now = null,
+): void {
+    $now ??= static fn (): string => date('Y-m-d H:i:s');
+
+    // AC9: fail closed, before any verifier file is loaded.
+    if ($environment()['operational'] !== true) {
+        return;
+    }
+
+    $row = [
+        'status' => 'error',
+        'has_manifest' => 0,
+        'format' => null,
+        'failure_codes' => null,
+        'error' => null,
+        'file_sha256' => null,
+        'file_size' => null,
+        'verifier_version' => null,
+        'verified_at' => $now(),
+    ];
+
+    $path = $originalPath($ref);
+    if (!is_string($path) || $path === '' || !is_file($path)) {
+        $store($ref, array_replace($row, ['error' => 'file_missing']));
+        return;
+    }
+
+    $stream = @fopen($path, 'rb');
+    if ($stream === false) {
+        $store($ref, array_replace($row, ['error' => 'file_unreadable']));
+        return;
+    }
+
+    try {
+        $hash = hash_init('sha256');
+        $size = hash_update_stream($hash, $stream);
+        $row['file_sha256'] = hash_final($hash);
+        $row['file_size'] = $size;
+        if (!rewind($stream)) {
+            $store($ref, array_replace($row, ['error' => 'file_unreadable']));
+            return;
+        }
+
+        try {
+            $summary = $verify($stream);
+            $status = c2pa_check_status($summary);
+        } catch (Throwable) {
+            $store($ref, array_replace($row, ['error' => 'verifier_exception']));
+            return;
+        }
+    } finally {
+        fclose($stream);
+    }
+
+    if ($status === null) {
+        $store($ref, array_replace($row, ['error' => 'verifier_exception']));
+        return;
+    }
+
+    $failures = array_map(
+        static fn (array $failure): array => ['code' => $failure['code'], 'url' => $failure['url']],
+        $summary['failures']
+    );
+    $store($ref, array_replace($row, [
+        'status' => $status,
+        'has_manifest' => $summary['has_manifest'] ? 1 : 0,
+        'format' => $summary['format'],
+        'failure_codes' => json_encode($failures, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+        'verifier_version' => $summary['version'],
+    ]));
+}
+
+/**
+ * The plugin's status for a verifier summary (SPEC-002 Scope, "Mapping");
+ * null for a verifier state this plugin does not know.
+ *
+ * @param array{format: string, has_manifest: bool, state: string} $summary
+ */
+function c2pa_check_status(array $summary): ?string
+{
+    if (!$summary['has_manifest']) {
+        return $summary['format'] === 'unknown' ? 'unsupported' : 'none';
+    }
+    return match ($summary['state']) {
+        'Trusted' => 'trusted',
+        'Valid' => 'valid',
+        'Invalid' => 'invalid',
+        default => null,
+    };
+}
+
+/**
+ * Verifies a stream with the installed verifier, without trust settings, and
+ * keeps only what SPEC-002 stores: format, manifest presence, state, and the
+ * active manifest's failure codes with their URIs (no explanations).
+ * The verifier must be loadable: call only when the environment check passed.
+ *
+ * @param resource $stream
+ * @return array{format: string, has_manifest: bool, state: string,
+ *     failures: list<array{code: string, url: string}>, version: string}
+ */
+function c2pa_check_verify_stream($stream): array
+{
+    $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream);
+    $results = $report->result->toArray()['validation_results'] ?? null;
+    $active = is_array($results) ? ($results['activeManifest'] ?? null) : null;
+    $failures = [];
+    foreach (is_array($active) && is_array($active['failure'] ?? null) ? $active['failure'] : [] as $failure) {
+        if (is_array($failure) && is_string($failure['code'] ?? null)) {
+            $failures[] = [
+                'code' => $failure['code'],
+                'url' => is_string($failure['url'] ?? null) ? $failure['url'] : '',
+            ];
+        }
+    }
+
+    return [
+        'format' => $report->format,
+        'has_manifest' => $report->hasManifest,
+        'state' => $report->result->state->value,
+        'failures' => $failures,
+        'version' => Provemark\C2paVerifier\Verifier\Verifier::VERSION,
+    ];
+}
