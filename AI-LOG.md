@@ -106,3 +106,21 @@ README are where the disclosure lives.
   reset and a new install, which generated new keys.
 - Decided by Maurice: measure as a rerunnable script; add the edited-metadata
   scenario; replace the keys.
+
+## 2026-12-08 — SPEC-001 drafted: plugin skeleton
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 4 of `PROPOSAL.md` section 9, the first spec: plugin skeleton.
+- Produced: `specs/SPEC-001-plugin-skeleton.md`, status `draft`.
+- Measured: read in release 11.0 r30336 how plugins are found, activated,
+  deactivated and registered (`include/plugin_functions.php`), how hook
+  function names are built (`hook()`), when `dbstruct/` is applied, and the
+  layout of `plugins/consentmanager/`; confirmed `openssl` and `mbstring` in
+  the container and that the Lucide icon `shield-check` ships with
+  ResourceSpace. Read the verifier's `composer.json` (PHP `^8.3`,
+  `ext-openssl`, `ext-mbstring`, no other dependencies) and its
+  `Verifier::VERSION` constant (v0.12.1, commit `d9f46b5`).
+- Reasoned: because the verifier uses typed class constants, loading it on
+  PHP 8.2 is a fatal error, so the PHP version must be checked before any
+  verifier file is loaded and the plugin must fail closed.
+- Decided by Maurice: write SPEC-001 now; plugin name and licence are open.

@@ -1,0 +1,268 @@
+# SPEC-001: Plugin skeleton, bundled verifier and environment check
+
+| Field      | Value                                             |
+|------------|---------------------------------------------------|
+| Status     | draft                                             |
+| Author     | Maurice van Loon                                  |
+| Approved   | —                                                 |
+| Supersedes | —                                                 |
+
+> Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
+> `implemented` (Traceability filled). No implementation code while `draft`.
+> Only the Traceability section of an `approved` spec may change without a new
+> approval; everything else needs a proposed amendment.
+
+## Problem
+
+Every later feature (inspection on upload, the view-page panel, the
+administrator report; `PROPOSAL.md` section 4) needs a plugin that
+ResourceSpace can activate and deactivate, and a verifier it can load. Two
+facts make loading the verifier the first risk, not a detail:
+
+- ResourceSpace plugins have no Composer step (`PROPOSAL.md` section 6, open
+  question 4), so `provemark/c2pa-verifier` must be bundled inside the plugin
+  with its own autoloader.
+- The verifier requires PHP `^8.3`, `ext-openssl` and `ext-mbstring` (its
+  `composer.json`); ResourceSpace requires only PHP `^8.2`. The verifier uses
+  typed class constants (`public const string VERSION` in
+  `src/Verifier/Verifier.php`), which are a parse error before PHP 8.3. On a
+  PHP 8.2 installation, loading a single verifier class would end the request
+  with a fatal error.
+
+Without this spec the plugin would either break pages on PHP 8.2 or report
+nothing while appearing to work. This project fails closed: if the plugin
+cannot verify, it must say so and do nothing else.
+
+How ResourceSpace handles plugins (release 11.0 r30336):
+
+- `include/plugin_functions.php`: `get_plugin_path()` (line 1578) looks in
+  `plugins/<name>` and then `<storagedir>/plugins/<name>`; `get_plugin_yaml()`
+  (line 108) reads `<name>.yaml` line by line as `key: value` and accepts a
+  name made only of letters, digits, `_` and `-`; `activate_plugin()` (line 17)
+  stores `version` as a number (`"d"`) in `plugins.inst_version`;
+  `deactivate_plugin()` (line 64) sets `inst_version` to NULL;
+  `register_plugin()` (line 1611) includes `hooks/<page>.php`, `hooks/all.php`
+  and `api/api_bindings.php` when present.
+- Hook functions are named `Hook<Plugin><Page><Hook>` with `ucfirst()` on each
+  part (`include/general_functions.php`, `hook()`, lines 3743 and 3749).
+- `check_db_structs()` (`include/database_functions.php` line 842) applies
+  `plugins/<name>/dbstruct` for active plugins only in the standard location.
+- Bundled plugin setup pages start with `include/boot.php`,
+  `include/authenticate.php` and `checkperm("a")`
+  (`plugins/consentmanager/pages/setup.php`).
+
+## Scope
+
+**In scope**
+
+- A plugin directory `plugin/c2pa_check/` in this repository (name: see open
+  questions), with `c2pa_check.yaml`: `name`, `title`, `author`, `version`
+  (numeric, starting at `0.1`), `desc`, `icon`, `category`, `config_url`.
+- The verifier bundled under `plugin/c2pa_check/lib/c2pa-verifier/`: its
+  `src/` and `LICENSE` from one git tag, unchanged, plus a `VERSION` file with
+  the tag and the commit hash. Nothing else from the verifier repository.
+- A script `tools/bundle-verifier.sh <verifier-checkout> <tag>` that produces
+  that directory, and refuses an unknown tag or a checkout with uncommitted
+  changes.
+- `plugin/c2pa_check/include/autoload.php`: a PSR-4 autoloader for the
+  namespace `Provemark\C2paVerifier\` only, pointing at the bundled `src/`.
+- `plugin/c2pa_check/include/environment.php`: an environment check that
+  returns one result per requirement (PHP 8.3 or later; `openssl`;
+  `mbstring`; bundled verifier present, loadable and of the version in
+  `VERSION`; ExifTool found through `get_utility_path("exiftool")`), and a
+  single `operational` verdict that is true only if every check passes.
+  The PHP version check runs before any verifier file is loaded.
+- `plugin/c2pa_check/pages/setup.php` (the `config_url`): for administrators
+  only, shows the environment check, read-only. No settings yet.
+- `plugin/c2pa_check/languages/en.php`: every string the page shows.
+- Development environment: `docker/docker-compose.yaml` mounts
+  `plugin/c2pa_check` read-only at `/var/www/html/plugins/c2pa_check`.
+- Tests: PHPUnit unit tests for the autoloader and the environment check
+  (development dependency at the repository root, never shipped), and an
+  integration script against the Docker environment.
+
+**Out of scope** (each needs its own spec before it may be built)
+
+- Any hook that runs on upload, download or view; inspection; findings.
+- Database tables (`dbstruct/`), settings, profiles, the administrator report,
+  offline jobs.
+- Languages other than English.
+- A `.rsp` package, a release, a licence file in the plugin (open question).
+- Any change to a resource, a resource file or ResourceSpace core.
+
+## Behavior
+
+- **AC1 — Activate**
+  - Given ResourceSpace 11.0 r30336 in `docker/` with the plugin mounted
+  - When an administrator activates "c2pa_check" on the Plugins page
+    (`pages/team/team_plugins.php`)
+  - Then `plugins.inst_version` for `c2pa_check` is `0.1`, `plugins.title`
+    and `plugins.config_url` match the YAML, and the PHP error log of that
+    request has no error, warning or notice from the plugin.
+
+- **AC2 — Deactivate**
+  - Given the plugin is active
+  - When the administrator deactivates it
+  - Then `plugins.inst_version` is NULL, the home page, a search and a
+    resource view page load with HTTP 200, and the error log has no entry
+    from the plugin.
+
+- **AC3 — Environment page, all requirements met**
+  - Given the plugin is active in the Docker environment
+  - When an administrator opens `plugins/c2pa_check/pages/setup.php`
+  - Then the page lists five checks, each passed, with the values found
+    (PHP 8.3.6, `openssl`, `mbstring`, verifier `0.12.1`, ExifTool 12.76),
+    and states that the plugin is operational.
+
+- **AC4 — Environment page, not an administrator** *(error path)*
+  - Given a logged-in user without permission `a`
+  - When they open the setup page
+  - Then they get ResourceSpace's "permission denied" text and no check
+    results, versions or paths.
+
+- **AC5 — PHP older than 8.3** *(error path)*
+  - Given the environment check runs with a PHP version below 8.3
+    (unit test: the version is passed in)
+  - When the check runs
+  - Then the PHP check fails with the version found, no verifier file is
+    loaded, the remaining verifier checks report "not attempted", and
+    `operational` is false.
+
+- **AC6 — Bundled verifier missing, wrong version or loaded from elsewhere**
+  *(error path)*
+  - Given `lib/c2pa-verifier/` is missing, or its `VERSION` does not match
+    `Provemark\C2paVerifier\Verifier\Verifier::VERSION`, or that class was
+    already loaded from a file outside the plugin
+  - When the check runs
+  - Then the verifier check fails with which of the three it is, no fatal
+    error occurs, and `operational` is false.
+
+- **AC7 — ExifTool not found** *(error path)*
+  - Given `get_utility_path("exiftool")` returns false
+  - When the check runs
+  - Then the ExifTool check fails and `operational` is false.
+
+- **AC8 — Bundling script**
+  - Given a verifier checkout with tag `v0.12.1` and no uncommitted changes
+  - When `tools/bundle-verifier.sh <checkout> v0.12.1` runs
+  - Then `lib/c2pa-verifier/src/` is byte-identical to `src/` at that tag,
+    `LICENSE` is copied, and `VERSION` holds `v0.12.1` and the full commit
+    hash.
+  - Given an unknown tag or a checkout with uncommitted changes
+  - Then the script exits non-zero and `lib/c2pa-verifier/` is unchanged.
+
+- **AC9 — Read-only**
+  - Given the Docker environment with the fixtures uploaded
+  - When the plugin is activated, its setup page opened and the plugin
+    deactivated
+  - Then no file under `filestore/` other than ResourceSpace's own temporary
+    and cache files has changed (sha256 list before and after), and no row
+    in `resource` has changed.
+
+## References
+
+- Specification: none for this spec (no C2PA processing yet).
+- ResourceSpace: release 11.0, SVN r30336; `include/plugin_functions.php`
+  (`activate_plugin()`, `deactivate_plugin()`, `get_plugin_yaml()`,
+  `get_plugin_path()`, `register_plugin()`), `include/general_functions.php`
+  (`hook()`), `include/database_functions.php` (`check_db_structs()`),
+  `plugins/consentmanager/` (layout, `pages/setup.php`); plugin icons are
+  Lucide names (`lib/lucide/`, which includes `shield-check`).
+- Verifier: `provemark/c2pa-verifier` v0.12.1 (commit `d9f46b5`), MIT;
+  `composer.json` (`require`, PSR-4 `Provemark\C2paVerifier\` → `src/`),
+  `src/Verifier/Verifier.php` (`VERSION`).
+- Oracle: the `plugins` table (`SELECT name, inst_version, title,
+  config_url FROM plugins`), the Apache/PHP error log in the container,
+  HTTP status codes, sha256 lists of `filestore/`; for AC8, `git -C
+  <checkout> archive v0.12.1 src` compared with the bundled copy.
+- Reasoned: that a PHP 8.2 installation would fail on loading the verifier is
+  reasoned from the PHP 8.3 release notes (typed class constants) and the
+  verifier's `composer.json`; it is tested through AC5 with an injected
+  version, not on a real PHP 8.2 installation.
+
+## Design sketch
+
+Illustrative only — not binding.
+
+```
+plugin/c2pa_check/
+  c2pa_check.yaml
+  include/autoload.php        # PSR-4 for Provemark\C2paVerifier\ only
+  include/environment.php     # c2pa_check_environment(): array
+  languages/en.php
+  lib/c2pa-verifier/          # generated by tools/bundle-verifier.sh
+    LICENSE
+    VERSION
+    src/...
+  pages/setup.php
+```
+
+```yaml
+name: c2pa_check
+title: Content Credentials check
+author: Maurice van Loon
+version: 0.1
+desc: Verifies Content Credentials (C2PA) and reports privacy-sensitive data. Read-only.
+icon: shield-check
+category: Compliance
+config_url: /plugins/c2pa_check/pages/setup.php
+```
+
+```php
+<?php
+declare(strict_types=1);
+
+/**
+ * @return array{operational: bool, checks: list<array{id: string, ok: bool|null, detail: string}>}
+ *         ok null = not attempted
+ */
+function c2pa_check_environment(
+    string $phpVersion = PHP_VERSION,
+    ?callable $extensionLoaded = null,     // default: extension_loaded(...)
+    ?callable $exiftoolPath = null,        // default: fn() => get_utility_path('exiftool')
+    string $libDir = __DIR__ . '/../lib/c2pa-verifier',
+): array;
+```
+
+Plugin files use `declare(strict_types=1)` except where they are included by
+ResourceSpace in a way that would change its own behaviour (setup page
+header: to be checked during implementation).
+
+## Privacy
+
+Reads no resource, file or personal data. The setup page shows software
+versions and whether ExifTool was found, to administrators only; it does not
+show filesystem paths. Nothing is logged by the plugin.
+
+## Open questions
+
+- **Plugin name** (blocker for approval): it becomes the directory name, the
+  YAML `name`, the hook function prefix and the database row. Proposal:
+  `c2pa_check`, title "Content Credentials check". Alternatives:
+  `contentcredentials`, `c2pa_privacy`.
+- **Licence** (blocker for publishing, not for approval): BSD-3-Clause like
+  ResourceSpace, GPL, or open core (`PROPOSAL.md` open question 3). The
+  bundled verifier is MIT, which allows any of these as long as its
+  `LICENSE` stays with it.
+- **Author line in the YAML** (non-blocker): it is shown on the Plugins page.
+- **Plugins in `<storagedir>/plugins/`** (non-blocker): ResourceSpace finds
+  plugins there too, but applies `dbstruct/` only to `plugins/<name>`. This
+  spec has no tables; the spec that adds tables must decide whether the
+  filestore location is supported.
+
+## Traceability
+
+Filled when status becomes `implemented`. Every acceptance criterion maps to
+at least one test; every source file maps back to this spec.
+
+| Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
+|----------------------|-----------------------------|----------------------|
+| AC1                  | —                           | —                    |
+| AC2                  | —                           | —                    |
+| AC3                  | —                           | —                    |
+| AC4                  | —                           | —                    |
+| AC5                  | —                           | —                    |
+| AC6                  | —                           | —                    |
+| AC7                  | —                           | —                    |
+| AC8                  | —                           | —                    |
+| AC9                  | —                           | —                    |
