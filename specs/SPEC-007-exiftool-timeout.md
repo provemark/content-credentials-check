@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -199,15 +199,17 @@ or stored.
 
 ## Open questions
 
-- **Own runner or `run_command()`** (blocker): proposal: the plugin's own
+- **Own runner or `run_command()`** — resolved 2026-12-08 by Maurice: the
+  plugin's own runner. Was: proposal: the plugin's own
   `c2pa_check_run_limited()`, because it keeps the exit status, tells a
   timeout apart, never forks the web server's PHP process and does not
   need the `timeout` utility. Against: it is code ResourceSpace already
   has in another form, and a reviewer of plugins may expect
   `run_command()`.
-- **The two limits** (blocker): 30 seconds for reading metadata, 10 for
-  the version check, fixed. Agree?
-- **Windows** (non-blocker): `exec` and `/dev/null` are POSIX. ResourceSpace
+- **The two limits** — resolved 2026-12-08 by Maurice: 30 seconds for
+  reading metadata, 10 for the version check, fixed.
+- **Windows** — resolved 2026-12-08 with the approval, as proposed: no
+  limit on Windows. Was: `exec` and `/dev/null` are POSIX. ResourceSpace
   supports Windows (`$config_windows`); the plugin has so far been
   developed and tested on Linux only. Proposal: on Windows, fall back to
   the current behaviour (no limit), stated in the README once there is

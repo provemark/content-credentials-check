@@ -869,3 +869,11 @@ README are where the disclosure lives.
   and cannot report a timeout; the limits are not yet measured on large
   files.
 - Decided by Maurice: asked for this draft.
+
+## 2026-12-08 — SPEC-007 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval: own runner, limits of 30 and 10 seconds.
+- Produced: SPEC-007 set to `approved`; the three open questions recorded
+  as resolved (Windows: no limit, as proposed).
+- Decided by Maurice: approved SPEC-007 with the own runner and 30/10 s.
