@@ -120,5 +120,8 @@ produced, what was measured and what was decided.
 
 ## Licence
 
-Not yet chosen. The verifier is MIT-licensed; ResourceSpace has a BSD-style
-licence.
+MIT, see [`LICENSE`](LICENSE); the plugin directory carries the same text
+in `plugin/c2pa_check/LICENSE`. The bundled verifier is MIT-licensed as
+well; its licence ships in `vendor/provemark/c2pa-verifier/LICENSE`. The
+development environment in `docker/` is based on ResourceSpace's official
+image and keeps its BSD 3-Clause licence (`docker/LICENSE`).

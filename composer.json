@@ -2,7 +2,7 @@
     "name": "c2pa-resourcespace/development",
     "description": "Development tooling for the c2pa_check ResourceSpace plugin. Not shipped with the plugin.",
     "type": "project",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.3"
     },

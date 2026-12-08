@@ -1354,3 +1354,18 @@ README are where the disclosure lives.
   vendor/bin"); `tools/check.sh --integration` passed;
   `vendor/bin/c2pa-verify` now answers 404 over HTTP.
 - Decided by Maurice: approved amendment 5 and asked to build it.
+
+## 2026-12-08 — Licence: MIT
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: advice on the licence, then apply the choice.
+- Produced: `LICENSE` (MIT) at the repository root and in
+  `plugin/c2pa_check/`; `"license": "MIT"` in both `composer.json` files
+  (was `proprietary`); the README's licence section. `docker/` keeps its
+  BSD 3-Clause licence from the upstream image.
+- Measured: `composer validate` passes for both; the plugin's `LICENSE`
+  is served as text like the verifier's.
+- Reasoned: the same licence as the bundled verifier, as permissive as
+  ResourceSpace's own, so installing needs no extra legal review;
+  trade-off: others may reuse it without giving back. Not legal advice.
+- Decided by Maurice: MIT.
