@@ -106,3 +106,14 @@ For the plugin, once 0.13.0 is released: the lock file is updated
 `unsupported`; resources already checked as `unsupported` still need the
 re-check that no spec covers yet (SPEC-006).
 
+## Released (2026-12-08)
+
+0.13.0 was released the same day and the plugin now requires it (SPEC-001
+amendment 4). Measured in the plugin
+([`docs/measurements/2026-12-08-verifier-0.13.0.md`](../measurements/2026-12-08-verifier-0.13.0.md)):
+a signed test TIFF uploaded to ResourceSpace is `valid` with format `tiff`,
+the same file with one image byte changed is `invalid` with
+`assertion.dataHash.mismatch`, and the 144 MB TIFF verifies in 0.72 s at
+4 MiB. Nothing further is asked of the verifier for TIFF; DNG remains
+unmeasured.
+

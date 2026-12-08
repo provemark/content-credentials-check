@@ -107,7 +107,7 @@ log_start="$(log_lines)"
 check "AC1 admin page returns 200" eq "$(view "$admin_jar" "$tmp/admin-valid.html" "$r_valid")" "200"
 check "AC1 panel status valid" has "$tmp/admin-valid.html" 'data-c2pa-status="valid"'
 check "AC1 valid sentence" has "$tmp/admin-valid.html" "the file has not changed since it was signed"
-check "AC1 verifier version shown" has "$tmp/admin-valid.html" "0.12.1"
+check "AC1 verifier version shown" has "$tmp/admin-valid.html" "$(rs_locked_verifier_version)"
 check "AC1 no failure list" not has "$tmp/admin-valid.html" "data-c2pa-failures"
 check "AC1 exactly one panel" eq "$(grep -o 'data-c2pa-status=' "$tmp/admin-valid.html" | wc -l | tr -d ' ')" "1"
 check "AC4 administrator sees the details" has "$tmp/admin-valid.html" "data-c2pa-admin"

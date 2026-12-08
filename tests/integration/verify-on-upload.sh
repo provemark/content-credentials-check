@@ -123,7 +123,7 @@ check "AC1 has_manifest 1" eq "$(col "$r" has_manifest)" "1"
 check "AC1 format jpeg" eq "$(col "$r" format)" "jpeg"
 check "AC1 failure codes: signingCredential.untrusted only" eq "$(codes "$r")" "signingCredential.untrusted"
 check "AC1 file_sha256 is the fixture's" eq "$(col "$r" file_sha256)" "$(sha "$tmp/C-signed.jpg")"
-check "AC1 verifier_version 0.12.1" eq "$(col "$r" verifier_version)" "0.12.1"
+check "AC1 verifier_version is the locked one" eq "$(col "$r" verifier_version)" "$(rs_locked_verifier_version)"
 check "AC10 stored original unchanged (C)" eq "$(stored_sha "$r")" "$(sha "$tmp/C-signed.jpg")"
 
 # --- AC2: no manifest ---

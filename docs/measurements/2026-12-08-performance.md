@@ -7,6 +7,7 @@ cron scan (SPEC-006) and in the report (SPEC-006) of a large library?
 an upload and uses a few MiB; the cron scan checks about 20 small files a
 second; the report's time is small but its memory grows with the library,
 about 0.8 KiB per checked resource. Verifier v0.12.1 does not read TIFF.
+TIFF with verifier 0.13.0: [`2026-12-08-verifier-0.13.0.md`](2026-12-08-verifier-0.13.0.md).
 
 ## Environment
 

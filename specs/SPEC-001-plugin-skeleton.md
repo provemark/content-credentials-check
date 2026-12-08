@@ -263,6 +263,8 @@ at least one test; every source file maps back to this spec.
 | AC6 (amendment 1) | `tests/unit/EnvironmentTest.php` :: `ac6MissingVendorDirectoryFails`, `ac6InstalledJsonWithoutTheVerifierFails`, `ac6UnreadableInstalledJsonFails`, `ac6VersionMismatchFails`, `ac6VerifierLoadedFromElsewhereFails`, `autoloaderOnlyLoadsTheVerifierNamespace` | `include/environment.php` :: `c2pa_check_verifier()`, `c2pa_check_installed_version()`; `include/autoload.php` :: `c2pa_check_register_autoloader()` |
 | AC7 | `tests/unit/EnvironmentTest.php` :: `ac7ExiftoolNotFoundFails`; integration "AC3 check 'exiftool' passed" for the real `get_utility_path()` | `include/environment.php` :: `c2pa_check_exiftool()` |
 | AC8 (amendment 1) | `tests/unit/DependencyTest.php` (5 tests, group SPEC-001) | `plugin/c2pa_check/composer.json`, `plugin/c2pa_check/composer.lock`; `docker/README.md` (install step) |
+| AC8 (amendment 4) | `tests/unit/DependencyTest.php` (group SPEC-001: version `0.13.0`, commit `3ac7caf…`, digest of `src/` at v0.13.0, 117 files); installed version read from the lock by `tests/unit/LockedVerifier.php` and `rs_locked_verifier_version()` in `tests/lib/resourcespace.sh` | `plugin/c2pa_check/composer.json`, `plugin/c2pa_check/composer.lock` |
+| AC15 (amendment 4) | `tests/integration/tiff-upload.sh`; fixtures `tests/fixtures/images/E-signed.tif`, `E-signed-changed.tif` (`tests/fixtures/make-fixtures.sh`) | — (the verifier; `include/verification.php` maps only format `unknown` to `unsupported`) |
 | AC9 | `tests/integration/plugin-lifecycle.sh` :: "AC9 …" (sha256 of filestore outside `tmp/`, `CHECKSUM TABLE resource`) | — (nothing may change) |
 | AC11 (amendment 2) | `tests/unit/PruneVendorTest.php` (5 tests); `tests/unit/DependencyTest.php` :: `ac11ComposerRunsThePruneScriptAfterInstallAndUpdate`, `ac11OnlySrcLicenseAndComposerJsonAreInstalled` | `tools/prune-vendor.php`; `plugin/c2pa_check/composer.json` (`scripts`) |
 | AC12 (amendment 2, revised; amendment 3) | `tests/integration/plugin-http.sh` | — (what is shipped: `tools/prune-vendor.php`) |
@@ -294,6 +296,15 @@ Notes from implementation:
   without that step the integration test passed without the change.
   General Users have no permission `c` in this installation, so the test
   makes its own uploader group, with `c` and without `a`.
+- Amendment 4: the fixture script makes a new test CA on every run, so
+  adding the TIFF fixtures replaced C, D and the certificates as well (A
+  and B came out byte-identical); every test passed with the new set under
+  v0.12.1 before the update. Each TIFF upload adds ImageMagick warnings
+  about tag 52545 to Apache's error log, from ResourceSpace's preview step;
+  `tests/integration/tiff-upload.sh` therefore checks PHP entries only and
+  prints the count of the others. The version checks in
+  `verify-on-upload.sh`, `plugin-lifecycle.sh`, `view-panel.sh`,
+  `EnvironmentTest` and `VerificationTest` read the lock.
 
 ## Amendment 1 — the verifier as a Composer dependency
 
@@ -660,7 +671,7 @@ page; the criterion names one page because there was one.
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | approved                      |
+| Status   | implemented                   |
 | Proposed | 2026-12-08                    |
 | Approved | Maurice van Loon, 2026-12-08  |
 

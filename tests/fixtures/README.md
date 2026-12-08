@@ -17,6 +17,8 @@ replaces all of them together.
 | `images/B-exif-personal.jpg` | no | GPS, serial numbers, artist | — |
 | `images/C-signed.jpg` | yes | nothing | `c2pa.created` action, claim thumbnail |
 | `images/D-signed-personal.jpg` | yes | GPS, serial numbers, artist | as C, plus a `stds.exif` assertion with GPS and body serial number |
+| `images/E-signed.tif` | yes | nothing (160×120, uncompressed, classic little-endian TIFF) | `c2pa.created` action |
+| `images/E-signed-changed.tif` | yes, no longer matching | as E | as E; one byte of image data (the first, at the strip offset) inverted after signing |
 
 Fictitious values:
 
@@ -38,12 +40,14 @@ ES256, issued by `CN=C2PA_ResourceSpace TEST Root CA - not trusted`
 Generated with ImageMagick 7.1.2-33, ExifTool 13.55, c2patool 0.29.0
 (c2pa-rs 0.92.0), OpenSSL 4.1.0.
 
-| File | `c2patool <file>` | `c2pa-verify <file>` (provemark/c2pa-verifier v0.12.1) |
+| File | `c2patool <file>` | `Verifier::verify()` (provemark/c2pa-verifier v0.13.0) |
 |---|---|---|
 | A | `No claim found` | `has_manifest: false` (`validation_state` reads `Invalid`) |
 | B | `No claim found` | `has_manifest: false` (`validation_state` reads `Invalid`) |
 | C | `Valid`; failure `signingCredential.untrusted` | `Valid`; failure `signingCredential.untrusted` |
 | D | `Valid`; failure `signingCredential.untrusted`; `stds.exif` present | same |
+| E | `Valid`; failure `signingCredential.untrusted` | `Valid`, format `tiff`; failure `signingCredential.untrusted` (v0.12.1: format `unknown`, `general.error`) |
+| E-changed | `Invalid`; `assertion.dataHash.mismatch` | `Invalid`, format `tiff`; `assertion.dataHash.mismatch` |
 
 `signingCredential.untrusted` is expected: the test CA is on no trust list.
 `exiftool -a -G1 <file>` shows the EXIF values of B and D, and for C and D

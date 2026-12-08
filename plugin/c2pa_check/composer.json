@@ -4,7 +4,7 @@
     "type": "project",
     "license": "proprietary",
     "require": {
-        "provemark/c2pa-verifier": "0.12.1"
+        "provemark/c2pa-verifier": "0.13.0"
     },
     "config": {
         "platform": {

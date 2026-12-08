@@ -271,7 +271,8 @@ final class VerificationTest extends TestCase
         self::assertTrue($summary['has_manifest']);
         self::assertSame('Valid', $summary['state']);
         self::assertSame(['signingCredential.untrusted'], self::codes($summary));
-        self::assertSame('0.12.1', $summary['version']);
+        require_once __DIR__ . '/LockedVerifier.php';
+        self::assertSame(LockedVerifier::version(), $summary['version']);
     }
 
     #[Test]

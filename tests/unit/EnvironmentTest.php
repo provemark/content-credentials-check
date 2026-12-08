@@ -76,7 +76,8 @@ final class EnvironmentTest extends TestCase
             self::assertSame('ok', $check['reason'], $check['id']);
         }
         self::assertSame('8.3.6', self::byId($result, 'php')['value']);
-        self::assertSame('0.12.1', self::byId($result, 'verifier')['value']);
+        require_once __DIR__ . '/LockedVerifier.php';
+        self::assertSame(LockedVerifier::version(), self::byId($result, 'verifier')['value']);
         self::assertSame('12.76', self::byId($result, 'exiftool')['value']);
     }
 

@@ -78,9 +78,11 @@ operational. The plugin is active for all user groups or none.
 - **No trust list is configured.** The verdict "intact" means that the file
   has not changed since it was signed and that the signature is correct; it
   says nothing about who the signer is. "Trusted" does not occur yet.
-- **TIFF and DNG are not checked:** verifier 0.12.1 does not read them, so
-  they show as "format not checked" (see
-  [`docs/upstream/verifier-tiff.md`](docs/upstream/verifier-tiff.md)).
+- **TIFF** is checked since verifier 0.13.0. TIFFs checked before the
+  update still show "format not checked" until they are checked again,
+  which the plugin does not do yet. **DNG** is read as TIFF but has not
+  been tested (see
+  [`docs/measurements/2026-12-08-verifier-0.13.0.md`](docs/measurements/2026-12-08-verifier-0.13.0.md)).
 - Only the original file is checked; alternative files and previews are
   not.
 - Resources are not checked again after a verifier or ExifTool update.

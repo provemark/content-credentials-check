@@ -86,7 +86,7 @@ for id in php openssl mbstring verifier exiftool; do
     check "AC3 check '$id' passed" grep -q "data-check=\"$id\" data-ok=\"yes\"" "$tmp/setup-admin.html"
 done
 check "AC3 shows PHP 8.3.6" grep -q ">8.3.6<" "$tmp/setup-admin.html"
-check "AC3 shows verifier 0.12.1" grep -q ">0.12.1<" "$tmp/setup-admin.html"
+check "AC3 shows the locked verifier version" grep -qF ">$(rs_locked_verifier_version)<" "$tmp/setup-admin.html"
 exiftool_version="$(docker exec "$rs_app" exiftool -ver)"
 check "AC3 shows ExifTool $exiftool_version" grep -q ">$exiftool_version<" "$tmp/setup-admin.html"
 check "AC3 states that the plugin is operational" grep -q 'data-operational="yes"' "$tmp/setup-admin.html"

@@ -18,14 +18,14 @@ final class DependencyTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../plugin/c2pa_check';
     private const PACKAGE = 'provemark/c2pa-verifier';
-    private const COMMIT = '7ae592de2013fa0b5b1ab39d6974fbf9df278a80';
+    private const COMMIT = '3ac7caf7fa9d78f218363c9dda7bc82c2ee7eda2';
 
     /**
-     * Digest of src/ at tag v0.12.1, from `git archive v0.12.1 src` of the
+     * Digest of src/ at tag v0.13.0, from `git archive v0.13.0 src` of the
      * verifier: SHA-256 of the sorted lines "<sha256 of file>  <path below
-     * src/>", each followed by a newline (115 files).
+     * src/>", each followed by a newline (117 files; SPEC-001 amendment 4).
      */
-    private const SRC_TREE_DIGEST = 'fccb6611ad9c695887f7924f8565a650e737ee265a408bc488b2af23548a09be';
+    private const SRC_TREE_DIGEST = '3ec8de6b673579d0970c96bf743a95ad67b8fa8c2511a55f12feff8bdcfd5d29';
 
     /** @return array<mixed> */
     private static function json(string $file): array
@@ -42,7 +42,7 @@ final class DependencyTest extends TestCase
     {
         $composer = self::json(self::PLUGIN . '/composer.json');
 
-        self::assertSame([self::PACKAGE => '0.12.1'], $composer['require'] ?? null);
+        self::assertSame([self::PACKAGE => '0.13.0'], $composer['require'] ?? null);
         self::assertArrayNotHasKey('require-dev', $composer);
         self::assertIsArray($composer['config'] ?? null);
         self::assertFalse($composer['config']['platform-check'] ?? null);
@@ -58,7 +58,7 @@ final class DependencyTest extends TestCase
         self::assertSame([self::PACKAGE], $names);
         $package = $lock['packages'][0];
         self::assertIsArray($package);
-        self::assertSame('v0.12.1', $package['version'] ?? null);
+        self::assertSame('v0.13.0', $package['version'] ?? null);
         self::assertIsArray($package['source'] ?? null);
         self::assertSame(self::COMMIT, $package['source']['reference'] ?? null);
         self::assertIsArray($package['dist'] ?? null);
@@ -84,7 +84,7 @@ final class DependencyTest extends TestCase
         }
         sort($lines, SORT_STRING);
 
-        self::assertCount(115, $lines);
+        self::assertCount(117, $lines);
         self::assertSame(self::SRC_TREE_DIGEST, hash('sha256', implode("\n", $lines) . "\n"));
     }
 

@@ -6,13 +6,16 @@
 # C  Content Credentials, no metadata in file or manifest
 # D  Content Credentials, the same fictitious EXIF in the file and an EXIF
 #    assertion with GPS and serial number in the manifest
+# E  Content Credentials in a small uncompressed TIFF (classic, little-endian),
+#    no metadata in file or manifest
+# E-changed  E with one byte of image data changed after signing
 #
 # All images are synthetic colour patterns; all values are fictitious; the
 # signer is a throw-away test CA created on every run. Its private keys live
 # in a temporary directory and are deleted on exit: they never enter the
 # repository. The public certificates are written to certs/.
 #
-# Requires: ImageMagick 7 (magick), ExifTool, c2patool, openssl.
+# Requires: ImageMagick 7 (magick), ExifTool, c2patool, openssl, xxd.
 
 set -euo pipefail
 
@@ -21,7 +24,7 @@ img="$here/images"
 certs="$here/certs"
 mkdir -p "$img" "$certs"
 
-for tool in magick exiftool c2patool openssl; do
+for tool in magick exiftool c2patool openssl xxd; do
     command -v "$tool" >/dev/null || { echo "missing: $tool" >&2; exit 1; }
 done
 
@@ -116,6 +119,14 @@ cat > "$work/manifest-c.json" <<EOF
 }
 EOF
 
+cat > "$work/manifest-e.json" <<EOF
+{
+    $common_head,
+    "title": "E-signed.tif",
+    "assertions": [$created_action]
+}
+EOF
+
 cat > "$work/manifest-d.json" <<EOF
 {
     $common_head,
@@ -150,6 +161,18 @@ c2patool "$work/base.jpg" -m "$work/manifest-c.json" -o "$img/C-signed.jpg" -f >
 cp "$work/base.jpg" "$work/d-in.jpg"
 add_exif "$work/d-in.jpg"
 c2patool "$work/d-in.jpg" -m "$work/manifest-d.json" -o "$img/D-signed-personal.jpg" -f >/dev/null
+
+magick "$work/base.jpg" -resize 160x120 -strip -depth 8 -compress none \
+    -endian LSB "TIFF:$work/base.tif"
+c2patool "$work/base.tif" -m "$work/manifest-e.json" -o "$img/E-signed.tif" -f >/dev/null
+
+# E-changed: one byte of image data, inverted. The image data of an
+# uncompressed TIFF written by ImageMagick starts at the first strip offset.
+cp "$img/E-signed.tif" "$img/E-signed-changed.tif"
+offset=$(exiftool -s3 -StripOffsets "$img/E-signed.tif" | awk '{print $1}')
+byte=$(od -An -tu1 -j "$offset" -N1 "$img/E-signed.tif" | tr -d ' ')
+printf '%02x' $((255 - byte)) | xxd -r -p |
+    dd of="$img/E-signed-changed.tif" bs=1 seek="$offset" conv=notrunc 2>/dev/null
 
 echo "Fixtures written to $img"
 echo "Tools: ImageMagick $(magick -version | head -1 | awk '{print $3}'), ExifTool $(exiftool -ver), $(c2patool --version), $(openssl version | awk '{print $1, $2}')"

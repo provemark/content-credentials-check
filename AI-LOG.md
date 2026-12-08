@@ -1061,3 +1061,31 @@ README are where the disclosure lives.
 - Asked: record the approval and do the upgrade.
 - Produced: amendment 4 set to `approved`.
 - Decided by Maurice: approved amendment 4.
+
+## 2026-12-08 — SPEC-001 amendment 4 built: verifier 0.13.0, TIFF
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: do the upgrade after approving amendment 4.
+- Produced: `composer.json` requires `0.13.0`, lock updated with
+  `composer update` (prune step ran); `DependencyTest` pins v0.13.0,
+  commit `3ac7caf`, digest of `src/` (117 files); version checks in five
+  tests read the lock (`tests/unit/LockedVerifier.php`,
+  `rs_locked_verifier_version()`); fixtures `E-signed.tif` and
+  `E-signed-changed.tif` in `make-fixtures.sh` (all signed fixtures
+  regenerated with a new test CA); `tests/integration/tiff-upload.sh`
+  (AC15); `docs/measurements/2026-12-08-verifier-0.13.0.md`; README,
+  fixture README, TIFF note and the earlier measurement brought up to
+  date; amendment 4 `implemented`, traceability filled.
+- Measured: red before the update: `DependencyTest` 3 failures,
+  `tiff-upload.sh` 7 failed (format `unknown`); the JPEG upload test still
+  passed with the regenerated fixtures. Green after; `tools/check.sh
+  --integration` passed (14 integration tests). Both verifier versions on
+  every fixture: only E and E-changed differ. c2patool 0.29.0 agrees on E
+  (Valid) and E-changed (Invalid, `assertion.dataHash.mismatch`). 144 MB
+  signed TIFF: 0.72 s, 4 MiB; JPEG and PNG unchanged. ResourceSpace's
+  ImageMagick logs 12 warnings about tag 52545 for the two TIFF uploads.
+- Reasoned: the log check in the TIFF test is limited to PHP entries,
+  because the ImageMagick lines come from ResourceSpace's preview step, not
+  from the plugin; TIFFs checked under 0.12.1 still need a re-check, which
+  no spec covers.
+- Decided by Maurice: approved amendment 4 and asked for the upgrade.

@@ -73,3 +73,15 @@ rs_test_user_login() {
     rs_api "function=save_user&param1=$ref&param2=$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$json")" >/dev/null
     rs_login "$1" "$user" "$pw"
 }
+
+# The verifier version pinned in plugin/c2pa_check/composer.lock, without the
+# leading "v" (SPEC-001 amendment 4): tests compare the installed version
+# with this, so that an update changes AC8 and its test only.
+rs_locked_verifier_version() {
+    # shellcheck disable=SC2016 # PHP code
+    php -r '
+        $lock = json_decode(file_get_contents($argv[1]), true);
+        foreach ($lock["packages"] as $p) {
+            if ($p["name"] === "provemark/c2pa-verifier") { echo ltrim($p["version"], "v"); }
+        }' "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/plugin/c2pa_check/composer.lock"
+}
