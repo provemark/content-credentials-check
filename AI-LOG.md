@@ -729,3 +729,22 @@ README are where the disclosure lives.
   condition fails 2 unit tests. All static checks and the nine integration
   tests pass.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-006 drafted: scan of the existing library and a report
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft a spec for a background scan of existing resources and a
+  report for administrators (after Maurice asked what an administrator can
+  do with the plugin and whether it will be used).
+- Produced: `specs/SPEC-006-library-scan-and-report.md`, status `draft`:
+  cron hook with a time budget reusing `c2pa_check_upload_hook()`; report
+  page with summary, list and CSV; a line on the setup page; AC1–AC10.
+  SPEC-005 step 3 (the short line) set aside at Maurice's choice.
+- Measured: nothing run. Read at r30336 (release in Docker): `batch/cron.php`
+  (`hook("cron")`, process lock, time limit), bundled `tesseract` plugin's
+  cron hook, the offline job queue (`job_queue_add()`, plugin
+  `job_handlers/`, `addtriggerablejob`, `job_trigger_permission_check()`),
+  `$offline_job_queue` default `false`.
+- Reasoned: cron rather than the offline queue, because it needs no extra
+  setting; the time per resource, and so the budget, still to be measured.
+- Decided by Maurice: asked for this draft.
