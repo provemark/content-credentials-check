@@ -851,3 +851,21 @@ README are where the disclosure lives.
   nothing). Dropping the administrator condition fails two unit tests. All
   static checks and the eleven integration tests pass.
 - Decided by Maurice: asked to finish this step.
+
+## 2026-12-08 — SPEC-007 drafted: a time limit on every ExifTool run
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft a spec for a time limit on ExifTool (open review item 4).
+- Produced: `specs/SPEC-007-exiftool-timeout.md`, status `draft`: an own
+  runner with `proc_open()` and a deadline; 30 s for reading metadata,
+  10 s for the version check; new codes `exiftool_timeout` and reason
+  `timed_out`; AC1–AC7.
+- Measured: in the container, a string command started with `proc_open()`
+  and stopped with `proc_terminate(…, 9)` leaves its child running
+  (`/bin/sh` is dash); with an `exec` prefix or a list command it does not.
+  Read at r30336: `run_command()` with `$timeout` (prefix `timeout`, or a
+  `pcntl_fork` fallback; no exit status returned).
+- Reasoned: an own runner because `run_command()` drops the exit status
+  and cannot report a timeout; the limits are not yet measured on large
+  files.
+- Decided by Maurice: asked for this draft.
