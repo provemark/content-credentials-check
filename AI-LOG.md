@@ -394,3 +394,22 @@ README are where the disclosure lives.
   static checks and the three integration tests pass.
 - Reasoned: on a failed query the hook prints nothing rather than a guess.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-003 drafted: personal data in file and Content Credentials
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-003.
+- Produced: `specs/SPEC-003-privacy-findings.md`, status `draft`.
+- Measured: `exiftool -j -G1 -a` (12.76, development image) on fixtures A
+  to D: B and D carry GPS, body and lens serial and artist in `GPS`,
+  `ExifIFD`, `IFD0`; ExifTool also decodes the manifest (`JUMBF`, `JSON`,
+  `CBOR`, `Jpeg2000`), so those groups are left out of the file scan. The
+  verifier's report of D lists assertion `stds.exif` with
+  `exif:GPSLatitude`, `exif:GPSLongitude`, `exifEX:BodySerialNumber`.
+  Tag names for XMP and IPTC groups confirmed with `exiftool -listw`
+  (in XMP the body serial is `XMP-exifEX:SerialNumber`).
+- Reasoned: store only categories, places and the plugin's own tag names,
+  so no string from the file is stored; show to administrators only; the
+  sentence about stripping rests on the earlier measurement that
+  `stripMetadata()` keeps `stds.exif`.
+- Decided by Maurice: draft SPEC-003.
