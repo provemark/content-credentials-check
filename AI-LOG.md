@@ -1369,3 +1369,22 @@ README are where the disclosure lives.
   ResourceSpace's own, so installing needs no extra legal review;
   trade-off: others may reuse it without giving back. Not legal advice.
 - Decided by Maurice: MIT.
+
+## 2026-12-08 — SPEC-012 drafted: release archive
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft the spec for the release package.
+- Produced: `specs/SPEC-012-release-archive.md`, status `draft`: a
+  reproducible `c2pa_check-<version>.zip` with checksum, built from a git
+  tag by `tools/build-release.sh`, verifier included and pruned; nothing
+  published.
+- Measured: in ResourceSpace 11.0 r30336 the Plugins page has no upload
+  and no file handles `.rsp`; plugins are listed from `plugins/` and
+  `$storagedir/plugins/`. The public GitHub mirror's history starts in
+  January 2026, so when the upload was removed could not be read there.
+- Reasoned: the `.rsp` package of `PROPOSAL.md` section 6 has nothing to
+  open it in 11.0, so the spec proposes an archive to unpack into
+  `plugins/`; the plugin must be in `plugins/`, because its pages include
+  ResourceSpace by a relative path and ResourceSpace loads plugin language
+  files from `plugins/` only.
+- Decided by Maurice: asked for the draft.
