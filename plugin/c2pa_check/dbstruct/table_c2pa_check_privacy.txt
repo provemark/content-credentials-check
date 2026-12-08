@@ -1,0 +1,7 @@
+resource,int(11),NO,PRI,,
+status,varchar(20),NO,,,
+findings,text,YES,,,
+manifest_scanned,tinyint(1),NO,,0,
+error,varchar(50),YES,,,
+exiftool_version,varchar(20),YES,,,
+scanned_at,datetime,YES,,,

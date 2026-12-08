@@ -1,0 +1,246 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * SPEC-003: which kinds of personal data a file carries, and where.
+ *
+ * A finding is {category, where, item}. All three come from the fixed lists
+ * below, never from the file: no value, manifest label or name is ever kept,
+ * so nothing from the file can reach the database or the page.
+ *
+ * @phpstan-type Finding array{category: string, where: string, item: string}
+ */
+
+/**
+ * File metadata, by ExifTool group-1 tag (`exiftool -G1`). Order is the
+ * order of the findings. The groups in which ExifTool decodes the manifest
+ * itself (JUMBF, JSON, CBOR, Jpeg2000) have no entry: the manifest is read
+ * from the verifier's report instead.
+ *
+ * @return array<string, list<string>>
+ */
+function c2pa_check_file_rules(): array
+{
+    return [
+        'location' => ['GPS:GPSLatitude', 'GPS:GPSLongitude', 'XMP-exif:GPSLatitude', 'XMP-exif:GPSLongitude'],
+        'device_serial' => [
+            'ExifIFD:SerialNumber', 'ExifIFD:LensSerialNumber',
+            'XMP-exifEX:SerialNumber', 'XMP-exifEX:LensSerialNumber',
+            'XMP-aux:SerialNumber', 'XMP-aux:LensSerialNumber',
+        ],
+        'person_name' => [
+            'IFD0:Artist', 'XMP-dc:Creator', 'IPTC:By-line',
+            'ExifIFD:OwnerName', 'XMP-exifEX:OwnerName', 'XMP-aux:OwnerName',
+        ],
+        'contact' => [
+            'XMP-iptcCore:CreatorWorkEmail', 'XMP-iptcCore:CreatorWorkTelephone', 'XMP-iptcCore:CreatorAddress',
+        ],
+    ];
+}
+
+/**
+ * Content Credentials: [category, assertion label, key]; a null key means
+ * the assertion itself (labels starting with it, for `cawg.identity`).
+ *
+ * @return list<array{string, string, string|null}>
+ */
+function c2pa_check_manifest_rules(): array
+{
+    return [
+        ['location', 'stds.exif', 'exif:GPSLatitude'],
+        ['location', 'stds.exif', 'exif:GPSLongitude'],
+        ['device_serial', 'stds.exif', 'exifEX:BodySerialNumber'],
+        ['device_serial', 'stds.exif', 'exifEX:LensSerialNumber'],
+        ['device_serial', 'stds.exif', 'aux:SerialNumber'],
+        ['device_serial', 'stds.exif', 'aux:LensSerialNumber'],
+        ['person_name', 'stds.exif', 'tiff:Artist'],
+        ['person_name', 'stds.exif', 'dc:creator'],
+        ['person_name', 'stds.exif', 'exifEX:CameraOwnerName'],
+        ['person_name', 'stds.schema-org.CreativeWork', 'author'],
+        ['identity', 'cawg.identity', null],
+    ];
+}
+
+/** A value that is present: not null, not blank, not an empty list. */
+function c2pa_check_has_value(mixed $value): bool
+{
+    return match (true) {
+        is_string($value) => trim($value) !== '',
+        is_array($value) => $value !== [],
+        default => $value !== null && $value !== false,
+    };
+}
+
+/**
+ * Findings in ExifTool's `-j -G1 -a` output for one file.
+ *
+ * @param array<mixed> $exiftoolJson
+ * @return list<array{category: string, where: string, item: string}>
+ */
+function c2pa_check_file_findings(array $exiftoolJson): array
+{
+    $tags = $exiftoolJson[0] ?? null;
+    if (!is_array($tags)) {
+        return [];
+    }
+    $findings = [];
+    foreach (c2pa_check_file_rules() as $category => $items) {
+        foreach ($items as $item) {
+            if (c2pa_check_has_value($tags[$item] ?? null)) {
+                $findings[] = ['category' => $category, 'where' => 'file', 'item' => $item];
+            }
+        }
+    }
+    return $findings;
+}
+
+/**
+ * Findings in the manifests of a verifier report (`toArray()`): the active
+ * manifest first, then the others (`ingredient_manifest`). An assertion
+ * label's instance suffix (`__1`) is ignored. Duplicates are dropped.
+ *
+ * @param array<mixed> $report
+ * @return list<array{category: string, where: string, item: string}>
+ */
+function c2pa_check_manifest_findings(array $report): array
+{
+    $manifests = $report['manifests'] ?? null;
+    if (!is_array($manifests)) {
+        return [];
+    }
+    $active = $report['active_manifest'] ?? null;
+    if (is_string($active) && isset($manifests[$active])) {
+        $manifests = [$active => $manifests[$active]] + $manifests;
+    }
+
+    $findings = [];
+    foreach ($manifests as $label => $manifest) {
+        $where = (is_string($active) && (string) $label === $active) ? 'manifest' : 'ingredient_manifest';
+        $assertions = is_array($manifest) ? ($manifest['assertions'] ?? null) : null;
+        if (!is_array($assertions)) {
+            continue;
+        }
+        $byLabel = [];
+        foreach ($assertions as $assertion) {
+            if (is_array($assertion) && is_string($assertion['label'] ?? null)) {
+                $base = (string) preg_replace('/__\d+$/', '', $assertion['label']);
+                $byLabel[$base][] = $assertion['data'] ?? null;
+            }
+        }
+        foreach (c2pa_check_manifest_rules() as [$category, $assertionLabel, $key]) {
+            $found = false;
+            foreach ($byLabel as $base => $instances) {
+                if ($key === null) {
+                    $found = $found || str_starts_with((string) $base, $assertionLabel);
+                    continue;
+                }
+                if ($base !== $assertionLabel) {
+                    continue;
+                }
+                foreach ($instances as $data) {
+                    $found = $found || (is_array($data) && c2pa_check_has_value($data[$key] ?? null));
+                }
+            }
+            if ($found) {
+                $finding = [
+                    'category' => $category,
+                    'where' => $where,
+                    'item' => $key === null ? $assertionLabel : $assertionLabel . '/' . $key,
+                ];
+                if (!in_array($finding, $findings, true)) {
+                    $findings[] = $finding;
+                }
+            }
+        }
+    }
+    return $findings;
+}
+
+/**
+ * Runs ExifTool read-only on one file: `<command> -j -G1 -a -- <path>`.
+ * $command is ResourceSpace's get_utility_path('exiftool'), already
+ * escaped. Null when ExifTool fails or its output is not the expected JSON.
+ *
+ * @return array<mixed>|null
+ */
+function c2pa_check_run_exiftool(string $command, string $path): ?array
+{
+    $output = [];
+    $status = 1;
+    exec($command . ' -j -G1 -a -- ' . escapeshellarg($path) . ' 2>/dev/null', $output, $status);
+    if ($status !== 0) {
+        return null;
+    }
+    $json = json_decode(implode("\n", $output), true);
+    return is_array($json) && array_is_list($json) && is_array($json[0] ?? null) ? $json : null;
+}
+
+/**
+ * SPEC-003 decision logic: scan the stored original and store one row,
+ * with every dependency passed in (as SPEC-002's
+ * c2pa_check_verify_resource()).
+ *
+ * @param callable(): array{
+ *     operational: bool,
+ *     checks: list<array{id: string, ok: bool|null, reason: string, value: string}>
+ * } $environment the SPEC-001 check; its exiftool value is the version stored
+ * @param callable(int): (string|false)                     $originalPath
+ * @param callable(string): (array<mixed>|null)             $exiftool          ExifTool's JSON, or null on failure
+ * @param list<array{category: string, where: string, item: string}>|null $manifestFindings null: no report
+ * @param callable(int, array<string, string|int|null>): void $store
+ * @param callable(): string|null                           $now
+ */
+function c2pa_check_scan_resource(
+    int $ref,
+    callable $environment,
+    callable $originalPath,
+    callable $exiftool,
+    ?array $manifestFindings,
+    callable $store,
+    ?callable $now = null,
+): void {
+    $now ??= static fn (): string => date('Y-m-d H:i:s');
+
+    $env = $environment();
+    if ($env['operational'] !== true) {
+        return;
+    }
+    $version = null;
+    foreach ($env['checks'] as $check) {
+        if ($check['id'] === 'exiftool') {
+            $version = $check['value'];
+        }
+    }
+
+    $row = [
+        'status' => 'error',
+        'findings' => null,
+        'manifest_scanned' => $manifestFindings === null ? 0 : 1,
+        'error' => null,
+        'exiftool_version' => $version,
+        'scanned_at' => $now(),
+    ];
+
+    $path = $originalPath($ref);
+    if (!is_string($path) || $path === '' || !is_file($path)) {
+        $store($ref, array_replace($row, ['error' => 'file_missing']));
+        return;
+    }
+
+    try {
+        $json = $exiftool($path);
+    } catch (Throwable) {
+        $json = null;
+    }
+    if ($json === null) {
+        $store($ref, array_replace($row, ['error' => 'exiftool_failed']));
+        return;
+    }
+
+    $findings = [...c2pa_check_file_findings($json), ...($manifestFindings ?? [])];
+    $store($ref, array_replace($row, [
+        'status' => 'done',
+        'findings' => json_encode($findings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+    ]));
+}

@@ -450,3 +450,29 @@ README are where the disclosure lives.
   tests pass. Looked at `valid`, `invalid` and not-checked pages in the
   browser. An unscoped CSS rule makes the scope test fail.
 - Decided by Maurice: amendment and SPEC-003 approved; approved this step.
+
+## 2026-12-08 — SPEC-003 step 1: privacy table and finding logic
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: first step of SPEC-003: the table and the logic that turns
+  ExifTool output and the manifest report into findings, with unit tests.
+- Produced: `plugin/c2pa_check/dbstruct/table_c2pa_check_privacy.txt`;
+  `plugin/c2pa_check/include/privacy.php` (fixed rule lists,
+  `c2pa_check_file_findings()`, `c2pa_check_manifest_findings()`,
+  `c2pa_check_run_exiftool()`, `c2pa_check_scan_resource()` with its
+  dependencies injected); `tests/unit/PrivacyTest.php` (23 tests, group
+  SPEC-003), running the real ExifTool and verifier on the fixtures.
+- Measured: all 23 seen red (file missing). One then failed on the test's
+  own precondition: ExifTool names the decoded manifest key
+  `JSON:ExifGPSLatitude` in 12.76 (image) and `JSON:Exif_GPSLatitude` in
+  13.55 (host); the precondition now accepts both. Green on PHP 8.5 with
+  ExifTool 13.55 and PHP 8.3 with 12.76, with all static checks. Mutation
+  checks: counting blank values, dropping `--` before the path, and
+  labelling ingredient manifests as active each fail a test; the `--`
+  only by the test that reads the source, because the path is absolute
+  and never starts with a dash.
+- Reasoned: the stored ExifTool version is taken as text from the SPEC-001
+  environment check, because ExifTool's JSON gives it as a number (13.10
+  would become 13.1); an ExifTool failure stores `findings` NULL, so "not
+  scanned" differs from "nothing found" (`[]`).
+- Decided by Maurice: approved this step.
