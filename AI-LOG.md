@@ -781,3 +781,18 @@ README are where the disclosure lives.
   untouched" in the integration test. All static checks and the ten
   integration tests pass.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-001 amendment 3 drafted: AC12 for the plugin's own pages
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft an amendment so that `pages/report.php` (SPEC-006) may
+  redirect to the login page, as `pages/setup.php` does.
+- Produced: amendment 3 in `specs/SPEC-001-plugin-skeleton.md`, status
+  `draft`: AC12 names a fixed list of pages (`pages/setup.php`,
+  `pages/report.php`).
+- Measured: while building SPEC-006 step 2 (not yet committed),
+  `tests/integration/plugin-http.sh` failed on `pages/report.php`
+  (redirect to the login page instead of an empty HTTP 200).
+- Reasoned: a fixed list rather than "anything under `pages/`", so a file
+  that is not meant to be a page still fails the test.
+- Decided by Maurice: asked for this draft.

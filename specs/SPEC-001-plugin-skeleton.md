@@ -593,3 +593,65 @@ effect is that anyone can add lines to the error log by requesting them.
   run outside the command line (`PHP_SAPI !== 'cli'`), and its dist
   archive could leave out `bin/`, `notes/` and `specs/`. A note for the
   verifier repository, not for this one.
+
+## Amendment 3 — AC12 for the plugin's own pages
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | draft                         |
+| Proposed | 2026-12-08                    |
+| Approved | —                             |
+
+When approved, the criterion below replaces AC12 as revised in amendment 2;
+that text stays as the record of what was approved and built.
+
+### Problem
+
+SPEC-006 (approved 2026-12-08) adds a second page, `pages/report.php`,
+for administrators only. Like `pages/setup.php` it starts with
+ResourceSpace's `include/boot.php` and `include/authenticate.php`, so a
+request without a session gets ResourceSpace's redirect to the login page
+before any plugin code runs. Measured 2026-12-08 while building SPEC-006
+step 2: `tests/integration/plugin-http.sh` fails with
+`pages/report.php answers 200, empty`, because AC12 allows the redirect
+for `pages/setup.php` only. The behaviour is the one AC12 wants for a
+page; the criterion names one page because there was one.
+
+### Changes
+
+- AC12's second way of answering names a fixed list of the plugin's pages
+  instead of one page. Each new page needs its name added here by
+  amendment, so the test keeps failing on any file that is not meant to be
+  a page.
+- `tests/integration/plugin-http.sh` checks the list.
+
+### AC12, revised again
+
+- **AC12 — No plugin file does anything over HTTP**
+  - Given the plugin is active in the development installation
+  - When every `.php` file under `plugin/c2pa_check/` (including
+    `vendor/`) is requested over HTTP without logging in
+  - Then each answers in one of three ways, and no other:
+    - HTTP 200 with an empty body;
+    - only the plugin's pages `pages/setup.php` and `pages/report.php`:
+      ResourceSpace's redirect to the login page;
+    - only a file under `vendor/provemark/c2pa-verifier/src/`: HTTP 500
+      with an empty body, where the one new error-log entry for that
+      request is `PHP Fatal error:  Uncaught Error: Class "…" not found`
+      or `Interface "…" not found`, the name is in the namespace
+      `Provemark\C2paVerifier\`, and the file and line it names are that
+      file's own class declaration.
+  - And the Apache error log gains no other entry.
+  - And the test prints how many files answered in the third way, so a
+    change in that number is visible.
+
+### References
+
+- SPEC-006, scope: `pages/report.php`, administrators only.
+- ResourceSpace 11.0 r30336: `include/authenticate.php` (redirect to
+  `login.php` without a session).
+- Measurement: `tests/integration/plugin-http.sh` run of 2026-12-08.
+
+### Open questions
+
+- None.
