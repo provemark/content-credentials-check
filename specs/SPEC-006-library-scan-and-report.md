@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -53,7 +53,7 @@ verify, scan, two `REPLACE` writes, every failure caught):
   cron run, when the environment check is operational, it takes the
   resources that still need a check, in ascending `ref` order, and runs
   `c2pa_check_upload_hook($ref)` for each, until none are left or a time
-  budget is spent (see open questions; proposal 300 seconds). It never
+  budget of 300 seconds is spent (decided, see open questions). It never
   starts a resource after the budget is spent; the rest follow on the next
   run.
 - **Which resources need a check:** `ref` > 0, not in
@@ -221,16 +221,16 @@ and no more. Nothing is logged.
 
 ## Open questions
 
-- **Time budget per cron run** (blocker): proposal 300 seconds, fixed. To
+- **Time budget per cron run** — resolved 2026-12-08 by Maurice: 300
+  seconds, fixed. Was: proposal 300 seconds, fixed. To
   be checked against a measured time per resource on the fixtures during
   step 1; at, say, 0.5 s per resource that is about 600 resources per run,
   so an hourly cron does 14,000 a day and a daily cron needs weeks for a
   large library. Fixed for now, or a setting later?
 - **Error rows** (non-blocker): not retried here. A later spec could
   retry them after a verifier update.
-- **Report placement** (non-blocker): a link on the setup page only, or
-  also in ResourceSpace's Admin menu (needs a hook still to be found)?
-  Proposal: setup page only.
+- **Report placement** — resolved 2026-12-08 by Maurice with the approval:
+  a link on the setup page only. Was: also in ResourceSpace's Admin menu?
 
 ## Traceability
 

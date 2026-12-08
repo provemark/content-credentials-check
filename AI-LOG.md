@@ -748,3 +748,11 @@ README are where the disclosure lives.
 - Reasoned: cron rather than the offline queue, because it needs no extra
   setting; the time per resource, and so the budget, still to be measured.
 - Decided by Maurice: asked for this draft.
+
+## 2026-12-08 — SPEC-006 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval, with a fixed time budget of 300 seconds.
+- Produced: SPEC-006 set to `approved`; the budget and the report's
+  placement (setup page only) recorded as resolved.
+- Decided by Maurice: approved SPEC-006 with 300 seconds.
