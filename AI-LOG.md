@@ -1007,3 +1007,12 @@ README are where the disclosure lives.
   proposed.
 - Decided by Maurice: approved SPEC-008 with "Content Credentials"
   untranslated.
+
+## 2026-12-08 — The TIFF note brought up to date
+
+- Model: Claude Opus 5.5, Claude Code CLI (in a session in the verifier repository)
+- Asked: "werk de ResourceSpace-notitie bij", after TIFF was built in the verifier.
+- Produced: `docs/upstream/verifier-tiff.md`: a correction (the second exclusion is the count field, not the value-offset field) and a section *Status in the verifier* with the acceptance points measured.
+- Measured: a 24-megapixel uncompressed TIFF (144 MB, `magick -size 6000x4000 gradient:red-blue -depth 16 -compress none`), signed with c2patool 0.29.0 and a test signer, read with c2patool 0.29.0 and with the verifier's `bin/c2pa-verify` at `38ce063` (`/usr/bin/time -l`); the same file unsigned with the verifier.
+- Reasoned: what the plugin has to do once the verifier releases TIFF support (lock file, re-check), unchanged from the note.
+- Decided by Maurice: none in this repository.
