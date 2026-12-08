@@ -56,3 +56,19 @@ $lang['c2pa_check_code_claimSignature.mismatch'] = 'The signature does not match
 $lang['c2pa_check_code_signingCredential.untrusted'] = 'The signer is not on a trust list.';
 $lang['c2pa_check_code_signingCredential.expired'] = 'The signer certificate was not valid at the time of signing.';
 $lang['c2pa_check_code_general.error'] = 'The verifier could not read the file.';
+
+// SPEC-003: personal data, in the panel for administrators.
+$lang['c2pa_check_privacy_title'] = 'Personal data';
+$lang['c2pa_check_privacy_admin_note'] = 'Shown to administrators only. Kinds of data and where they are; no values.';
+$lang['c2pa_check_privacy_none'] = 'No personal data found in the places checked.';
+$lang['c2pa_check_privacy_error'] = 'The file could not be checked for personal data.';
+$lang['c2pa_check_category_location'] = 'GPS location';
+$lang['c2pa_check_category_device_serial'] = 'Camera or lens serial number';
+$lang['c2pa_check_category_person_name'] = 'Name of a person';
+$lang['c2pa_check_category_contact'] = 'Contact details';
+$lang['c2pa_check_category_identity'] = 'Identity assertion';
+$lang['c2pa_check_where_file'] = 'in the file metadata';
+$lang['c2pa_check_where_manifest'] = 'in the Content Credentials';
+$lang['c2pa_check_where_ingredient_manifest'] = 'in the Content Credentials of an ingredient';
+$lang['c2pa_check_privacy_warning'] = 'Removing metadata on download does not remove this: '
+    . 'it is part of the Content Credentials, and removing it there breaks them.';

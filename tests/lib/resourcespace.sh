@@ -58,3 +58,18 @@ rs_set_plugin() {
     curl -s -b "$1" -o /dev/null "$rs_url/pages/team/team_plugins.php" \
         --data-urlencode "$2=$3" --data-urlencode "CSRFToken=$token"
 }
+
+# rs_test_user_login <cookie-jar>: create or update "c2pa_test_user" (General
+# Users, no permission "a") with a fresh random password, and log it in
+rs_test_user_login() {
+    local user=c2pa_test_user ref json pw
+    pw="Tu-$(openssl rand -hex 10)-Aa9!"
+    ref="$(rs_sql "SELECT ref FROM user WHERE username='$user'")"
+    if [ -z "$ref" ]; then
+        ref="$(rs_api "function=new_user&param1=$user&param2=2" \
+            | python3 -I -c 'import sys, json; print(json.load(sys.stdin)["data"]["ref"])')"
+    fi
+    json="$(printf '{"password":"%s","fullname":"Test User (fictitious)","email":"user@example.test","usergroup":2,"approved":1}' "$pw")"
+    rs_api "function=save_user&param1=$ref&param2=$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$json")" >/dev/null
+    rs_login "$1" "$user" "$pw"
+}

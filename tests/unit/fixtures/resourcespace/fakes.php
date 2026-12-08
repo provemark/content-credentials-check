@@ -28,7 +28,10 @@ function ps_query(
     if (FakeResourceSpace::$queryThrows) {
         throw new ErrorException('fake database failure');
     }
-    return str_starts_with(ltrim($sql), 'SELECT') ? FakeResourceSpace::$selectRows : [];
+    if (!str_starts_with(ltrim($sql), 'SELECT')) {
+        return [];
+    }
+    return str_contains($sql, 'c2pa_check_privacy') ? FakeResourceSpace::$privacyRows : FakeResourceSpace::$selectRows;
 }
 
 function checkperm($perm): bool

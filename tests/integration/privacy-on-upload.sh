@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# SPEC-003 AC1-AC5, AC7 and AC10 against the development ResourceSpace in
+# SPEC-003 AC1-AC5, AC7, AC9 and AC10 against the development ResourceSpace in
 # docker/. AC6 and AC8 are unit tests (tests/unit/PrivacyTest.php,
-# tests/unit/UploadHookTest.php); AC9 (the panel) comes with step 3.
+# tests/unit/UploadHookTest.php, tests/unit/PanelPrivacyTest.php).
 #
 # Uploads the fixtures through the API and reads c2pa_check_privacy.
 #
 # Usage: tests/integration/privacy-on-upload.sh
-# Leaves behind: the uploaded test resources and their rows. The plugin ends
+# Leaves behind: the uploaded test resources and their rows, the test user
+# "c2pa_test_user". The plugin ends
 # deactivated.
 
 set -uo pipefail
@@ -20,6 +21,7 @@ plugin=c2pa_check
 images="$root/tests/fixtures/images"
 tmp="$(mktemp -d)"
 admin_jar="$tmp/admin.txt"
+user_jar="$tmp/user.txt"
 fails=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
@@ -75,20 +77,21 @@ location manifest stds.exif/exif:GPSLongitude
 device_serial manifest stds.exif/exifEX:BodySerialNumber"
 
 rs_login "$admin_jar" "$username" "$password"
+rs_test_user_login "$user_jar"
 rs_set_plugin "$admin_jar" activate "$plugin"
 check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
 exiftool_version="$(docker exec "$rs_app" exiftool -ver)"
 log_start="$(log_lines)"
 
 # --- AC1: file metadata ---
-r="$(upload "$images/B-exif-personal.jpg")"
-check "AC1 one row" eq "$(rows "$r")" "1"
-check "AC1 status done" eq "$(col "$r" status)" "done"
-check "AC1 manifest_scanned 0" eq "$(col "$r" manifest_scanned)" "0"
-check "AC1 findings exactly the five file findings" eq "$(findings "$r")" "$b_file"
-check "AC1 exiftool_version is the image's ExifTool" eq "$(col "$r" exiftool_version)" "$exiftool_version"
-check "AC10 stored original unchanged (B)" eq "$(stored_sha "$r")" "$(sha "$images/B-exif-personal.jpg")"
-row_b="$(rs_sql "SELECT * FROM c2pa_check_privacy WHERE resource = $r")"
+r_b="$(upload "$images/B-exif-personal.jpg")"
+check "AC1 one row" eq "$(rows "$r_b")" "1"
+check "AC1 status done" eq "$(col "$r_b" status)" "done"
+check "AC1 manifest_scanned 0" eq "$(col "$r_b" manifest_scanned)" "0"
+check "AC1 findings exactly the five file findings" eq "$(findings "$r_b")" "$b_file"
+check "AC1 exiftool_version is the image's ExifTool" eq "$(col "$r_b" exiftool_version)" "$exiftool_version"
+check "AC10 stored original unchanged (B)" eq "$(stored_sha "$r_b")" "$(sha "$images/B-exif-personal.jpg")"
+row_b="$(rs_sql "SELECT * FROM c2pa_check_privacy WHERE resource = $r_b")"
 
 # --- AC2: file and Content Credentials ---
 r_d="$(upload "$images/D-signed-personal.jpg")"
@@ -99,6 +102,29 @@ $d_manifest"
 check "AC2 no finding from the decoded manifest groups" not contains "$(col "$r_d" findings)" "JSON:"
 check "AC10 stored original unchanged (D)" eq "$(stored_sha "$r_d")" "$(sha "$images/D-signed-personal.jpg")"
 row_d="$(rs_sql "SELECT * FROM c2pa_check_privacy WHERE resource = $r_d")"
+
+# --- AC9: panel, administrator only ---
+page() { curl -s -b "$1" -o "$tmp/$2.html" "$rs_url/pages/view.php?ref=$3"; echo "$tmp/$2.html"; }
+has() { grep -qF -- "$2" "$1"; }
+warning="Removing metadata on download does not remove this"
+p="$(page "$admin_jar" admin-d "$r_d")"
+check "AC9 admin sees the personal-data part for D" has "$p" 'data-c2pa-privacy="done"'
+for c in location device_serial person_name; do
+    check "AC9 D lists $c" has "$p" "data-category=\"$c\""
+done
+check "AC9 D lists exactly three categories" eq "$(grep -o 'data-category=' "$p" | wc -l | tr -d ' ')" "3"
+check "AC9 D says 'in the Content Credentials'" has "$p" "in the Content Credentials"
+check "AC9 D shows the warning" has "$p" "$warning"
+p="$(page "$admin_jar" admin-b "$r_b")"
+check "AC9 B lists three categories" eq "$(grep -o 'data-category=' "$p" | wc -l | tr -d ' ')" "3"
+check "AC9 B shows no warning" not has "$p" "$warning"
+p="$(page "$user_jar" user-d "$r_d")"
+check "AC9 user sees the verdict panel for D" has "$p" 'data-c2pa-status="valid"'
+check "AC9 user sees nothing of the personal-data part" not has "$p" "data-c2pa-privacy"
+check "AC9 user sees no warning" not has "$p" "$warning"
+for f in admin-d admin-b user-d; do
+    check "AC9 $f page shows no error" not grep -qE "Sorry, an error has occurred|Fatal error|Warning:|Notice:" "$tmp/$f.html"
+done
 
 # --- AC3: nothing to report ---
 for f in A-plain C-signed; do

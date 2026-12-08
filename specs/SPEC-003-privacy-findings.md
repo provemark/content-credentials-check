@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -236,14 +236,40 @@ Filled when status becomes `implemented`. Every acceptance criterion maps to
 at least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
-|----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
+|---|---|---|
+| AC1 | `tests/integration/privacy-on-upload.sh` (AC1); `tests/unit/PrivacyTest.php` :: `ac1FileFindingsOfB`, `ac1RowForB` | `include/privacy.php` :: `c2pa_check_file_rules()`, `c2pa_check_file_findings()`, `c2pa_check_run_exiftool()`, `c2pa_check_scan_resource()`; `include/upload_hook.php` :: `c2pa_check_upload_hook()`; `dbstruct/table_c2pa_check_privacy.txt` |
+| AC2 | `tests/integration/privacy-on-upload.sh` (AC2); `tests/unit/PrivacyTest.php` :: `ac2FileFindingsOfDIgnoreTheDecodedManifestGroups`, `ac2ManifestFindingsOfD`, `ac2RowForDHoldsFileThenManifestFindings`; `tests/unit/VerificationTest.php` :: `spec003AdapterGivesTheManifestFindingsOfD`; `tests/unit/UploadHookTest.php` :: `writesTheVerdictThenThePrivacyRow` | `include/privacy.php` :: `c2pa_check_manifest_rules()`, `c2pa_check_manifest_findings()`; `include/verification.php` :: `c2pa_check_verify_stream()`, `c2pa_check_verify_resource()` |
+| AC3 | `tests/integration/privacy-on-upload.sh` (AC3); `tests/unit/PrivacyTest.php` :: `ac3NothingInAAndC`, `ac3NoManifestFindingsInC`, `ac3RowWithNothingFoundHasAnEmptyList` | `include/privacy.php` |
+| AC4 | `tests/integration/privacy-on-upload.sh` (AC4); `tests/unit/PrivacyTest.php` :: `ac4NoValueIsStored` | `include/privacy.php` |
+| AC5 | `tests/integration/privacy-on-upload.sh` (AC5) | `include/upload_hook.php` :: `c2pa_check_store_privacy_row()` (`REPLACE INTO`) |
+| AC6 | `tests/unit/PrivacyTest.php` :: `ac6ExiftoolFailureIsAnError`, `ac6ExiftoolThrowingIsAnError`, `exiftoolFailureOrNonJsonIsNull`, `missingFileIsAnError`; `tests/unit/UploadHookTest.php` :: `aFailingExiftoolStillStoresTheVerdict`, `aFailedVerdictWriteStillScans` | `c2pa_check_scan_resource()`, `c2pa_check_run_exiftool()`; `include/upload_hook.php` :: `c2pa_check_upload_hook()` |
+| AC7 | `tests/integration/privacy-on-upload.sh` (AC7); `tests/unit/PrivacyTest.php` :: `ac7ManifestNotAvailableStillScansTheFile`; `tests/unit/VerificationTest.php` :: `spec003ReturnsNullForUnsupportedErrorAndNotOperational` | `include/upload_hook.php` :: `c2pa_check_upload_hook()`; `c2pa_check_verify_resource()` |
+| AC8 | `tests/unit/PrivacyTest.php` :: `ac8HostileValuesAreNeverStored`, `unexpectedExiftoolShapesGiveNoFindingsAndNoWarnings`, `unexpectedReportShapesGiveNoFindingsAndNoWarnings`; `tests/unit/PanelPrivacyTest.php` :: `ac8UnknownOrHostileEntriesAreNotShown`, `aBrokenRowShowsTheErrorSentenceWithoutWarnings` | `include/privacy.php`; `include/panel.php` :: `c2pa_check_render_privacy()` |
+| AC9 | `tests/integration/privacy-on-upload.sh` (AC9); `tests/unit/PanelPrivacyTest.php` :: `ac9DListsThreeCategoriesWithTheirPlacesAndTheWarning`, `ac9BHasNoWarning`, `ac9IngredientManifestHasItsOwnPlaceAndTheWarning`, `ac9NonAdministratorSeesNothingOfIt`; `tests/unit/ViewHookTest.php` :: `spec003AdministratorGetsThePrivacyPart`, `spec003UserGetsNoPrivacyPartAndNoPrivacyQuery` | `include/panel.php` :: `c2pa_check_render_panel()`, `c2pa_check_render_privacy()`; `hooks/view.php`; `languages/en.php`; `css/style.css` |
+| AC10 | `tests/integration/privacy-on-upload.sh` (AC10, per upload); `tests/unit/PrivacyTest.php` :: `ac10NotOperationalDoesNothing`, `ac10ExiftoolIsRunReadOnly`; `tests/unit/UploadHookTest.php` :: `ac10ThePluginsOnlyDatabaseWriteIsItsOwnTable` | `include/privacy.php` :: `c2pa_check_run_exiftool()` (`-j -G1 -a --`); `c2pa_check_store_row()`, `c2pa_check_store_privacy_row()` |
+
+Unit tests are in group `SPEC-003`. Source paths are below `plugin/c2pa_check/`.
+
+Notes from implementation:
+
+- `manifest_scanned`: the scope says "1 when the verifier's report was
+  available", AC1 says 0 for B, which has a report but no manifest. AC1 is
+  followed: 1 means a manifest was read. Reported to Maurice.
+- The stored ExifTool version is taken as text from the SPEC-001
+  environment check; ExifTool's JSON gives it as a number (13.10 would
+  become 13.1).
+- ExifTool names the decoded manifest key differently by version (12.76
+  `JSON:ExifGPSLatitude`, 13.55 `JSON:Exif_GPSLatitude`), which supports
+  reading the manifest from the verifier's report instead.
+- An ExifTool failure stores `findings` NULL, so "not scanned" differs
+  from "nothing found" (`[]`).
+- The panel shows categories and places only, not the stored items. Labels
+  for the categories ("GPS location", "Camera or lens serial number",
+  "Name of a person", "Contact details", "Identity assertion"), the place
+  "in the Content Credentials of an ingredient", a heading, a note and
+  sentences for "nothing found" and "could not be checked" were added to
+  `languages/en.php`; the approved warning sentence is used as written.
+- The warning's padding needed a two-class selector to outweigh
+  ResourceSpace's `.RecordPanel p { padding: 0 }` (seen in the browser).
+- The integration test was seen red with `hooks/all.php` removed (18
+  checks failed) and, for AC9, with `hooks/view.php` removed (9 checks).

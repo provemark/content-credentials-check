@@ -6,7 +6,8 @@ declare(strict_types=1);
 // (register_plugin()). Defines hook functions only.
 
 /**
- * SPEC-004: the Content Credentials panel, below the resource display area
+ * SPEC-004: the Content Credentials panel (with SPEC-003's personal data for
+ * administrators), below the resource display area
  * (pages/view.php, hook "custompanels"). view.php has already refused users
  * without access to $ref. Reads the stored row only: no verification, no
  * write. Prints nothing for an external share link ($k) or when the row
@@ -33,10 +34,20 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
             ['i', (int) $ref]
         );
         $row = $rows[0] ?? null;
+        $isAdmin = checkperm('a');
+        $privacy = null;
+        if ($isAdmin) { // SPEC-003 AC9: administrators only, so others cause no query
+            $privacyRows = ps_query(
+                'SELECT status, findings FROM c2pa_check_privacy WHERE resource = ?',
+                ['i', (int) $ref]
+            );
+            $privacy = is_array($privacyRows[0] ?? null) ? $privacyRows[0] : null;
+        }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
             c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
-            checkperm('a')
+            $isAdmin,
+            $privacy
         );
     } catch (Throwable) {
         $html = '';

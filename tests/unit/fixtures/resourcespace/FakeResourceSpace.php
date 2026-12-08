@@ -17,6 +17,8 @@ final class FakeResourceSpace
     public static string|false $exiftool = false;
     /** @var list<array<string, string|null>> what a SELECT returns */
     public static array $selectRows = [];
+    /** @var list<array<string, string|null>> what a SELECT from c2pa_check_privacy returns */
+    public static array $privacyRows = [];
     /** @var list<string> permissions checkperm() grants */
     public static array $permissions = [];
     /** @var list<array{sql: string, parameters: array<int, mixed>, exceptionMode: mixed}> */
@@ -31,6 +33,7 @@ final class FakeResourceSpace
         self::$queryThrows = false;
         self::$exiftool = escapeshellarg('exiftool');
         self::$selectRows = [];
+        self::$privacyRows = [];
         self::$permissions = [];
         self::$queries = [];
         self::$paths = [];

@@ -56,3 +56,43 @@
 .c2pa-check-admin {
     display: contents;
 }
+
+/* SPEC-003: personal data, for administrators */
+
+.c2pa-check-privacy {
+    margin: 14px 10px 0;
+    padding-top: 10px;
+    border-top: 1px solid #e5e5e5;
+}
+
+.c2pa-check-privacy h3 {
+    margin: 0;
+    padding: 0;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    color: #767676;
+}
+
+.c2pa-check-privacy-note {
+    margin: 2px 0 6px;
+    font-size: 0.8em;
+    color: #767676;
+}
+
+.c2pa-check-privacy-list {
+    margin: 0 0 4px 18px;
+    padding: 0;
+}
+
+.c2pa-check-privacy-list li {
+    margin: 2px 0;
+    padding: 0;
+}
+
+/* two classes: outweighs ResourceSpace's ".RecordPanel p { padding: 0 }" */
+.c2pa-check-privacy .c2pa-check-privacy-warning {
+    margin: 6px 0 0;
+    padding: 6px 10px;
+    border-left: 4px solid #b26a00;
+    background: #fff8e6;
+}

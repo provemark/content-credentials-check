@@ -12,10 +12,11 @@ declare(strict_types=1);
  * of codes) is shown as `error`, without a PHP warning. A missing language
  * string shows its key.
  *
- * @param array<array-key, mixed>|null $row   as ps_query() returns it; null: no row
+ * @param array<array-key, mixed>|null $row     as ps_query() returns it; null: no row
  * @param array<string, string>        $lang
+ * @param array<array-key, mixed>|null $privacy the SPEC-003 row; shown to administrators only
  */
-function c2pa_check_render_panel(?array $row, array $lang, bool $isAdmin): string
+function c2pa_check_render_panel(?array $row, array $lang, bool $isAdmin, ?array $privacy = null): string
 {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e($lang[$key] ?? $key);
@@ -78,6 +79,10 @@ function c2pa_check_render_panel(?array $row, array $lang, bool $isAdmin): strin
         }
     }
 
+    if ($isAdmin && $privacy !== null) {
+        $html .= c2pa_check_render_privacy($privacy, $lang);
+    }
+
     $html .= '<div class="clearerleft"></div></div>';
 
     return $html . '</div></div>';
@@ -109,4 +114,67 @@ function c2pa_check_failure_codes(mixed $json): ?array
         $codes[] = $entry['code'];
     }
     return $codes;
+}
+
+/**
+ * SPEC-003 AC9: which kinds of personal data the file carries and where, for
+ * administrators. One line per category, in a fixed order; only categories
+ * and places from the plugin's own lists are shown, never an item or value.
+ * A row that cannot be read is shown as an error, without a PHP warning.
+ *
+ * @param array<array-key, mixed> $privacy as ps_query() returns it
+ * @param array<string, string>   $lang
+ */
+function c2pa_check_render_privacy(array $privacy, array $lang): string
+{
+    $t = static fn (string $key): string => htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $categories = ['location', 'device_serial', 'person_name', 'contact', 'identity'];
+    $places = ['file', 'manifest', 'ingredient_manifest'];
+
+    $findings = null;
+    if (($privacy['status'] ?? null) === 'done' && is_string($privacy['findings'] ?? null)) {
+        $decoded = json_decode($privacy['findings'], true);
+        $findings = is_array($decoded) && array_is_list($decoded) ? $decoded : null;
+    }
+
+    $html = '<div class="clearerleft c2pa-check-privacy" data-c2pa-privacy="' . ($findings === null ? 'error' : 'done')
+        . '"><h3>' . $t('c2pa_check_privacy_title') . '</h3>'
+        . '<p class="c2pa-check-privacy-note">' . $t('c2pa_check_privacy_admin_note') . '</p>';
+    if ($findings === null) {
+        return $html . '<p>' . $t('c2pa_check_privacy_error') . '</p></div>';
+    }
+
+    $where = [];
+    foreach ($findings as $finding) {
+        $category = is_array($finding) ? ($finding['category'] ?? null) : null;
+        $place = is_array($finding) ? ($finding['where'] ?? null) : null;
+        if (in_array($category, $categories, true) && in_array($place, $places, true)) {
+            $where[$category][$place] = true;
+        }
+    }
+    if ($where === []) {
+        return $html . '<p>' . $t('c2pa_check_privacy_none') . '</p></div>';
+    }
+
+    $inCredentials = false;
+    $html .= '<ul class="c2pa-check-privacy-list">';
+    foreach ($categories as $category) {
+        if (!isset($where[$category])) {
+            continue;
+        }
+        $parts = [];
+        foreach ($places as $place) {
+            if (isset($where[$category][$place])) {
+                $parts[] = $t('c2pa_check_where_' . $place);
+                $inCredentials = $inCredentials || $place !== 'file';
+            }
+        }
+        $html .= '<li data-category="' . $category . '"><strong>' . $t('c2pa_check_category_' . $category)
+            . '</strong>: ' . implode('; ', $parts) . '</li>';
+    }
+    $html .= '</ul>';
+    if ($inCredentials) {
+        $html .= '<p class="c2pa-check-privacy-warning">' . $t('c2pa_check_privacy_warning') . '</p>';
+    }
+    return $html . '</div>';
 }

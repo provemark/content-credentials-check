@@ -133,4 +133,38 @@ final class ViewHookTest extends TestCase
         self::assertCount(1, FakeResourceSpace::$queries);
         self::assertStringStartsWith('SELECT ', FakeResourceSpace::$queries[0]['sql']);
     }
+
+    // --- SPEC-003 AC9: personal data, administrators only ---
+
+    #[Test]
+    public function spec003AdministratorGetsThePrivacyPart(): void
+    {
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$privacyRows = [[
+            'status' => 'done',
+            'findings' => '[{"category":"location","where":"manifest","item":"stds.exif/exif:GPSLatitude"}]',
+        ]];
+        FakeResourceSpace::$permissions = ['a'];
+
+        $html = self::runHook();
+
+        self::assertStringContainsString('data-c2pa-privacy="done"', $html);
+        self::assertCount(2, FakeResourceSpace::$queries);
+        $query = FakeResourceSpace::$queries[1];
+        $select = '/^SELECT .+ FROM c2pa_check_privacy WHERE resource = \?$/';
+        self::assertMatchesRegularExpression($select, $query['sql']);
+        self::assertSame(['i', 38], $query['parameters']);
+    }
+
+    #[Test]
+    public function spec003UserGetsNoPrivacyPartAndNoPrivacyQuery(): void
+    {
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$privacyRows = [['status' => 'done', 'findings' => '[]']];
+
+        $html = self::runHook();
+
+        self::assertStringNotContainsString('data-c2pa-privacy', $html);
+        self::assertCount(1, FakeResourceSpace::$queries);
+    }
 }

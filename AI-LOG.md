@@ -501,3 +501,28 @@ README are where the disclosure lives.
   report but no manifest. AC1 is followed: 1 means a manifest was read.
   Reported to Maurice; to be noted with the traceability.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-003 step 3: personal data in the panel; SPEC-003 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: third step of SPEC-003: show the findings to administrators in
+  the panel.
+- Produced: `c2pa_check_render_privacy()` in `include/panel.php` and a
+  fourth argument to `c2pa_check_render_panel()`; the view hook reads
+  `c2pa_check_privacy` for administrators only; texts in
+  `languages/en.php`; styles in `css/style.css`;
+  `tests/unit/PanelPrivacyTest.php` (12 tests), two view-hook tests, AC9
+  checks in `tests/integration/privacy-on-upload.sh` (now 59 checks);
+  `rs_test_user_login()` in `tests/lib/resourcespace.sh`. SPEC-003 set to
+  `implemented` with its traceability.
+- Measured: new unit tests seen red (12 failing), then 122 green. AC9
+  integration checks: 9 fail with `hooks/view.php` removed, all pass with
+  it. In the browser the warning's text touched its border:
+  ResourceSpace's `.RecordPanel p { padding: 0 }` outweighed the plugin's
+  rule; fixed with a two-class selector. Mutation: showing the part to
+  non-administrators fails a unit test. All static checks and the four
+  integration tests pass.
+- Reasoned: the panel shows categories and places, not the stored item
+  names, which mean little to most administrators; labels for categories
+  and three short sentences were added beyond the approved warning.
+- Decided by Maurice: approved this step.
