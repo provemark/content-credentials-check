@@ -1054,3 +1054,10 @@ README are where the disclosure lives.
   file change (an earlier statement in the conversation that no spec was
   needed was wrong).
 - Decided by Maurice: asked for the upgrade; the amendment awaits approval.
+
+## 2026-12-08 — SPEC-001 amendment 4 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval and do the upgrade.
+- Produced: amendment 4 set to `approved`.
+- Decided by Maurice: approved amendment 4.

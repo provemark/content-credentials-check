@@ -660,9 +660,9 @@ page; the criterion names one page because there was one.
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | draft                         |
+| Status   | approved                      |
 | Proposed | 2026-12-08                    |
-| Approved | —                             |
+| Approved | Maurice van Loon, 2026-12-08  |
 
 When approved, the criteria below replace AC8 as replaced in amendment 1
 and add AC15; that text stays as the record of what was approved and
