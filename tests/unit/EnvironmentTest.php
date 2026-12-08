@@ -179,6 +179,56 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
+    public function spec007Ac3AVersionCheckThatTimesOutFailsWithItsOwnReason(): void
+    {
+        $result = c2pa_check_environment(
+            '8.3.6',
+            static fn (string $ext): bool => true,
+            static fn (): string => '/usr/bin/exiftool',
+            self::PLUGIN . '/vendor',
+            static fn (string $command): false => false,
+        );
+
+        self::assertFalse($result['operational']);
+        $exiftool = self::byId($result, 'exiftool');
+        self::assertFalse($exiftool['ok']);
+        self::assertSame('timed_out', $exiftool['reason']);
+        self::assertSame('', $exiftool['value']);
+    }
+
+    #[Test]
+    public function spec007Ac3TheDefaultVersionCheckStopsAtTheLimit(): void
+    {
+        $dir = sys_get_temp_dir() . '/c2pa-check-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        file_put_contents($dir . '/exiftool', "#!/bin/sh\nexec sleep 29.472\n");
+        chmod($dir . '/exiftool', 0755);
+        try {
+            $start = microtime(true);
+            self::assertFalse(c2pa_check_exiftool_version(escapeshellarg($dir . '/exiftool'), 1));
+            self::assertLessThan(3.0, microtime(true) - $start);
+        } finally {
+            unlink($dir . '/exiftool');
+            rmdir($dir);
+        }
+    }
+
+    #[Test]
+    public function spec007Ac1TheDefaultVersionCheckReadsTheVersion(): void
+    {
+        $dir = sys_get_temp_dir() . '/c2pa-check-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        file_put_contents($dir . '/exiftool', "#!/bin/sh\n[ \"\$1\" = -ver ] && printf '12.76\\n'\n");
+        chmod($dir . '/exiftool', 0755);
+        try {
+            self::assertSame('12.76', c2pa_check_exiftool_version(escapeshellarg($dir . '/exiftool'), 5));
+        } finally {
+            unlink($dir . '/exiftool');
+            rmdir($dir);
+        }
+    }
+
+    #[Test]
     public function ac7ExiftoolNotFoundFails(): void
     {
         $result = $this->check(exiftool: false);

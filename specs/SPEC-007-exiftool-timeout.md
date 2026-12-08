@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -217,8 +217,33 @@ or stored.
 
 ## Traceability
 
-Filled when status becomes `implemented`.
-
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1–AC7              | —                           | —                    |
+| AC1 | all earlier integration tests, unchanged; `tests/unit/EnvironmentTest.php` :: `spec007Ac1TheDefaultVersionCheckReadsTheVersion`; `tests/unit/ProcessTest.php` :: `aCommandThatEndsGivesOkWithItsOutput`; `tests/integration/exiftool-timeout.sh` ("AC1 …") | `plugin/c2pa_check/include/privacy.php` :: `c2pa_check_run_exiftool()`; `include/environment.php` :: `c2pa_check_exiftool_version()` |
+| AC2 | `tests/unit/ProcessTest.php` :: `ac2ACommandThatHangsIsStoppedAtTheLimitAndLeavesNothingRunning`, `ac2OutputBeforeTheTimeoutIsKept`; `tests/unit/PrivacyTest.php` :: `spec007Ac2AnExiftoolThatHangsGivesTimeoutAtTheLimit`, `spec007Ac2ExiftoolTimeoutIsItsOwnError`, `spec007TheDefaultLimitIs30Seconds`; `tests/integration/exiftool-timeout.sh` ("AC2 …") | `include/process.php` :: `c2pa_check_run_limited()`, `c2pa_check_exiftool_timeout()`; `include/privacy.php` :: `c2pa_check_scan_resource()` |
+| AC3 | `tests/unit/EnvironmentTest.php` :: `spec007Ac3AVersionCheckThatTimesOutFailsWithItsOwnReason`, `spec007Ac3TheDefaultVersionCheckStopsAtTheLimit`; `tests/integration/exiftool-timeout.sh` ("AC3 …") | `include/environment.php` :: `c2pa_check_exiftool()`, `c2pa_check_exiftool_version()`; `include/process.php` :: `c2pa_check_version_timeout()` |
+| AC4 | `tests/integration/exiftool-timeout.sh` ("AC4 …") | as AC2, through `include/library_scan.php` |
+| AC5 | `tests/unit/ProcessTest.php` :: `aNonZeroExitGivesFailed`, `aCommandThatDoesNotExistGivesFailed`; `tests/unit/PrivacyTest.php` :: `spec007Ac5AnExiftoolThatFailsQuicklyIsStillNull`, `exiftoolFailureOrNonJsonIsNull`, `ac6ExiftoolFailureIsAnError`; `tests/integration/exiftool-timeout.sh` ("AC5 …") | `include/privacy.php` |
+| AC6 | `tests/unit/ProcessTest.php` :: `ac6OutputLargerThanThePipeBufferArrivesWhole`, `ac6LargeOutputFollowedByAnErrorExitIsReadWhole` | `include/process.php` :: `c2pa_check_run_limited()` |
+| AC7 | `tests/integration/exiftool-timeout.sh` ("AC7 …") | — |
+
+Development environment: `docker/docker-compose.yaml`. All checks:
+`tools/check.sh --integration`.
+
+Notes from implementation:
+
+- The scope said the administrator's reason line shows the code "as for
+  other errors". That was inaccurate: the panel shows a reason line for
+  verification errors only; a privacy error shows the general sentence,
+  for `exiftool_failed` as for `exiftool_timeout`. Nothing was added; the
+  code is in the database and the report (SPEC-006) lists the resource.
+- The command must be one simple command, because the runner prefixes
+  `exec`; ExifTool's command always is. The unit tests wrap compound
+  commands in `sh -c`.
+- On macOS `/bin/sh` (bash) already execs a single command, so a missing
+  `exec` prefix is not visible in the unit tests there; the integration
+  test (Linux, dash) catches it ("no stand-in process left").
+- The stand-in ExifTool hangs only on the plugin's own arguments, so
+  ResourceSpace's own ExifTool calls during the upload are not held up.
+- A limit below 1 second counts as 1 second.
+- Windows (no limit) is not tested.

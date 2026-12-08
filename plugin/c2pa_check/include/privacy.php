@@ -158,21 +158,28 @@ function c2pa_check_manifest_findings(array $report): array
 }
 
 /**
- * Runs ExifTool read-only on one file: `<command> -j -G1 -a -- <path>`.
- * $command is ResourceSpace's get_utility_path('exiftool'), already
- * escaped. Null when ExifTool fails or its output is not the expected JSON.
+ * Runs ExifTool on $path (`-j -G1 -a`, the path as one argument after
+ * `--`) within a time limit (SPEC-007: 30 seconds by default) and returns
+ * its JSON; null when it fails or its output is not ExifTool's JSON;
+ * 'timeout' when it did not finish in time. $command is the escaped command
+ * from get_utility_path().
  *
- * @return array<mixed>|null
+ * @return list<mixed>|'timeout'|null
  */
-function c2pa_check_run_exiftool(string $command, string $path): ?array
+function c2pa_check_run_exiftool(string $command, string $path, ?int $seconds = null): array|string|null
 {
-    $output = [];
-    $status = 1;
-    exec($command . ' -j -G1 -a -- ' . escapeshellarg($path) . ' 2>/dev/null', $output, $status);
-    if ($status !== 0) {
+    require_once __DIR__ . '/process.php';
+    $result = c2pa_check_run_limited(
+        $command . ' -j -G1 -a -- ' . escapeshellarg($path),
+        $seconds ?? c2pa_check_exiftool_timeout()
+    );
+    if ($result['status'] === 'timeout') {
+        return 'timeout';
+    }
+    if ($result['status'] !== 'ok') {
         return null;
     }
-    $json = json_decode(implode("\n", $output), true);
+    $json = json_decode($result['output'], true);
     return is_array($json) && array_is_list($json) && is_array($json[0] ?? null) ? $json : null;
 }
 
@@ -184,7 +191,8 @@ function c2pa_check_run_exiftool(string $command, string $path): ?array
  * @param callable(): array{operational: bool, ...} $environment the SPEC-001 check; the value of
  *     its exiftool entry is the version stored
  * @param callable(int): (string|false)                     $originalPath
- * @param callable(string): (array<mixed>|null)             $exiftool          ExifTool's JSON, or null on failure
+ * @param callable(string): (array<mixed>|string|null)      $exiftool          ExifTool's JSON; null on failure;
+ *     'timeout' when it did not finish in time (SPEC-007)
  * @param list<array{category: string, where: string, item: string}>|null $manifestFindings null: no report
  * @param callable(int, array<string, string|int|null>): void $store
  * @param callable(): string|null                           $now
@@ -231,7 +239,11 @@ function c2pa_check_scan_resource(
     } catch (Throwable) {
         $json = null;
     }
-    if ($json === null) {
+    if ($json === 'timeout') { // SPEC-007 AC2
+        $store($ref, array_replace($row, ['error' => 'exiftool_timeout']));
+        return;
+    }
+    if (!is_array($json)) {
         $store($ref, array_replace($row, ['error' => 'exiftool_failed']));
         return;
     }

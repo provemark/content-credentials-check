@@ -17,7 +17,8 @@ declare(strict_types=1);
  * @param callable(string): bool|null         $extensionLoaded default extension_loaded()
  * @param callable(): (string|false)|null     $exiftoolCommand default get_utility_path('exiftool'), which
  *                                                             returns a shell-escaped command, not a path
- * @param callable(string): string|null       $exiftoolVersion default runs `<command> -ver`
+ * @param callable(string): (string|false)|null $exiftoolVersion default c2pa_check_exiftool_version(); false:
+ *                                                              no answer in time (SPEC-007)
  *
  * @return array{operational: bool, checks: list<array{id: string, ok: bool|null, reason: string, value: string}>}
  */
@@ -32,12 +33,7 @@ function c2pa_check_environment(
     $exiftoolCommand ??= static fn (): string|false => function_exists('get_utility_path')
         ? (get_utility_path('exiftool') ?: false)
         : false;
-    $exiftoolVersion ??= static function (string $command): string {
-        // $command is already escaped by ResourceSpace (get_executable_path()).
-        $output = [];
-        exec($command . ' -ver 2>/dev/null', $output);
-        return trim($output[0] ?? '');
-    };
+    $exiftoolVersion ??= static fn (string $command): string|false => c2pa_check_exiftool_version($command);
     $vendorDir ??= dirname(__DIR__) . '/vendor';
 
     $phpOk = version_compare($phpVersion, '8.3.0', '>=');
@@ -136,7 +132,7 @@ function c2pa_check_installed_version(string $installedJson, string $package): ?
 
 /**
  * @param callable(): (string|false) $exiftoolCommand
- * @param callable(string): string   $exiftoolVersion
+ * @param callable(string): (string|false) $exiftoolVersion false: no answer in time
  * @return array{id: string, ok: bool|null, reason: string, value: string}
  */
 function c2pa_check_exiftool(callable $exiftoolCommand, callable $exiftoolVersion): array
@@ -146,8 +142,29 @@ function c2pa_check_exiftool(callable $exiftoolCommand, callable $exiftoolVersio
         return c2pa_check_result('exiftool', false, 'not_found', '');
     }
     $version = $exiftoolVersion($command);
+    if ($version === false) {
+        return c2pa_check_result('exiftool', false, 'timed_out', '');
+    }
     if (preg_match('/^\d+(\.\d+)*$/', $version) !== 1) {
         return c2pa_check_result('exiftool', false, 'not_working', '');
     }
     return c2pa_check_result('exiftool', true, 'ok', $version);
+}
+
+/**
+ * The first line of `<command> -ver` (trimmed; '' when it fails), or false
+ * when ExifTool does not answer within the limit (SPEC-007: 10 seconds).
+ * $command is already escaped by ResourceSpace (get_utility_path()).
+ */
+function c2pa_check_exiftool_version(string $command, ?int $seconds = null): string|false
+{
+    require_once __DIR__ . '/process.php';
+    $result = c2pa_check_run_limited($command . ' -ver', $seconds ?? c2pa_check_version_timeout());
+    if ($result['status'] === 'timeout') {
+        return false;
+    }
+    if ($result['status'] !== 'ok') {
+        return '';
+    }
+    return trim(explode("\n", $result['output'])[0]);
 }

@@ -224,6 +224,60 @@ final class PrivacyTest extends TestCase
         self::assertNull(c2pa_check_run_exiftool(escapeshellarg('echo'), self::IMAGES . '/B-exif-personal.jpg'));
     }
 
+    /**
+     * A stand-in ExifTool: a shell script in a temporary directory.
+     *
+     * @return array{string, string} [escaped command, directory]
+     */
+    private static function standIn(string $body): array
+    {
+        $dir = sys_get_temp_dir() . '/c2pa-check-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        file_put_contents($dir . '/exiftool', "#!/bin/sh\n" . $body . "\n");
+        chmod($dir . '/exiftool', 0755);
+        return [escapeshellarg($dir . '/exiftool'), $dir];
+    }
+
+    private static function removeStandIn(string $dir): void
+    {
+        unlink($dir . '/exiftool');
+        rmdir($dir);
+    }
+
+    #[Test]
+    public function spec007Ac2AnExiftoolThatHangsGivesTimeoutAtTheLimit(): void
+    {
+        [$command, $dir] = self::standIn('exec sleep 29.471');
+        try {
+            $start = microtime(true);
+            $result = c2pa_check_run_exiftool($command, self::IMAGES . '/B-exif-personal.jpg', 1);
+            self::assertSame('timeout', $result);
+            self::assertLessThan(3.0, microtime(true) - $start);
+        } finally {
+            self::removeStandIn($dir);
+        }
+    }
+
+    #[Test]
+    public function spec007Ac5AnExiftoolThatFailsQuicklyIsStillNull(): void
+    {
+        [$command, $dir] = self::standIn('printf "[{}]"; exit 1');
+        try {
+            self::assertNull(c2pa_check_run_exiftool($command, self::IMAGES . '/B-exif-personal.jpg', 5));
+        } finally {
+            self::removeStandIn($dir);
+        }
+    }
+
+    #[Test]
+    public function spec007TheDefaultLimitIs30Seconds(): void
+    {
+        require_once __DIR__ . '/../../plugin/c2pa_check/include/process.php';
+
+        self::assertSame(30, c2pa_check_exiftool_timeout());
+        self::assertSame(10, c2pa_check_version_timeout());
+    }
+
     #[Test]
     public function exiftoolGetsThePathAsOneArgumentAfterDashDash(): void
     {
@@ -243,7 +297,7 @@ final class PrivacyTest extends TestCase
 
     /**
      * @param list<Finding>|null $manifestFindings
-     * @param callable(string): (array<mixed>|null) $exiftool
+     * @param callable(string): (array<mixed>|string|null) $exiftool
      */
     private function scan(
         string|false $path,
@@ -258,7 +312,7 @@ final class PrivacyTest extends TestCase
                 'checks' => [['id' => 'exiftool', 'ok' => true, 'reason' => 'ok', 'value' => '12.76']],
             ],
             static fn (int $ref): string|false => $ref === 7 ? $path : false,
-            function (string $file) use ($exiftool): ?array {
+            function (string $file) use ($exiftool): array|string|null {
                 $this->exiftoolCalls++;
                 return $exiftool($file);
             },
@@ -342,6 +396,18 @@ final class PrivacyTest extends TestCase
         $row = $this->onlyRow();
         self::assertSame('error', $row['status']);
         self::assertSame('exiftool_failed', $row['error']);
+        self::assertNull($row['findings']);
+    }
+
+    #[Test]
+    public function spec007Ac2ExiftoolTimeoutIsItsOwnError(): void
+    {
+        $timesOut = static fn (string $f): string => 'timeout';
+        $this->scan(self::IMAGES . '/B-exif-personal.jpg', self::dManifestFindings(), $timesOut);
+
+        $row = $this->onlyRow();
+        self::assertSame('error', $row['status']);
+        self::assertSame('exiftool_timeout', $row['error']);
         self::assertNull($row['findings']);
     }
 

@@ -137,3 +137,6 @@ $lang['c2pa_check_download_line'] = 'Downloads of the original can break these C
 $lang['c2pa_check_download_line_unknown'] = 'Whether downloads of the original can break these Content '
     . 'Credentials could not be worked out; see the plugin\'s setup page.';
 $lang['c2pa_check_download_line_link'] = 'Open the setup page';
+
+// SPEC-007: ExifTool did not answer within the time limit
+$lang['c2pa_check_reason_timed_out'] = 'Did not answer in time';

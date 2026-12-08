@@ -93,3 +93,32 @@ function c2pa_check_run_limited(string $command, int $seconds): array
     }
     return ['status' => $exit === 0 ? 'ok' : 'failed', 'exit' => $exit, 'output' => $output];
 }
+
+/**
+ * Seconds ExifTool may take to read a file's metadata: 30 (SPEC-007),
+ * unless the test-only constant C2PA_CHECK_TEST_EXIFTOOL_TIMEOUT is defined.
+ */
+function c2pa_check_exiftool_timeout(): int
+{
+    return c2pa_check_timeout_constant('C2PA_CHECK_TEST_EXIFTOOL_TIMEOUT', 30);
+}
+
+/**
+ * Seconds `exiftool -ver` may take: 10 (SPEC-007), unless the test-only
+ * constant C2PA_CHECK_TEST_VERSION_TIMEOUT is defined.
+ */
+function c2pa_check_version_timeout(): int
+{
+    return c2pa_check_timeout_constant('C2PA_CHECK_TEST_VERSION_TIMEOUT', 10);
+}
+
+function c2pa_check_timeout_constant(string $name, int $default): int
+{
+    if (defined($name)) {
+        $value = constant($name);
+        if (is_int($value) && $value >= 1) {
+            return $value;
+        }
+    }
+    return $default;
+}

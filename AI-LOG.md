@@ -903,3 +903,30 @@ README are where the disclosure lives.
   already guards each read; the non-blocking mode is kept as a second
   guard.
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-007 step 2: the time limit in use; SPEC-007 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: second step of SPEC-007 (AC1–AC5, AC7).
+- Produced: `c2pa_check_run_exiftool()` runs through
+  `c2pa_check_run_limited()` (30 s) and returns `'timeout'`, stored as
+  `exiftool_timeout`; `c2pa_check_exiftool_version()` (10 s) replaces the
+  inline `exec()`, and a timeout fails the check with reason `timed_out`;
+  `c2pa_check_exiftool_timeout()` / `c2pa_check_version_timeout()` with
+  the test-only constants; English string. Unit tests in `PrivacyTest`
+  and `EnvironmentTest`; `tests/integration/exiftool-timeout.sh` with a
+  stand-in ExifTool in the container. SPEC-007 traceability filled,
+  status `implemented`.
+- Measured: unit tests red, then green. A fault in a test helper (its
+  wrapper still declared `?array`, so `'timeout'` became a TypeError that
+  the scan caught as `exiftool_failed`). The integration test's first
+  path check was too broad (finding names contain `/`). With a 2-second
+  limit: the upload of a hanging file answered well within 7 s, the setup
+  page too, the cron scan checked the resources on both sides, and no
+  stand-in process was left. Mutations on the integration test: ignoring
+  the limit makes the upload take 60.37 s and fails three checks; without
+  the `exec` prefix a stand-in process is left after each of the three
+  cases. All static checks and the twelve integration tests pass.
+- Reasoned: the spec's sentence about a reason line for privacy errors
+  was inaccurate; nothing was built for it (noted in the spec).
+- Decided by Maurice: approved this step.

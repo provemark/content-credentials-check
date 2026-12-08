@@ -50,7 +50,7 @@ function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): vo
             $ref,
             $once,
             'c2pa_check_original_path',
-            static fn (string $path): ?array => is_string($command) && $command !== ''
+            static fn (string $path): array|string|null => is_string($command) && $command !== ''
                 ? c2pa_check_run_exiftool($command, $path)
                 : null,
             $manifestFindings,
