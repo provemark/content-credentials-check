@@ -55,20 +55,57 @@ final class UploadHookTest extends TestCase
     }
 
     #[Test]
-    public function writesOneRowWithReplaceAndTheOriginalPath(): void
+    public function writesTheVerdictThenThePrivacyRow(): void
     {
+        FakeResourceSpace::$path = self::IMAGES . '/D-signed-personal.jpg';
+
         c2pa_check_upload_hook('42', self::operational(...));
 
         // The original, without generating folders: get_resource_path($ref, true, '', false, $extension)
-        self::assertSame([[42, true, '', false, 'jpg']], FakeResourceSpace::$paths);
+        self::assertSame([42, true, '', false, 'jpg'], FakeResourceSpace::$paths[0]);
 
-        self::assertCount(1, FakeResourceSpace::$queries);
-        $query = FakeResourceSpace::$queries[0];
-        ['sql' => $sql, 'parameters' => $parameters, 'exceptionMode' => $exceptionMode] = $query;
-        self::assertMatchesRegularExpression('/^REPLACE INTO c2pa_check_verification \(resource, status, /', $sql);
-        self::assertSame(['i', 42, 's', 'valid'], array_slice($parameters, 0, 4));
-        self::assertCount(20, $parameters, 'ten columns, a type and a value each');
-        self::assertTrue($exceptionMode, 'database errors throw instead of exit()');
+        self::assertCount(2, FakeResourceSpace::$queries);
+        $verdict = FakeResourceSpace::$queries[0];
+        $replace = static fn (string $table): string => '/^REPLACE INTO ' . $table . ' \(resource, status, /';
+        self::assertMatchesRegularExpression($replace('c2pa_check_verification'), $verdict['sql']);
+        self::assertSame(['i', 42, 's', 'valid'], array_slice($verdict['parameters'], 0, 4));
+        self::assertCount(20, $verdict['parameters'], 'ten columns, a type and a value each');
+        self::assertTrue($verdict['exceptionMode'], 'database errors throw instead of exit()');
+
+        $privacy = FakeResourceSpace::$queries[1];
+        self::assertMatchesRegularExpression($replace('c2pa_check_privacy'), $privacy['sql']);
+        self::assertSame(['i', 42, 's', 'done'], array_slice($privacy['parameters'], 0, 4));
+        self::assertCount(14, $privacy['parameters'], 'seven columns, a type and a value each');
+        $json = $privacy['parameters'][5];
+        self::assertIsString($json);
+        $findings = json_decode($json, true);
+        self::assertIsArray($findings);
+        $where = ['file', 'file', 'file', 'file', 'file', 'manifest', 'manifest', 'manifest'];
+        self::assertSame($where, array_column($findings, 'where'));
+        self::assertSame(['i', 1], array_slice($privacy['parameters'], 6, 2), 'manifest_scanned 1');
+    }
+
+    #[Test]
+    public function aFailingExiftoolStillStoresTheVerdict(): void
+    {
+        FakeResourceSpace::$exiftool = false;
+
+        c2pa_check_upload_hook(42, self::operational(...));
+
+        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertSame('valid', FakeResourceSpace::$queries[0]['parameters'][3]);
+        self::assertSame('error', FakeResourceSpace::$queries[1]['parameters'][3]);
+        self::assertContains('exiftool_failed', FakeResourceSpace::$queries[1]['parameters']);
+    }
+
+    #[Test]
+    public function aFailedVerdictWriteStillScans(): void
+    {
+        FakeResourceSpace::$queryThrows = true;
+
+        c2pa_check_upload_hook(42, self::operational(...));
+
+        self::assertCount(2, FakeResourceSpace::$queries, 'both writes attempted, both caught');
     }
 
     #[Test]
@@ -79,7 +116,7 @@ final class UploadHookTest extends TestCase
 
         c2pa_check_upload_hook(42, self::operational(...));
 
-        self::assertCount(1, FakeResourceSpace::$queries);
+        self::assertCount(2, FakeResourceSpace::$queries);
         self::assertSame('before', $GLOBALS['use_error_exception']);
     }
 
@@ -145,6 +182,7 @@ final class UploadHookTest extends TestCase
             }
         }
 
-        self::assertSame(['REPLACE c2pa_check_verification'], $writes);
+        sort($writes);
+        self::assertSame(['REPLACE c2pa_check_privacy', 'REPLACE c2pa_check_verification'], $writes);
     }
 }

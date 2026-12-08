@@ -13,6 +13,8 @@ final class FakeResourceSpace
     public static string $extension = 'jpg';
     public static string $path = '';
     public static bool $queryThrows = false;
+    /** @var string|false what get_utility_path('exiftool') returns */
+    public static string|false $exiftool = false;
     /** @var list<array<string, string|null>> what a SELECT returns */
     public static array $selectRows = [];
     /** @var list<string> permissions checkperm() grants */
@@ -27,6 +29,7 @@ final class FakeResourceSpace
         self::$extension = 'jpg';
         self::$path = $path;
         self::$queryThrows = false;
+        self::$exiftool = escapeshellarg('exiftool');
         self::$selectRows = [];
         self::$permissions = [];
         self::$queries = [];

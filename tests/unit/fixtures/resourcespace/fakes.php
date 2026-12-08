@@ -57,3 +57,8 @@ function get_resource_path(
     FakeResourceSpace::$paths[] = [$ref, $getfilepath, $size, $generate, $extension];
     return FakeResourceSpace::$path;
 }
+
+function get_utility_path(string $utilityname, &$checked_path = null): string|false
+{
+    return $utilityname === 'exiftool' ? FakeResourceSpace::$exiftool : false;
+}

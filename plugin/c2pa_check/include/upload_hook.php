@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 /**
- * SPEC-002: verify the stored original after an upload and store the verdict,
- * wired to ResourceSpace. Never lets anything reach the upload (AC8): every
+ * SPEC-002 and SPEC-003, wired to ResourceSpace: verify the stored original
+ * and store the verdict, then scan it for personal data and store the
+ * findings. Never lets anything reach the upload (SPEC-002 AC8): every
  * Throwable is caught, and while it runs ResourceSpace's errorhandler() is
  * told to throw ($use_error_exception) instead of printing the error or, for
- * a failed query, calling exit().
+ * a failed query, calling exit(). A failure in one part does not stop the
+ * other.
  *
  * @param mixed                                          $resourceRef
  * @param (callable(): array{operational: bool, ...})|null $environment default c2pa_check_environment()
@@ -16,20 +18,46 @@ function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): vo
 {
     require_once __DIR__ . '/environment.php';
     require_once __DIR__ . '/verification.php';
+    require_once __DIR__ . '/privacy.php';
 
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true;
     try {
-        c2pa_check_verify_resource(
-            is_numeric($resourceRef) ? (int) $resourceRef : 0,
-            $environment ?? static fn (): array => c2pa_check_environment(),
+        $ref = is_numeric($resourceRef) ? (int) $resourceRef : 0;
+        $env = $environment !== null ? $environment() : c2pa_check_environment();
+        $once = static fn (): array => $env; // the check runs once per upload
+
+        try {
+            $summary = c2pa_check_verify_resource(
+                $ref,
+                $once,
+                'c2pa_check_original_path',
+                'c2pa_check_verify_stream',
+                'c2pa_check_store_row',
+            );
+        } catch (Throwable) {
+            $summary = null;
+        }
+
+        // SPEC-003 AC1/AC7: manifest findings only when a manifest was read.
+        $manifestFindings = null;
+        if ($summary !== null && $summary['has_manifest']) {
+            $manifestFindings = $summary['manifest_findings'] ?? [];
+        }
+        $command = get_utility_path('exiftool');
+        c2pa_check_scan_resource(
+            $ref,
+            $once,
             'c2pa_check_original_path',
-            'c2pa_check_verify_stream',
-            'c2pa_check_store_row',
+            static fn (string $path): ?array => is_string($command) && $command !== ''
+                ? c2pa_check_run_exiftool($command, $path)
+                : null,
+            $manifestFindings,
+            'c2pa_check_store_privacy_row',
         );
     } catch (Throwable) {
-        // Nothing to report to the uploader; the row, if any, says what went wrong.
+        // Nothing to report to the uploader; the rows, if any, say what went wrong.
     } finally {
         if ($hadMode) {
             $GLOBALS['use_error_exception'] = $previousMode;
@@ -58,13 +86,37 @@ function c2pa_check_original_path(int $ref): string|false
 }
 
 /**
- * Replaces the resource's row in c2pa_check_verification. The plugin's only
- * database write (SPEC-002 AC10). ResourceSpace creates the table from
- * dbstruct/ on first use.
+ * Replaces the resource's row in c2pa_check_verification (SPEC-002).
+ * ResourceSpace creates the table from dbstruct/ on first use.
  *
  * @param array<string, string|int|null> $row
  */
 function c2pa_check_store_row(int $ref, array $row): void
+{
+    [$columns, $placeholders, $parameters] = c2pa_check_replace_parts($ref, $row);
+    ps_query("REPLACE INTO c2pa_check_verification ($columns) VALUES ($placeholders)", $parameters);
+}
+
+/**
+ * Replaces the resource's row in c2pa_check_privacy (SPEC-003). With
+ * c2pa_check_store_row() the plugin's only database writes (AC10).
+ *
+ * @param array<string, string|int|null> $row
+ */
+function c2pa_check_store_privacy_row(int $ref, array $row): void
+{
+    [$columns, $placeholders, $parameters] = c2pa_check_replace_parts($ref, $row);
+    ps_query("REPLACE INTO c2pa_check_privacy ($columns) VALUES ($placeholders)", $parameters);
+}
+
+/**
+ * Column list, placeholders and ps_query() parameters for one row. Column
+ * names are the plugin's own row keys, never input.
+ *
+ * @param array<string, string|int|null> $row
+ * @return array{string, string, list<int|string|null>}
+ */
+function c2pa_check_replace_parts(int $ref, array $row): array
 {
     $columns = ['resource'];
     $parameters = ['i', $ref];
@@ -73,9 +125,5 @@ function c2pa_check_store_row(int $ref, array $row): void
         $parameters[] = is_int($value) ? 'i' : 's';
         $parameters[] = $value;
     }
-    ps_query(
-        'REPLACE INTO c2pa_check_verification (' . implode(', ', $columns) . ') VALUES ('
-            . implode(', ', array_fill(0, count($columns), '?')) . ')',
-        $parameters
-    );
+    return [implode(', ', $columns), implode(', ', array_fill(0, count($columns), '?')), $parameters];
 }

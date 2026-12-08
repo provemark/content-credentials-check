@@ -476,3 +476,28 @@ README are where the disclosure lives.
   would become 13.1); an ExifTool failure stores `findings` NULL, so "not
   scanned" differs from "nothing found" (`[]`).
 - Decided by Maurice: approved this step.
+
+## 2026-12-08 — SPEC-003 step 2: privacy scan on upload
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: second step of SPEC-003: wire the scan into the upload hook, with
+  an integration test.
+- Produced: `c2pa_check_verify_resource()` now returns the verifier summary
+  when the file was verified (else null); `c2pa_check_verify_stream()`
+  adds the manifest findings from the report it already has;
+  `c2pa_check_upload_hook()` runs the environment check once, verifies,
+  then scans, each part caught on its own; `c2pa_check_store_privacy_row()`
+  and a shared `c2pa_check_replace_parts()`; fake `get_utility_path()`;
+  unit tests for the hand-over and both writes;
+  `tests/integration/privacy-on-upload.sh` (44 checks).
+- Measured: new unit tests seen red (7 failing), then 108 green on PHP 8.5
+  and 8.3. Integration test: 18 checks fail with `hooks/all.php` removed,
+  all 44 pass with it. Mutation: also passing manifest findings when no
+  manifest was read fails "AC1 manifest_scanned 0" (only the integration
+  test covers this rule). PHPStan asked for exact types of the summary;
+  added. All static checks and the four integration tests pass.
+- Reasoned: SPEC-003 describes `manifest_scanned` as "1 when the
+  verifier's report was available", but AC1 requires 0 for B, which has a
+  report but no manifest. AC1 is followed: 1 means a manifest was read.
+  Reported to Maurice; to be noted with the traceability.
+- Decided by Maurice: approved this step.

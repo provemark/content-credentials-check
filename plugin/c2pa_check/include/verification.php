@@ -23,9 +23,15 @@ declare(strict_types=1);
  * @param callable(): array{operational: bool, ...}         $environment  the SPEC-001 check
  * @param callable(int): (string|false)                     $originalPath path of the stored original
  * @param callable(resource): array{format: string, has_manifest: bool, state: string,
- *     failures: list<array{code: string, url: string}>, version: string} $verify
+ *     failures: list<array{code: string, url: string}>, version: string,
+ *     manifest_findings?: list<array{category: string, where: string, item: string}>} $verify
  * @param callable(int, array<string, string|int|null>): void $store      replace the row for this resource
  * @param callable(): string|null                           $now          'Y-m-d H:i:s'
+ * @return array{format: string, has_manifest: bool, state: string,
+ *     failures: list<array{code: string, url: string}>, version: string,
+ *     manifest_findings?: list<array{category: string, where: string, item: string}>}|null
+ *     the summary when the file was verified (trusted, valid, invalid, none), for
+ *     the SPEC-003 privacy scan; otherwise null
  */
 function c2pa_check_verify_resource(
     int $ref,
@@ -34,12 +40,12 @@ function c2pa_check_verify_resource(
     callable $verify,
     callable $store,
     ?callable $now = null,
-): void {
+): ?array {
     $now ??= static fn (): string => date('Y-m-d H:i:s');
 
     // AC9: fail closed, before any verifier file is loaded.
     if ($environment()['operational'] !== true) {
-        return;
+        return null;
     }
 
     $row = [
@@ -57,13 +63,13 @@ function c2pa_check_verify_resource(
     $path = $originalPath($ref);
     if (!is_string($path) || $path === '' || !is_file($path)) {
         $store($ref, array_replace($row, ['error' => 'file_missing']));
-        return;
+        return null;
     }
 
     $stream = @fopen($path, 'rb');
     if ($stream === false) {
         $store($ref, array_replace($row, ['error' => 'file_unreadable']));
-        return;
+        return null;
     }
 
     try {
@@ -73,7 +79,7 @@ function c2pa_check_verify_resource(
         $row['file_size'] = $size;
         if (!rewind($stream)) {
             $store($ref, array_replace($row, ['error' => 'file_unreadable']));
-            return;
+            return null;
         }
 
         try {
@@ -81,7 +87,7 @@ function c2pa_check_verify_resource(
             $status = c2pa_check_status($summary);
         } catch (Throwable) {
             $store($ref, array_replace($row, ['error' => 'verifier_exception']));
-            return;
+            return null;
         }
     } finally {
         fclose($stream);
@@ -89,7 +95,7 @@ function c2pa_check_verify_resource(
 
     if ($status === null) {
         $store($ref, array_replace($row, ['error' => 'verifier_exception']));
-        return;
+        return null;
     }
 
     $failures = array_map(
@@ -103,6 +109,8 @@ function c2pa_check_verify_resource(
         'failure_codes' => json_encode($failures, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
         'verifier_version' => $summary['version'],
     ]));
+
+    return in_array($status, ['trusted', 'valid', 'invalid', 'none'], true) ? $summary : null;
 }
 
 /**
@@ -132,7 +140,8 @@ function c2pa_check_status(array $summary): ?string
  *
  * @param resource $stream
  * @return array{format: string, has_manifest: bool, state: string,
- *     failures: list<array{code: string, url: string}>, version: string}
+ *     failures: list<array{code: string, url: string}>, version: string,
+ *     manifest_findings: list<array{category: string, where: string, item: string}>}
  */
 function c2pa_check_verify_stream($stream): array
 {
@@ -149,11 +158,15 @@ function c2pa_check_verify_stream($stream): array
         }
     }
 
+    require_once __DIR__ . '/privacy.php';
+
     return [
         'format' => $report->format,
         'has_manifest' => $report->hasManifest,
         'state' => $report->result->state->value,
         'failures' => $failures,
         'version' => Provemark\C2paVerifier\Verifier\Verifier::VERSION,
+        // SPEC-003: from the same report, so the file is verified once
+        'manifest_findings' => c2pa_check_manifest_findings($report->toArray()),
     ];
 }

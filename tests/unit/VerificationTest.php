@@ -15,7 +15,8 @@ use PHPUnit\Framework\TestCase;
  * the adapter that turns the real verifier's report into a summary.
  *
  * @phpstan-type Summary array{format: string, has_manifest: bool, state: string,
- *     failures: list<array{code: string, url: string}>, version: string}
+ *     failures: list<array{code: string, url: string}>, version: string,
+ *     manifest_findings?: list<array{category: string, where: string, item: string}>}
  * @phpstan-type Row array<string, string|int|null>
  */
 #[Group('SPEC-002')]
@@ -336,5 +337,52 @@ final class VerificationTest extends TestCase
 
         self::assertSame(array_merge(['resource'], array_keys($this->onlyRow())), $columns);
         self::assertSame('resource,int(11),NO,PRI,,', $lines[0]);
+    }
+
+    // --- SPEC-003: what verification hands on to the privacy scan ---
+
+    #[Test]
+    public function spec003ReturnsTheSummaryWhenAReportExists(): void
+    {
+        $result = c2pa_check_verify_resource(
+            7,
+            static fn (): array => ['operational' => true, 'checks' => []],
+            static fn (int $ref): string => self::IMAGES . '/C-signed.jpg',
+            self::summary('jpeg', true, 'Valid'),
+            static function (int $ref, array $row): void {
+            },
+        );
+
+        self::assertIsArray($result);
+        self::assertTrue($result['has_manifest']);
+    }
+
+    #[Test]
+    public function spec003ReturnsNullForUnsupportedErrorAndNotOperational(): void
+    {
+        $store = static function (int $ref, array $row): void {
+        };
+        $path = static fn (int $ref): string => self::IMAGES . '/C-signed.jpg';
+        $on = static fn (): array => ['operational' => true, 'checks' => []];
+
+        self::assertNull(c2pa_check_verify_resource(7, $on, $path, self::summary('unknown', false, 'Invalid'), $store));
+        self::assertNull(c2pa_check_verify_resource(7, $on, $path, self::summary('jpeg', true, 'Maybe'), $store));
+        $noPath = static fn (int $ref): false => false;
+        self::assertNull(c2pa_check_verify_resource(7, $on, $noPath, self::summary('jpeg', true, 'Valid'), $store));
+        $off = static fn (): array => ['operational' => false, 'checks' => []];
+        self::assertNull(c2pa_check_verify_resource(7, $off, $path, self::summary('jpeg', true, 'Valid'), $store));
+    }
+
+    #[Test]
+    public function spec003AdapterGivesTheManifestFindingsOfD(): void
+    {
+        $summary = self::realSummary(self::IMAGES . '/D-signed-personal.jpg');
+
+        self::assertSame([
+            ['category' => 'location', 'where' => 'manifest', 'item' => 'stds.exif/exif:GPSLatitude'],
+            ['category' => 'location', 'where' => 'manifest', 'item' => 'stds.exif/exif:GPSLongitude'],
+            ['category' => 'device_serial', 'where' => 'manifest', 'item' => 'stds.exif/exifEX:BodySerialNumber'],
+        ], $summary['manifest_findings'] ?? null);
+        self::assertSame([], self::realSummary(self::IMAGES . '/C-signed.jpg')['manifest_findings'] ?? null);
     }
 }

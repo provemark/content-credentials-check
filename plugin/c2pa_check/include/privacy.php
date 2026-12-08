@@ -181,10 +181,8 @@ function c2pa_check_run_exiftool(string $command, string $path): ?array
  * with every dependency passed in (as SPEC-002's
  * c2pa_check_verify_resource()).
  *
- * @param callable(): array{
- *     operational: bool,
- *     checks: list<array{id: string, ok: bool|null, reason: string, value: string}>
- * } $environment the SPEC-001 check; its exiftool value is the version stored
+ * @param callable(): array{operational: bool, ...} $environment the SPEC-001 check; the value of
+ *     its exiftool entry is the version stored
  * @param callable(int): (string|false)                     $originalPath
  * @param callable(string): (array<mixed>|null)             $exiftool          ExifTool's JSON, or null on failure
  * @param list<array{category: string, where: string, item: string}>|null $manifestFindings null: no report
@@ -207,8 +205,8 @@ function c2pa_check_scan_resource(
         return;
     }
     $version = null;
-    foreach ($env['checks'] as $check) {
-        if ($check['id'] === 'exiftool') {
+    foreach (is_array($env['checks'] ?? null) ? $env['checks'] : [] as $check) {
+        if (is_array($check) && ($check['id'] ?? null) === 'exiftool' && is_string($check['value'] ?? null)) {
             $version = $check['value'];
         }
     }
