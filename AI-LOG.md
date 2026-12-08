@@ -877,3 +877,29 @@ README are where the disclosure lives.
 - Produced: SPEC-007 set to `approved`; the three open questions recorded
   as resolved (Windows: no limit, as proposed).
 - Decided by Maurice: approved SPEC-007 with the own runner and 30/10 s.
+
+## 2026-12-08 — SPEC-007 step 1: running a command with a time limit
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: first step of SPEC-007: the runner on its own (AC6, basis of AC2).
+- Produced: `include/process.php` `c2pa_check_run_limited()`: `exec`
+  prefix, `proc_open()` with stdin and stderr on `/dev/null`, non-blocking
+  stdout read with `stream_select()` up to a deadline, exit status from
+  `proc_get_status()`, signal 9 at the deadline; `exec()` without a limit
+  on Windows (as decided). A limit below 1 second counts as 1.
+  `tests/unit/ProcessTest.php` (9 tests). Not yet used by the plugin.
+- Measured: unit tests red (file missing), then green on macOS (PHP 8.5).
+  In the container (Linux, dash, PHP 8.3.6): timeout after 1.01 s with no
+  process left, exit 3 reported, 1 MiB read in 0.01 s, a missing program
+  gives exit 127, `exiftool -ver` gives 12.76. A fault in the first test
+  draft: compound commands (`printf x; exit 3`) cannot be given as they
+  are, because `exec` replaces the shell at the first part; the tests wrap
+  them in `sh -c`, and the docblock says the command must be simple.
+  Mutations: without the kill two tests fail. Without the `exec` prefix
+  the unit tests still pass on macOS, whose `/bin/sh` (bash) already execs
+  a single command; in the container the program is then left running
+  (shown by a probe), and step 2's integration test will check that
+  permanently. A blocking read also passes, because `stream_select()`
+  already guards each read; the non-blocking mode is kept as a second
+  guard.
+- Decided by Maurice: approved this step.
