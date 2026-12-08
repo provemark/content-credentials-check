@@ -1,0 +1,12 @@
+{
+    "packages": [
+        {
+            "name": "provemark/c2pa-verifier",
+            "version": "v0.12.1",
+            "version_normalized": "0.12.1.0",
+            "install-path": "../provemark/c2pa-verifier"
+        }
+    ],
+    "dev": false,
+    "dev-package-names": []
+}

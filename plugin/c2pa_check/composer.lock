@@ -1,0 +1,87 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "426901c03216067be8ece0444acd8603",
+    "packages": [
+        {
+            "name": "provemark/c2pa-verifier",
+            "version": "v0.12.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/provemark/c2pa-verifier.git",
+                "reference": "7ae592de2013fa0b5b1ab39d6974fbf9df278a80"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/provemark/c2pa-verifier/zipball/7ae592de2013fa0b5b1ab39d6974fbf9df278a80",
+                "reference": "7ae592de2013fa0b5b1ab39d6974fbf9df278a80",
+                "shasum": ""
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-openssl": "*",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "deptrac/deptrac": "^4.7",
+                "ext-phar": "*",
+                "laravel/pint": "^1.32",
+                "opis/json-schema": "^2.6",
+                "pestphp/pest": "^4.0",
+                "phpstan/phpstan": "^2.2",
+                "provemark/content-credentials": "^0.15"
+            },
+            "suggest": {
+                "ext-sodium": "EdDSA (Ed25519) claim signatures: required on PHP 8.3, where ext-openssl cannot verify Ed25519; optional on PHP 8.4+ (SPEC-009 AC8, measured on CI 2026-09-21)"
+            },
+            "bin": [
+                "bin/c2pa-verify"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Provemark\\C2paVerifier\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Maurice van Loon"
+                }
+            ],
+            "description": "Verifier for C2PA Content Credentials in pure PHP: JPEG, PNG, GIF, WebP, ISOBMFF (MP4, MOV, AVIF, HEIC), WAV, AVI, MP3 and FLAC, and plain text when turned on, with c2patool's verdict. Read and verify only; no signing, no keys, no network.",
+            "keywords": [
+                "COSE",
+                "c2pa",
+                "cbor",
+                "content-credentials",
+                "jumbf",
+                "provenance",
+                "verifier"
+            ],
+            "support": {
+                "issues": "https://github.com/provemark/c2pa-verifier/issues",
+                "source": "https://github.com/provemark/c2pa-verifier/tree/v0.12.1"
+            },
+            "time": "2026-12-05T08:30:38+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {},
+    "platform-overrides": {
+        "php": "8.3.6"
+    },
+    "plugin-api-version": "2.9.0"
+}

@@ -1,4 +1,4 @@
-# Static analysis of this project's own PHP code (not the bundled verifier,
+# Static analysis of this project's own PHP code (not the verifier, a Composer dependency,
 # which has its own checks upstream). Stricter than ResourceSpace's level 1:
 # this is new code without a baseline.
 parameters:
@@ -9,11 +9,11 @@ parameters:
         - tests/unit
     excludePaths:
         analyse:
-            - plugin/c2pa_check/lib
+            - plugin/c2pa_check/vendor
             # ResourceSpace language files: data in ResourceSpace's required
             # format ($lang[...] = ...); their keys are checked by SetupPageTest.
             - plugin/c2pa_check/languages
     scanDirectories:
-        - plugin/c2pa_check/lib/c2pa-verifier/src
+        - plugin/c2pa_check/vendor/provemark/c2pa-verifier/src
     scanFiles:
         - tests/stubs/resourcespace.php

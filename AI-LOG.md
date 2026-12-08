@@ -253,3 +253,26 @@ README are where the disclosure lives.
   `vendor/` (changes core, conflicts with SVN, needs shell access).
 - Decided by Maurice: SPEC-002 approved (privacy findings split off to
   SPEC-003); draft the amendment before building SPEC-002.
+
+## 2026-12-08 — SPEC-001 amendment 1 implemented: verifier via Composer
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: implement the approved amendment.
+- Produced: `plugin/c2pa_check/composer.json` (exact `0.12.1`,
+  `platform-check` false, platform PHP 8.3.6) and `composer.lock`;
+  `vendor/` ignored. Removed the bundled copy in `lib/`,
+  `tools/bundle-verifier.sh` and its test. The verifier check reads the
+  version from `vendor/composer/installed.json` (data only) and loads
+  `src/` with the plugin's own autoloader, as before. New
+  `tests/unit/DependencyTest.php` (AC8); AC6 tests moved to the vendor
+  layout, two added (installed.json without the package, not JSON).
+  phpcs, PHPStan and `tools/check.sh` exclude `plugin/*/vendor`;
+  `docker/README.md` documents `composer install --no-dev`.
+- Measured: tests seen red first (9 of 21 failing against the old layout),
+  then 21 green on PHP 8.5 and 8.3; all static checks and the integration
+  test (25 checks, verifier 0.12.1 shown) pass. The source digest of
+  `src/` (115 files) was computed from `git archive v0.12.1 src`; appending
+  one line to an installed file makes the AC8 digest test fail.
+- Reasoned: the digest lets the test check the installed source without a
+  checkout of the verifier on the test machine.
+- Decided by Maurice: amendment approved; implement it.

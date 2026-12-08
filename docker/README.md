@@ -17,6 +17,14 @@ Changes from upstream:
 
 ## Start
 
+The plugin in `../plugin/c2pa_check` is mounted read-only into the
+container. Its dependency, the verifier, is installed by Composer and not
+tracked, so install it first, from the repository root:
+
+```sh
+(cd plugin/c2pa_check && composer install --no-dev)
+```
+
 ```sh
 cd docker
 cp db.env.example db.env      # then replace both change-me values

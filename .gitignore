@@ -7,3 +7,4 @@ CLAUDE.md
 /docker/config.php
 /docker/admin.local
 /.phpunit.cache/
+/plugin/c2pa_check/vendor/

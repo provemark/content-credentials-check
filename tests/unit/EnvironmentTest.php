@@ -39,13 +39,13 @@ final class EnvironmentTest extends TestCase
         string $php = '8.3.6',
         array $missingExtensions = [],
         string|false $exiftool = '/usr/bin/exiftool',
-        ?string $libDir = null,
+        ?string $vendorDir = null,
     ): array {
         return c2pa_check_environment(
             $php,
             static fn (string $ext): bool => !in_array($ext, $missingExtensions, true),
             static fn (): string|false => $exiftool,
-            $libDir ?? self::PLUGIN . '/lib/c2pa-verifier',
+            $vendorDir ?? self::PLUGIN . '/vendor',
             static fn (string $path): string => '12.76',
         );
     }
@@ -105,9 +105,9 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
-    public function ac6MissingBundledVerifierFails(): void
+    public function ac6MissingVendorDirectoryFails(): void
     {
-        $result = $this->check(libDir: sys_get_temp_dir() . '/c2pa-check-no-such-dir-' . bin2hex(random_bytes(4)));
+        $result = $this->check(vendorDir: sys_get_temp_dir() . '/c2pa-check-no-such-dir-' . bin2hex(random_bytes(4)));
 
         self::assertFalse($result['operational']);
         $verifier = self::byId($result, 'verifier');
@@ -116,9 +116,47 @@ final class EnvironmentTest extends TestCase
     }
 
     #[Test]
+    public function ac6InstalledJsonWithoutTheVerifierFails(): void
+    {
+        $vendor = $this->tempVendor('{"packages": [{"name": "other/package", "version": "v1.0.0"}]}');
+
+        $result = $this->check(vendorDir: $vendor);
+
+        $verifier = self::byId($result, 'verifier');
+        self::assertFalse($verifier['ok']);
+        self::assertSame('missing', $verifier['reason']);
+        self::assertFalse($result['operational']);
+    }
+
+    #[Test]
+    public function ac6UnreadableInstalledJsonFails(): void
+    {
+        $vendor = $this->tempVendor('{not json');
+
+        $result = $this->check(vendorDir: $vendor);
+
+        self::assertSame('missing', self::byId($result, 'verifier')['reason']);
+        self::assertFalse($result['operational']);
+    }
+
+    /** A vendor directory with the real verifier src/ and the given installed.json. */
+    private function tempVendor(string $installedJson): string
+    {
+        $vendor = sys_get_temp_dir() . '/c2pa-check-vendor-' . bin2hex(random_bytes(4));
+        mkdir($vendor . '/composer', 0777, true);
+        mkdir($vendor . '/provemark/c2pa-verifier', 0777, true);
+        symlink(
+            (string) realpath(self::PLUGIN . '/vendor/provemark/c2pa-verifier/src'),
+            $vendor . '/provemark/c2pa-verifier/src'
+        );
+        file_put_contents($vendor . '/composer/installed.json', $installedJson);
+        return $vendor;
+    }
+
+    #[Test]
     public function ac6VersionMismatchFails(): void
     {
-        $result = $this->check(libDir: __DIR__ . '/fixtures/lib-version-mismatch');
+        $result = $this->check(vendorDir: __DIR__ . '/fixtures/vendor-version-mismatch');
 
         self::assertFalse($result['operational']);
         $verifier = self::byId($result, 'verifier');
@@ -166,13 +204,13 @@ final class EnvironmentTest extends TestCase
     public function autoloaderOnlyLoadsTheVerifierNamespace(): void
     {
         require_once self::PLUGIN . '/include/autoload.php';
-        c2pa_check_register_autoloader(self::PLUGIN . '/lib/c2pa-verifier/src');
+        c2pa_check_register_autoloader(self::PLUGIN . '/vendor/provemark/c2pa-verifier/src');
 
         self::assertFalse(class_exists('Provemark\\Other\\Thing'));
         self::assertFalse(class_exists('Something\\C2paVerifier\\Verifier\\Verifier'));
         self::assertTrue(class_exists(self::VERIFIER_CLASS));
         $file = (new \ReflectionClass(self::VERIFIER_CLASS))->getFileName();
-        $base = realpath(self::PLUGIN . '/lib/c2pa-verifier/src');
+        $base = realpath(self::PLUGIN . '/vendor/provemark/c2pa-verifier/src');
         if ($file === false || $base === false) {
             self::fail('verifier class file or bundled src/ not found');
         }

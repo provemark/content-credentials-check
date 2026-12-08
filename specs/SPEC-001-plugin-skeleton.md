@@ -260,9 +260,9 @@ at least one test; every source file maps back to this spec.
 | AC3 | `tests/integration/plugin-lifecycle.sh` :: "AC3 …"; `tests/unit/EnvironmentTest.php` :: `ac3*`; `tests/unit/SetupPageTest.php` :: `ac3*`, `valuesAndStringsAreEscaped`, `everyReasonAndCheckHasAnEnglishString` (group SPEC-001) | `plugin/c2pa_check/pages/setup.php`; `include/environment.php` :: `c2pa_check_environment()`; `include/setup_page.php` :: `c2pa_check_render_environment()`, `c2pa_check_lang_strings()`; `languages/en.php` |
 | AC4 | `tests/integration/plugin-lifecycle.sh` :: "AC4 …" | `plugin/c2pa_check/pages/setup.php` (`checkperm('a')`) |
 | AC5 | `tests/unit/EnvironmentTest.php` :: `ac5PhpOlderThan83FailsWithoutLoadingTheVerifier`; `tests/unit/SetupPageTest.php` :: `ac5FailedAndNotAttemptedChecksAreShownWithTheirReason` | `include/environment.php` :: `c2pa_check_environment()` |
-| AC6 | `tests/unit/EnvironmentTest.php` :: `ac6MissingBundledVerifierFails`, `ac6VersionMismatchFails`, `ac6VerifierLoadedFromElsewhereFails`, `autoloaderOnlyLoadsTheVerifierNamespace` | `include/environment.php` :: `c2pa_check_verifier()`; `include/autoload.php` :: `c2pa_check_register_autoloader()` |
+| AC6 (amendment 1) | `tests/unit/EnvironmentTest.php` :: `ac6MissingVendorDirectoryFails`, `ac6InstalledJsonWithoutTheVerifierFails`, `ac6UnreadableInstalledJsonFails`, `ac6VersionMismatchFails`, `ac6VerifierLoadedFromElsewhereFails`, `autoloaderOnlyLoadsTheVerifierNamespace` | `include/environment.php` :: `c2pa_check_verifier()`, `c2pa_check_installed_version()`; `include/autoload.php` :: `c2pa_check_register_autoloader()` |
 | AC7 | `tests/unit/EnvironmentTest.php` :: `ac7ExiftoolNotFoundFails`; integration "AC3 check 'exiftool' passed" for the real `get_utility_path()` | `include/environment.php` :: `c2pa_check_exiftool()` |
-| AC8 | `tests/tools/bundle-verifier.test.sh` | `tools/bundle-verifier.sh`; `plugin/c2pa_check/lib/c2pa-verifier/` |
+| AC8 (amendment 1) | `tests/unit/DependencyTest.php` (5 tests, group SPEC-001) | `plugin/c2pa_check/composer.json`, `plugin/c2pa_check/composer.lock`; `docker/README.md` (install step) |
 | AC9 | `tests/integration/plugin-lifecycle.sh` :: "AC9 …" (sha256 of filestore outside `tmp/`, `CHECKSUM TABLE resource`) | — (nothing may change) |
 
 Development environment: `docker/docker-compose.yaml` mounts the plugin

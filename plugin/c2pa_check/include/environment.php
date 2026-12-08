@@ -25,7 +25,7 @@ function c2pa_check_environment(
     string $phpVersion = PHP_VERSION,
     ?callable $extensionLoaded = null,
     ?callable $exiftoolCommand = null,
-    ?string $libDir = null,
+    ?string $vendorDir = null,
     ?callable $exiftoolVersion = null,
 ): array {
     $extensionLoaded ??= static fn (string $ext): bool => extension_loaded($ext);
@@ -38,7 +38,7 @@ function c2pa_check_environment(
         exec($command . ' -ver 2>/dev/null', $output);
         return trim($output[0] ?? '');
     };
-    $libDir ??= dirname(__DIR__) . '/lib/c2pa-verifier';
+    $vendorDir ??= dirname(__DIR__) . '/vendor';
 
     $phpOk = version_compare($phpVersion, '8.3.0', '>=');
     $checks = [
@@ -49,7 +49,7 @@ function c2pa_check_environment(
         $checks[] = c2pa_check_result($ext, $loaded, $loaded ? 'ok' : 'missing', '');
     }
     $checks[] = $phpOk
-        ? c2pa_check_verifier($libDir)
+        ? c2pa_check_verifier($vendorDir)
         : c2pa_check_result('verifier', null, 'not_attempted', '');
     $checks[] = c2pa_check_exiftool($exiftoolCommand, $exiftoolVersion);
 
@@ -68,25 +68,21 @@ function c2pa_check_result(string $id, ?bool $ok, string $reason, string $value)
 }
 
 /**
- * The bundled verifier: present, loaded from the plugin, and of the version
- * named in its VERSION file.
+ * The verifier installed by Composer in the plugin's vendor/ (SPEC-001
+ * amendment 1): present, loaded from there, and of the version Composer
+ * recorded in vendor/composer/installed.json.
  *
  * @return array{id: string, ok: bool|null, reason: string, value: string}
  */
-function c2pa_check_verifier(string $libDir): array
+function c2pa_check_verifier(string $vendorDir): array
 {
     $class = 'Provemark\\C2paVerifier\\Verifier\\Verifier';
-    $src = realpath($libDir . '/src');
-    $versionFile = $libDir . '/VERSION';
+    $src = realpath($vendorDir . '/provemark/c2pa-verifier/src');
+    $expected = c2pa_check_installed_version($vendorDir . '/composer/installed.json', 'provemark/c2pa-verifier');
 
-    if ($src === false || !is_file($versionFile)) {
+    if ($src === false || $expected === null) {
         return c2pa_check_result('verifier', false, 'missing', '');
     }
-    $versionText = file_get_contents($versionFile);
-    if ($versionText === false || preg_match('/^tag: v?(\S+)$/m', $versionText, $m) !== 1) {
-        return c2pa_check_result('verifier', false, 'missing', '');
-    }
-    $expected = $m[1];
 
     try {
         if (!class_exists($class, false)) {
@@ -112,6 +108,30 @@ function c2pa_check_verifier(string $libDir): array
     return $found === $expected
         ? c2pa_check_result('verifier', true, 'ok', $found)
         : c2pa_check_result('verifier', false, 'mismatch', $found);
+}
+
+/**
+ * The version of a package as Composer recorded it in installed.json, without
+ * a leading "v"; null if the file is missing, not JSON, or does not list it.
+ * Reads data only: installed.php, which is code, is never included.
+ */
+function c2pa_check_installed_version(string $installedJson, string $package): ?string
+{
+    $text = is_file($installedJson) ? file_get_contents($installedJson) : false;
+    if ($text === false) {
+        return null;
+    }
+    $data = json_decode($text, true);
+    $packages = is_array($data) ? ($data['packages'] ?? null) : null;
+    if (!is_array($packages)) {
+        return null;
+    }
+    foreach ($packages as $entry) {
+        if (is_array($entry) && ($entry['name'] ?? null) === $package && is_string($entry['version'] ?? null)) {
+            return ltrim($entry['version'], 'v');
+        }
+    }
+    return null;
 }
 
 /**

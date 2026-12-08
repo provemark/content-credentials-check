@@ -33,7 +33,7 @@ step() {
 
 php_files() {
     git ls-files --cached --others --exclude-standard -- '*.php' \
-        | grep -v '^plugin/[^/]*/lib/'
+        | grep -v '^plugin/[^/]*/vendor/'
 }
 
 shell_files() {

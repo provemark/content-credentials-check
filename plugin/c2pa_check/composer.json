@@ -1,0 +1,16 @@
+{
+    "name": "c2pa-resourcespace/c2pa-check",
+    "description": "Dependencies of the c2pa_check ResourceSpace plugin (SPEC-001 amendment 1). Installed with composer install --no-dev; vendor/ ships in the release package.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "provemark/c2pa-verifier": "0.12.1"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.6"
+        },
+        "platform-check": false,
+        "sort-packages": true
+    }
+}
