@@ -146,3 +146,9 @@ $lang['c2pa_check_scan_outdated'] = '%n resources were checked with another veri
     . 'the cron job checks them again.';
 $lang['c2pa_check_scan_outdated_unknown'] = 'The number of resources checked with another verifier version '
     . 'could not be read.';
+
+// SPEC-011: resources read with another ExifTool version.
+$lang['c2pa_check_scan_exiftool_outdated'] = 'The metadata of %n resources was read with another ExifTool version; '
+    . 'the cron job reads it again.';
+$lang['c2pa_check_scan_exiftool_outdated_unknown'] = 'The number of resources read with another ExifTool version '
+    . 'could not be read.';

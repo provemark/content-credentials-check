@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -170,7 +170,7 @@ Filled when status becomes `implemented`.
 | AC3 | `tests/unit/ExiftoolRecheckTest.php` :: `ac3NothingToTakeOverMeansTheWholeCheck` (7 cases); `tests/integration/recheck-exiftool.sh` :: "AC3 …" | `include/privacy.php` :: `c2pa_check_stored_manifest_findings()`; `include/upload_hook.php` :: `c2pa_check_rescan_resource()` |
 | AC4 | `tests/unit/ExiftoolRecheckTest.php` :: `ac4*` (3 tests) | `include/library_scan.php` :: `c2pa_check_scan_in_order()` (`$checks`), `c2pa_check_cron_scan()` |
 | AC5 | `tests/unit/ExiftoolRecheckTest.php` :: `ac5*` (3 tests) | `include/privacy.php` :: `c2pa_check_installed_exiftool_version()`; `include/library_scan.php` :: `c2pa_check_cron_scan()` |
-| AC6 | — (step 2) | — |
+| AC6 | `tests/unit/ExiftoolRecheckTest.php` :: `ac6*` (5 tests, English and Dutch); `tests/integration/recheck-exiftool.sh` :: "AC6 …" (2 before the run, no line after) | `include/setup_page.php` :: `c2pa_check_render_scan_status()` (`data-c2pa-exiftool-outdated`); `include/library_scan.php` :: `c2pa_check_scan_exiftool_outdated_count()`, `c2pa_check_scan_count()`; `pages/setup.php`; `languages/en.php`, `languages/nl.php` (`c2pa_check_scan_exiftool_outdated`, `c2pa_check_scan_exiftool_outdated_unknown`) |
 | AC7 | `tests/integration/recheck-exiftool.sh` :: "AC7 …" | — (writes only through `c2pa_check_store_privacy_row()` and the upload hook) |
 
 Notes from implementation (step 1):
@@ -185,3 +185,6 @@ Notes from implementation (step 1):
   caught by `ac1WithoutAScannedManifestNoneIsScannedNow`; the whole check
   in place of the re-read is caught by the integration check that D's
   verification row is untouched.
+- Step 2: the two setup page lines share one renderer and one count
+  query; the mutation "a line for 0 too" was caught by the tests of both
+  lines (SPEC-009 and SPEC-011).

@@ -34,6 +34,7 @@ final class ExiftoolRecheckTest extends TestCase
         require_once self::PLUGIN . '/include/privacy.php';
         require_once self::PLUGIN . '/include/verification.php';
         require_once self::PLUGIN . '/include/library_scan.php';
+        require_once self::PLUGIN . '/include/setup_page.php';
         FakeResourceSpace::reset('');
     }
 
@@ -268,6 +269,93 @@ final class ExiftoolRecheckTest extends TestCase
         );
 
         self::assertSame([1, 2, 3], $done);
+    }
+
+    // --- AC6: the setup page ---
+
+    /** @return array<string, string> */
+    private static function lang(string $code): array
+    {
+        $lang = [];
+        require self::PLUGIN . '/languages/en.php';
+        if ($code !== 'en') {
+            require self::PLUGIN . '/languages/' . $code . '.php';
+        }
+        /** @var array<string, string> $lang */
+        return $lang;
+    }
+
+    #[Test]
+    public function ac6TheSetupPageNamesTheNumberReadWithAnotherExiftool(): void
+    {
+        foreach (['en', 'nl'] as $code) {
+            $lang = self::lang($code);
+            $html = c2pa_check_render_scan_status(0, $lang, '/rep', 0, 5);
+
+            self::assertStringContainsString('data-c2pa-exiftool-outdated="5"', $html, $code);
+            $line = str_replace('%n', '5', $lang['c2pa_check_scan_exiftool_outdated']);
+            self::assertStringContainsString(htmlspecialchars($line, ENT_QUOTES), $html, $code);
+            self::assertStringNotContainsString('data-c2pa-outdated', $html, 'the verifier line is separate');
+        }
+    }
+
+    #[Test]
+    public function ac6WithNoneThereIsNoLineAndUnreadableSaysSo(): void
+    {
+        foreach (['en', 'nl'] as $code) {
+            $lang = self::lang($code);
+
+            self::assertStringNotContainsString(
+                'data-c2pa-exiftool-outdated',
+                c2pa_check_render_scan_status(0, $lang, '/rep', 0, 0) . c2pa_check_render_scan_status(0, $lang, '/rep')
+            );
+            $html = c2pa_check_render_scan_status(0, $lang, '/rep', 0, null);
+            self::assertStringContainsString('data-c2pa-exiftool-outdated="unknown"', $html, $code);
+            self::assertStringContainsString(
+                htmlspecialchars($lang['c2pa_check_scan_exiftool_outdated_unknown'], ENT_QUOTES),
+                $html,
+                $code
+            );
+        }
+    }
+
+    #[Test]
+    public function ac6TheLineIsEscaped(): void
+    {
+        $lang = ['c2pa_check_scan_exiftool_outdated' => '<b>%n', 'c2pa_check_scan_exiftool_outdated_unknown' => '<b>?'];
+
+        $html = c2pa_check_render_scan_status(0, $lang, '/rep', 0, 2)
+            . c2pa_check_render_scan_status(0, $lang, '/rep', 0, null);
+
+        self::assertStringNotContainsString('<b>', $html);
+    }
+
+    #[Test]
+    public function ac6TheCountUsesTheConditionsOfTheSelection(): void
+    {
+        $GLOBALS['resource_deletion_state'] = 3;
+        FakeResourceSpace::$resourceRows = [['value' => '5']];
+
+        self::assertSame(5, c2pa_check_scan_exiftool_outdated_count('13.55'));
+
+        $query = FakeResourceSpace::$queries[0];
+        $sql = (string) preg_replace('/\s+/', ' ', $query['sql']);
+        self::assertStringStartsWith('SELECT COUNT(*) value FROM resource r', ltrim($sql));
+        self::assertStringContainsString('JOIN c2pa_check_privacy p ON p.resource = r.ref', $sql);
+        self::assertStringContainsString("TRIM(IFNULL(r.file_extension, '')) <> ''", $sql);
+        self::assertStringContainsString('(p.exiftool_version IS NULL OR p.exiftool_version <> ?)', $sql);
+        self::assertStringContainsString('r.archive <> ?', $sql);
+        self::assertStringNotContainsString('LIMIT', $sql);
+        self::assertSame(['i', 0, 's', '13.55', 'i', 3], $query['parameters']);
+        self::assertTrue($query['exceptionMode']);
+    }
+
+    #[Test]
+    public function ac6ACountThatCannotBeReadIsNull(): void
+    {
+        FakeResourceSpace::$queryThrows = true;
+
+        self::assertNull(c2pa_check_scan_exiftool_outdated_count('13.55'));
     }
 
     // --- AC4/AC5: the cron entry ---

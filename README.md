@@ -36,7 +36,7 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
 - **The setup page** (opened from the plugin's entry on the Plugins page) shows
   whether the plugin can work here, whether downloads can break Content
   Credentials and why, how many resources are not yet checked, and how
-  many are checked again after a verifier update.
+  many are checked or read again after a verifier or ExifTool update.
 - **The report** (linked from the setup page) counts resources per verdict
   and per kind of personal data, lists the resources that need attention,
   and offers the list as CSV. It contains resource numbers, fixed words and

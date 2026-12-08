@@ -104,12 +104,18 @@ function c2pa_check_render_downloads(?array $causes, array $lang): string
  * report, and that the scan runs with ResourceSpace's cron job. Null: the
  * number could not be read. SPEC-009 AC6: $outdated resources checked with
  * another verifier version, checked again by cron; 0 shows no line, null a
- * line saying the number could not be read.
+ * line saying the number could not be read. SPEC-011 AC6: the same for
+ * $exiftoolOutdated, resources read with another ExifTool version.
  *
  * @param array<array-key, mixed> $lang
  */
-function c2pa_check_render_scan_status(?int $notChecked, array $lang, string $reportUrl, ?int $outdated = 0): string
-{
+function c2pa_check_render_scan_status(
+    ?int $notChecked,
+    array $lang,
+    string $reportUrl,
+    ?int $outdated = 0,
+    ?int $exiftoolOutdated = 0,
+): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
 
@@ -128,16 +134,21 @@ function c2pa_check_render_scan_status(?int $notChecked, array $lang, string $re
         ));
     }
 
-    $outdatedLine = '';
-    if ($outdated === null) {
-        $outdatedLine = '<p data-c2pa-outdated="unknown">' . $t('c2pa_check_scan_outdated_unknown') . '</p>';
-    } elseif ($outdated > 0) {
-        $outdatedLine = '<p data-c2pa-outdated="' . $outdated . '">' . $e(str_replace(
+    $line = static function (?int $number, string $attribute, string $key) use ($e, $t, $lang): string {
+        if ($number === null) {
+            return '<p ' . $attribute . '="unknown">' . $t($key . '_unknown') . '</p>';
+        }
+        if ($number <= 0) {
+            return '';
+        }
+        return '<p ' . $attribute . '="' . $number . '">' . $e(str_replace(
             '%n',
-            (string) $outdated,
-            is_string($lang['c2pa_check_scan_outdated'] ?? null) ? $lang['c2pa_check_scan_outdated'] : '%n'
+            (string) $number,
+            is_string($lang[$key] ?? null) ? $lang[$key] : '%n'
         )) . '</p>';
-    }
+    };
+    $outdatedLine = $line($outdated, 'data-c2pa-outdated', 'c2pa_check_scan_outdated')
+        . $line($exiftoolOutdated, 'data-c2pa-exiftool-outdated', 'c2pa_check_scan_exiftool_outdated');
 
     return '<div class="c2pa-check-scan" data-c2pa-not-checked="' . $state . '">'
         . '<h2>' . $t('c2pa_check_scan_title') . '</h2>'

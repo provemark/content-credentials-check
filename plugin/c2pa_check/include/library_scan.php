@@ -208,12 +208,38 @@ function c2pa_check_scan_exiftool_outdated(int $afterRef, int $limit, string $ve
  */
 function c2pa_check_scan_outdated_count(string $version): ?int
 {
+    return c2pa_check_scan_count(
+        ' JOIN c2pa_check_verification v ON v.resource = r.ref',
+        ' AND (v.verifier_version IS NULL OR v.verifier_version <> ?)',
+        $version
+    );
+}
+
+/**
+ * How many resources c2pa_check_scan_exiftool_outdated() would select in
+ * all, for the setup page (SPEC-011 AC6). Null when the query fails or gives
+ * no number.
+ */
+function c2pa_check_scan_exiftool_outdated_count(string $version): ?int
+{
+    return c2pa_check_scan_count(
+        ' JOIN c2pa_check_privacy p ON p.resource = r.ref',
+        ' AND (p.exiftool_version IS NULL OR p.exiftool_version <> ?)',
+        $version
+    );
+}
+
+/**
+ * The count behind both setup page lines: the conditions of the selections,
+ * without paging.
+ */
+function c2pa_check_scan_count(string $join, string $condition, string $version): ?int
+{
     $deletedState = $GLOBALS['resource_deletion_state'] ?? null;
-    $sql = 'SELECT COUNT(*) value FROM resource r'
-        . ' JOIN c2pa_check_verification v ON v.resource = r.ref'
+    $sql = 'SELECT COUNT(*) value FROM resource r' . $join
         . ' WHERE r.ref > ?'
         . " AND TRIM(IFNULL(r.file_extension, '')) <> ''"
-        . ' AND (v.verifier_version IS NULL OR v.verifier_version <> ?)';
+        . $condition;
     $parameters = ['i', 0, 's', $version];
     if (is_int($deletedState)) {
         $sql .= ' AND r.archive <> ?';

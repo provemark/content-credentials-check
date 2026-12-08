@@ -1279,3 +1279,18 @@ README are where the disclosure lives.
   partial take-over never hides a finding; the whole check then rebuilds
   it.
 - Decided by Maurice: agreed to step 1.
+
+## 2026-12-08 — SPEC-011 step 2: the setup page line; SPEC-011 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-011 (AC6).
+- Produced: `c2pa_check_scan_exiftool_outdated_count()` and a shared
+  `c2pa_check_scan_count()`; a second line (`data-c2pa-exiftool-outdated`)
+  in `c2pa_check_render_scan_status()`, both lines through one renderer;
+  the count on `pages/setup.php`; two strings in `en.php` and `nl.php`; 5
+  unit tests; two integration checks; README; SPEC-011 `implemented`.
+- Measured: red first: 4 of 5 unit tests (the escaping test passed, as
+  there was no line yet) and the setup-page check. Green after;
+  `tools/check.sh --integration` passed. The mutation "a line for 0 too"
+  was caught by three tests (both lines).
+- Decided by Maurice: agreed to step 2.

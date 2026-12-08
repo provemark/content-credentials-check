@@ -154,3 +154,9 @@ $lang['c2pa_check_scan_outdated'] = '%n bronnen zijn gecontroleerd met een ander
     . 'de cron-taak controleert ze opnieuw.';
 $lang['c2pa_check_scan_outdated_unknown'] = 'Het aantal bronnen dat met een andere versie van de verifier is '
     . 'gecontroleerd, kon niet worden gelezen.';
+
+// SPEC-011: resources read with another ExifTool version.
+$lang['c2pa_check_scan_exiftool_outdated'] = 'De metadata van %n bronnen is gelezen met een andere versie van '
+    . 'ExifTool; de cron-taak leest die opnieuw.';
+$lang['c2pa_check_scan_exiftool_outdated_unknown'] = 'Het aantal bronnen dat met een andere versie van ExifTool is '
+    . 'gelezen, kon niet worden gelezen.';
