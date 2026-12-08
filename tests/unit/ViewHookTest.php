@@ -144,12 +144,14 @@ final class ViewHookTest extends TestCase
             'status' => 'done',
             'findings' => '[{"category":"location","where":"manifest","item":"stds.exif/exif:GPSLatitude"}]',
         ]];
+        FakeResourceSpace::$resourceRows = [['geo_lat' => null, 'geo_long' => null, 'file_extension' => 'jpg']];
         FakeResourceSpace::$permissions = ['a'];
 
         $html = self::runHook();
 
         self::assertStringContainsString('data-c2pa-privacy="done"', $html);
         self::assertCount(3, FakeResourceSpace::$queries, 'verdict, privacy and (SPEC-005) resource');
+        self::assertCount(1, FakeResourceSpace::$valueQueries, 'SPEC-005 AC9: the writable field count');
         $query = FakeResourceSpace::$queries[1];
         $select = '/^SELECT .+ FROM c2pa_check_privacy WHERE resource = \?$/';
         self::assertMatchesRegularExpression($select, $query['sql']);
@@ -225,5 +227,113 @@ final class ViewHookTest extends TestCase
 
         self::assertStringNotContainsString('data-c2pa-map-warning', self::runHook());
         self::assertCount(1, FakeResourceSpace::$queries);
+    }
+
+    // --- SPEC-005 AC9, AC10: the short line about downloads ---
+
+    private static function stripSettings(): void
+    {
+        $GLOBALS['exiftool_write'] = false;
+        $GLOBALS['exiftool_write_option'] = false;
+        $GLOBALS['force_exiftool_write_metadata'] = false;
+        $GLOBALS['exiftool_remove_existing'] = true;
+        $GLOBALS['exiftool_no_process'] = [];
+        $GLOBALS['baseurl_short'] = '/rs/';
+    }
+
+    #[Test]
+    public function spec005Ac9AdministratorWithACauseGetsTheLine(): void
+    {
+        self::stripSettings();
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$resourceRows = [['geo_lat' => null, 'geo_long' => null, 'file_extension' => 'jpg']];
+        FakeResourceSpace::$permissions = ['a'];
+
+        $html = self::runHook();
+
+        self::assertStringContainsString('data-c2pa-download-line="can-break"', $html);
+        self::assertStringContainsString('href="/rs/plugins/c2pa_check/pages/setup.php"', $html);
+        self::assertCount(1, FakeResourceSpace::$valueQueries);
+        self::assertTrue(FakeResourceSpace::$valueQueries[0]['exceptionMode'], 'query errors throw instead of exit()');
+    }
+
+    #[Test]
+    public function spec005Ac9DefaultsGiveNoLine(): void
+    {
+        // ResourceSpace's defaults; no writable mapped field (as measured, SPEC-005 AC1)
+        $GLOBALS['exiftool_write'] = true;
+        $GLOBALS['exiftool_write_option'] = false;
+        $GLOBALS['force_exiftool_write_metadata'] = false;
+        $GLOBALS['exiftool_remove_existing'] = false;
+        $GLOBALS['exiftool_no_process'] = [];
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$resourceRows = [['geo_lat' => null, 'geo_long' => null, 'file_extension' => 'jpg']];
+        FakeResourceSpace::$writableFields = '0';
+        FakeResourceSpace::$permissions = ['a'];
+
+        self::assertStringNotContainsString('data-c2pa-download-line', self::runHook());
+        self::assertCount(1, FakeResourceSpace::$valueQueries, 'the count was read');
+    }
+
+    #[Test]
+    public function spec005Ac9OtherVerdictsCauseNoFieldCount(): void
+    {
+        self::stripSettings();
+        FakeResourceSpace::$selectRows = [['status' => 'invalid'] + self::validRow()];
+        FakeResourceSpace::$permissions = ['a'];
+
+        self::assertStringNotContainsString('data-c2pa-download-line', self::runHook());
+        self::assertSame([], FakeResourceSpace::$valueQueries);
+    }
+
+    #[Test]
+    public function spec005Ac9AFailingFieldCountSaysSoAndThePanelStays(): void
+    {
+        self::stripSettings();
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$resourceRows = [['geo_lat' => null, 'geo_long' => null, 'file_extension' => 'jpg']];
+        FakeResourceSpace::$queryThrowsFor = 'resource_type_field';
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['use_error_exception'] = 'before';
+
+        $html = self::runHook();
+
+        self::assertStringContainsString('data-c2pa-status="valid"', $html);
+        self::assertStringContainsString('data-c2pa-download-line="unknown"', $html);
+        self::assertSame('before', $GLOBALS['use_error_exception']);
+    }
+
+    #[Test]
+    public function spec005Ac9NoResourceRowSaysSo(): void
+    {
+        self::stripSettings();
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$queryThrowsFor = 'FROM resource ';
+        FakeResourceSpace::$permissions = ['a'];
+
+        self::assertStringContainsString('data-c2pa-download-line="unknown"', self::runHook());
+    }
+
+    #[Test]
+    public function spec005Ac10UserGetsNoLineAndNoFieldCount(): void
+    {
+        self::stripSettings();
+        FakeResourceSpace::$selectRows = [self::validRow()];
+
+        self::assertStringNotContainsString('data-c2pa-download-line', self::runHook());
+        self::assertSame([], FakeResourceSpace::$valueQueries);
+        self::assertCount(1, FakeResourceSpace::$queries);
+    }
+
+    #[Test]
+    public function spec005Ac10ShareLinkGetsNothing(): void
+    {
+        self::stripSettings();
+        FakeResourceSpace::$selectRows = [self::validRow()];
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['k'] = 'abcdef1234';
+
+        self::assertSame('', self::runHook());
+        self::assertSame([], FakeResourceSpace::$valueQueries);
     }
 }

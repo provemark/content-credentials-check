@@ -263,6 +263,74 @@ final class PanelPrivacyTest extends TestCase
         self::assertStringNotContainsString(self::t('c2pa_check_map_warning'), $html);
     }
 
+    // --- SPEC-005 AC9, AC10: the short line about downloads ---
+
+    /** @param array<string, string|null> $verdict */
+    private static function renderLine(
+        array $verdict,
+        ?string $downloads,
+        bool $admin = true,
+        string $url = '/s',
+    ): string {
+        return c2pa_check_render_panel($verdict, self::lang(), $admin, null, null, $downloads, $url);
+    }
+
+    #[Test]
+    public function spec005Ac9ValidOrTrustedWithACauseShowsTheLineAndTheLink(): void
+    {
+        foreach (['valid', 'trusted'] as $status) {
+            $url = '/plugins/c2pa_check/pages/setup.php';
+            $html = self::renderLine(['status' => $status] + self::verdict(), 'can-break', url: $url);
+
+            self::assertStringContainsString('data-c2pa-download-line="can-break"', $html, $status);
+            self::assertSame(1, substr_count($html, self::t('c2pa_check_download_line')), $status);
+            self::assertStringContainsString('href="/plugins/c2pa_check/pages/setup.php"', $html, $status);
+        }
+    }
+
+    #[Test]
+    public function spec005Ac9SettingsThatCannotBeReadSaySo(): void
+    {
+        $html = self::renderLine(self::verdict(), 'unknown');
+
+        self::assertStringContainsString('data-c2pa-download-line="unknown"', $html);
+        self::assertStringContainsString(self::t('c2pa_check_download_line_unknown'), $html);
+        self::assertStringNotContainsString(self::t('c2pa_check_download_line') . '<', $html);
+    }
+
+    /** @return iterable<string, array{string|null, string|null, bool}> */
+    public static function noDownloadLine(): iterable
+    {
+        foreach (['invalid', 'none', 'unsupported', 'error', 'maybe'] as $status) {
+            yield "verdict $status" => [$status, 'can-break', true];
+        }
+        yield 'not checked' => [null, 'can-break', true];
+        yield 'no cause' => ['valid', null, true];
+        yield 'unknown state word' => ['valid', 'perhaps', true];
+        yield 'not an administrator' => ['valid', 'can-break', false];
+        yield 'not an administrator, unknown' => ['valid', 'unknown', false];
+    }
+
+    #[Test]
+    #[DataProvider('noDownloadLine')]
+    public function spec005Ac9NoLineOtherwise(?string $status, ?string $downloads, bool $admin): void
+    {
+        $html = $status === null
+            ? c2pa_check_render_panel(null, self::lang(), $admin, null, null, $downloads, '/s')
+            : self::renderLine(['status' => $status] + self::verdict(), $downloads, $admin);
+
+        self::assertStringNotContainsString('data-c2pa-download-line', $html);
+        self::assertStringNotContainsString(self::t('c2pa_check_download_line'), $html);
+    }
+
+    #[Test]
+    public function spec005Ac10TheLinkIsEscaped(): void
+    {
+        $html = self::renderLine(self::verdict(), 'can-break', url: '/s"><script>');
+
+        self::assertStringNotContainsString('"><script>', $html);
+    }
+
     #[Test]
     public function spec005Ac7NoWarningForAnErrorRowOrNoRowOrANonAdministrator(): void
     {

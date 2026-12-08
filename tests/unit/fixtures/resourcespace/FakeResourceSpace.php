@@ -25,6 +25,10 @@ final class FakeResourceSpace
     public static ?string $queryThrowsFor = null;
     /** @var list<string> permissions checkperm() grants */
     public static array $permissions = [];
+    /** SPEC-005 AC9: what ps_value() returns for the count of writable mapped fields */
+    public static string $writableFields = '0';
+    /** @var list<array{sql: string, exceptionMode: mixed}> ps_value() calls, apart from $queries */
+    public static array $valueQueries = [];
     /** @var list<array{sql: string, parameters: array<int, mixed>, exceptionMode: mixed}> */
     public static array $queries = [];
     /** @var list<array{int, bool, string|null, bool, string|null}> */
@@ -43,5 +47,7 @@ final class FakeResourceSpace
         self::$permissions = [];
         self::$queries = [];
         self::$paths = [];
+        self::$writableFields = '0';
+        self::$valueQueries = [];
     }
 }

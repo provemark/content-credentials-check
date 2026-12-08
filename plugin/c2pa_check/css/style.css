@@ -117,3 +117,9 @@
 .c2pa-check-report-list td {
     vertical-align: top;
 }
+
+/* SPEC-005 AC9: the short line about downloads */
+.c2pa-check-panel .c2pa-check-download-line {
+    clear: left;
+    margin-top: 0.5em;
+}

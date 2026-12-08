@@ -50,6 +50,19 @@ function checkperm($perm): bool
 
 function ps_value($query, $parameters, $default, $cache = "")
 {
+    if (str_contains($query, 'resource_type_field')) {
+        FakeResourceSpace::$valueQueries[] = [
+            'sql' => $query,
+            'exceptionMode' => $GLOBALS['use_error_exception'] ?? null,
+        ];
+        if (
+            FakeResourceSpace::$queryThrows
+            || (FakeResourceSpace::$queryThrowsFor !== null && str_contains($query, FakeResourceSpace::$queryThrowsFor))
+        ) {
+            throw new ErrorException('fake database failure');
+        }
+        return FakeResourceSpace::$writableFields;
+    }
     return FakeResourceSpace::$extension;
 }
 

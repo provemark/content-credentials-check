@@ -130,3 +130,10 @@ $lang['c2pa_check_report_col_map'] = 'Map position copied';
 $lang['c2pa_check_report_col_checked_at'] = 'Checked at';
 $lang['c2pa_check_report_yes'] = 'yes';
 $lang['c2pa_check_report_no'] = 'no';
+
+// SPEC-005 AC9: the short line on the resource page
+$lang['c2pa_check_download_line'] = 'Downloads of the original can break these Content Credentials; '
+    . 'see the plugin\'s setup page.';
+$lang['c2pa_check_download_line_unknown'] = 'Whether downloads of the original can break these Content '
+    . 'Credentials could not be worked out; see the plugin\'s setup page.';
+$lang['c2pa_check_download_line_link'] = 'Open the setup page';

@@ -37,6 +37,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
         $isAdmin = checkperm('a');
         $privacy = null;
         $resource = null;
+        $downloads = null;
         if ($isAdmin) { // SPEC-003 AC9: administrators only, so others cause no query
             $privacyRows = ps_query(
                 'SELECT status, findings FROM c2pa_check_privacy WHERE resource = ?',
@@ -52,13 +53,17 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
             } catch (Throwable) {
                 $resource = null;
             }
+            $downloads = c2pa_check_view_download_state(is_array($row) ? $row : null, $resource);
         }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
             c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
             $isAdmin,
             $privacy,
-            $resource
+            $resource,
+            $downloads,
+            (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
+                . 'plugins/c2pa_check/pages/setup.php'
         );
     } catch (Throwable) {
         $html = '';
@@ -72,4 +77,34 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
 
     echo $html;
     return false;
+}
+
+/**
+ * SPEC-005 AC9: 'can-break' when downloads of this resource's original can
+ * break its Content Credentials, 'unknown' when that cannot be worked out
+ * (settings or field count unreadable, no resource row), null otherwise.
+ * Only for the verdicts trusted and valid; no query for any other.
+ *
+ * @param array<array-key, mixed>|null $row
+ * @param array<array-key, mixed>|null $resource
+ */
+function c2pa_check_view_download_state(?array $row, ?array $resource): ?string
+{
+    if ($row === null || !in_array($row['status'] ?? null, ['trusted', 'valid'], true)) {
+        return null;
+    }
+    if ($resource === null) {
+        return 'unknown';
+    }
+    require_once __DIR__ . '/../include/download_risk.php';
+    $extension = $resource['file_extension'] ?? null;
+    $causes = c2pa_check_download_causes(
+        c2pa_check_download_settings(),
+        is_string($extension) ? $extension : null,
+        c2pa_check_writable_mapped_fields()
+    );
+    if ($causes === null) {
+        return 'unknown';
+    }
+    return $causes === [] ? null : 'can-break';
 }

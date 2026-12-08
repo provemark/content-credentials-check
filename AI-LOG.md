@@ -825,3 +825,29 @@ README are where the disclosure lives.
 - Reasoned: the report loads all checked rows at once; memory on very
   large libraries not measured.
 - Decided by Maurice: approved amendment 3 and this step.
+
+## 2026-12-08 — SPEC-005 step 3: the short line on the resource page; SPEC-005 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: finish SPEC-005 (AC9 short line, AC10 checks).
+- Produced: `c2pa_check_render_panel()` takes `$downloads` ('can-break',
+  'unknown' or null) and `$setupUrl`, and shows one line with a link to the
+  setup page for administrators when the verdict is trusted or valid;
+  `c2pa_check_view_download_state()` in `hooks/view.php` works it out from
+  the settings, the resource's extension and the writable field count
+  (read only for that case); English strings; style. Fakes: `ps_value()`
+  answers the field count and records those calls separately. Unit tests
+  in `PanelPrivacyTest` and `ViewHookTest`; `download-warnings.sh` now
+  checks the resource page of a valid and an invalid resource, as
+  administrator and as user, in every configuration, and that the plugin's
+  tables are unchanged. SPEC-005 traceability filled, status `implemented`.
+- Measured: unit tests red (missing strings and behaviour), then green.
+  Two faults in the new tests themselves: a "defaults" case that set three
+  writable fields (that is a real cause), and an older test without a
+  resource row expecting the field count. The integration checks were
+  written after the code, so red was shown by mutation: a state function
+  that always returns null fails exactly the four "can-break"/"unknown"
+  checks (a first, cruder mutation broke the whole panel and proved
+  nothing). Dropping the administrator condition fails two unit tests. All
+  static checks and the eleven integration tests pass.
+- Decided by Maurice: asked to finish this step.

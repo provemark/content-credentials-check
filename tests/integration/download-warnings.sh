@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# SPEC-005 AC1-AC6 against the development ResourceSpace in docker/: for each
-# configuration, what the plugin's setup page says about downloads, checked
+# SPEC-005 AC1-AC6, AC9 and AC10 against the development ResourceSpace in
+# docker/: for each configuration, what the plugin's setup page says about
+# downloads, and (AC9) the short line on the resource page of a valid and an
+# invalid resource, for an administrator and (AC10) a user; checked
 # against what a real download of fixture D does (AC5): with a listed cause
 # the downloaded original is Invalid for the plugin's verifier and for
 # c2patool; without one it is byte-identical to the upload.
@@ -11,8 +13,8 @@
 #
 # Needs: c2patool on PATH.
 # Usage: tests/integration/download-warnings.sh
-# Leaves behind: one uploaded test resource with an edited title, and its
-# rows. Restores config.php and the field flag. The plugin ends deactivated.
+# Leaves behind: two uploaded test resources (one with an edited title) and
+# their rows. Restores config.php and the field flag. The plugin ends deactivated.
 
 set -uo pipefail
 
@@ -29,6 +31,7 @@ marker='// c2pa_check integration test SPEC-005'
 title_field=8
 tmp="$(mktemp -d)"
 admin_jar="$tmp/admin.txt"
+user_jar="$tmp/user.txt"
 fails=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
@@ -96,11 +99,28 @@ c2patool_state() {
     c2patool "$1" 2>/dev/null | python3 -I -c 'import sys, json; print(json.load(sys.stdin).get("validation_state"))'
 }
 
+# the short line on a resource page: "can-break", "unknown" or "none"
+download_line() {
+    curl -s -b "$1" -o "$tmp/view.html" "$rs_url/pages/view.php?ref=$2"
+    grep -q 'data-c2pa-status=' "$tmp/view.html" || { echo "no-panel"; return; }
+    grep -oE 'data-c2pa-download-line="[a-z-]+"' "$tmp/view.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none
+}
+plugin_tables() { rs_sql "CHECKSUM TABLE c2pa_check_verification, c2pa_check_privacy" | cut -f2 | tr '\n' ' '; }
+
 # scenario <name> <expected setup verdict> <identical|invalid> <PHP lines>
 scenario() {
-    local name="$1" expected="$2" outcome="$3" dl="$tmp/$1.jpg" code
+    local name="$1" expected="$2" outcome="$3" dl="$tmp/$1.jpg" code line
     set_config "$4"
     check "$name: setup page says '$expected'" eq "$(setup_verdict)" "$expected"
+    case "$expected" in
+        can-break*) line=can-break ;;
+        unknown) line=unknown ;;
+        *) line=none ;;
+    esac
+    check "AC9 $name: resource page of the valid file shows '$line'" eq "$(download_line "$admin_jar" "$ref")" "$line"
+    check "AC9 $name: resource page of the invalid file shows no line" eq "$(download_line "$admin_jar" "$ref_invalid")" "none"
+    check "AC10 $name: a user sees no line" eq "$(download_line "$user_jar" "$ref")" "none"
+    check "AC10 $name: no line text for a user" not grep -q "c2pa-check-download-line" "$tmp/view.html"
     [ "$outcome" = "-" ] && return
     code="$(download "$ref" "$dl")"
     check "$name: download HTTP 200" eq "$code" "200"
@@ -126,6 +146,15 @@ ref="$(rs_api 'function=create_resource&param1=1&param2=0' | tr -d '"')"
 code="$(rs_api "function=upload_multipart&param1=$ref&param2=0&param3=0" -F "file=@$fixture" -o /dev/null -w '%{http_code}')"
 check "upload of D" eq "$code" "204"
 rs_api "function=update_field&param1=$ref&param2=$title_field&param3=Edited%20title%20(fictitious)" >/dev/null
+check "the valid resource is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $ref")" "valid"
+docker exec -i "$rs_app" exiftool -q -XMP-dc:Title=changed -o - - < "$images/C-signed.jpg" > "$tmp/C-altered.jpg"
+ref_invalid="$(rs_api 'function=create_resource&param1=1&param2=0' | tr -d '"')"
+code="$(rs_api "function=upload_multipart&param1=$ref_invalid&param2=0&param3=0" -F "file=@$tmp/C-altered.jpg" -o /dev/null -w '%{http_code}')"
+check "upload of the altered file" eq "$code" "204"
+check "the altered resource is invalid" \
+    eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $ref_invalid")" "invalid"
+rs_test_user_login "$user_jar"
+tables_before="$(plugin_tables)"
 
 # The PHP lines below are meant literally (single quotes).
 # shellcheck disable=SC2016
@@ -154,6 +183,7 @@ scenario "AC6 unreadable setting" "unknown" - '$exiftool_write = "yes"'
 }
 check "AC6 environment check still shown" grep -q 'data-operational=' "$tmp/setup.html"
 check "AC6 page shows no PHP warning" not grep -qE "Fatal error|Warning:|Notice:" "$tmp/setup.html"
+check "AC10 the pages wrote nothing to the plugin's tables" eq "$(plugin_tables)" "$tables_before"
 
 new_log="$(new_log_lines "$log_start")"
 check "no new PHP error-log entries" eq "$new_log" ""

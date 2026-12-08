@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -289,8 +289,27 @@ by the plugin.
 
 ## Traceability
 
-Filled when status becomes `implemented`.
-
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1–AC10             | —                           | —                    |
+| AC1 | `tests/unit/DownloadRiskTest.php` :: `causes` (data sets "defaults, …"), `ac1NoCauseSaysUnchanged`; `tests/integration/download-warnings.sh` ("AC1 defaults") | `plugin/c2pa_check/include/download_risk.php` :: `c2pa_check_download_causes()`; `plugin/c2pa_check/include/setup_page.php` :: `c2pa_check_render_downloads()` |
+| AC2 | `tests/unit/DownloadRiskTest.php` :: `causes`, `ac2ToAc4CausesAreListedWithTheirAdviceInOrder`; `tests/integration/download-warnings.sh` ("AC2 …") | as AC1 |
+| AC3 | `tests/unit/DownloadRiskTest.php` :: `causes`, `ac2ToAc4CausesAreListedWithTheirAdviceInOrder`; `tests/integration/download-warnings.sh` ("AC3 write optional") | as AC1; `include/download_risk.php` :: `c2pa_check_writable_mapped_fields()` |
+| AC4 | `tests/unit/DownloadRiskTest.php` :: `causes`, `ac4WriteForcedHasItsOwnAdvice`; `tests/integration/download-warnings.sh` ("AC4 …") | as AC3 |
+| AC5 | `tests/integration/download-warnings.sh` ("AC5 …": real downloads checked with the plugin's verifier and c2patool) | — |
+| AC6 | `tests/unit/DownloadRiskTest.php` :: `ac6UnreadableSettingsGiveNull`, `ac6NullSaysTheSettingsCouldNotBeChecked`; `tests/integration/download-warnings.sh` ("AC6 …") | as AC1; `include/download_risk.php` :: `c2pa_check_download_settings()` |
+| AC7 | `tests/unit/PanelPrivacyTest.php` :: `spec005Ac7FileLocationAndMapPositionGiveTheWarning`, `spec005Ac7NoWarningOtherwise`, `spec005Ac7NoWarningForAnErrorRowOrNoRowOrANonAdministrator`; `tests/unit/ViewHookTest.php` :: `spec005AdministratorGetsTheMapWarning`; `tests/integration/map-warning.sh` ("AC7 …") | `include/panel.php` :: `c2pa_check_render_privacy()`; `hooks/view.php` :: `HookC2pa_checkViewCustompanels()` |
+| AC8 | `tests/unit/ViewHookTest.php` :: `spec005Ac8AFailingResourceQueryLeavesThePanelWithoutTheWarning` | `hooks/view.php` (inner try around the resource query) |
+| AC9 | `tests/unit/PanelPrivacyTest.php` :: `spec005Ac9ValidOrTrustedWithACauseShowsTheLineAndTheLink`, `spec005Ac9SettingsThatCannotBeReadSaySo`, `spec005Ac9NoLineOtherwise`; `tests/unit/ViewHookTest.php` :: `spec005Ac9AdministratorWithACauseGetsTheLine`, `spec005Ac9DefaultsGiveNoLine`, `spec005Ac9OtherVerdictsCauseNoFieldCount`, `spec005Ac9AFailingFieldCountSaysSoAndThePanelStays`, `spec005Ac9NoResourceRowSaysSo`; `tests/integration/download-warnings.sh` ("AC9 …") | `include/panel.php` :: `c2pa_check_render_panel()` (`$downloads`, `$setupUrl`); `hooks/view.php` :: `c2pa_check_view_download_state()` |
+| AC10 | `tests/unit/DownloadRiskTest.php` :: `ac10EveryStringIsEscaped`; `tests/unit/PanelPrivacyTest.php` :: `spec005Ac10TheLinkIsEscaped`; `tests/unit/ViewHookTest.php` :: `spec005UserCausesNoResourceQuery`, `spec005Ac10UserGetsNoLineAndNoFieldCount`, `spec005Ac10ShareLinkGetsNothing`; `tests/integration/download-warnings.sh` ("AC10 …"); `tests/integration/map-warning.sh` ("AC10 …") | `hooks/view.php`; `include/panel.php` |
+
+Development environment: `docker/docker-compose.yaml`; `download-warnings.sh`
+needs c2patool on the host. All checks: `tools/check.sh --integration`.
+
+Notes from implementation:
+
+- AC9 without a resource row (the query failed): the line says the risk
+  could not be worked out, rather than guessing from the settings alone.
+- The field count is read only for an administrator viewing a trusted or
+  valid resource, so other page views cause no extra query.
+- AC10 "no setting changes" is checked through the configurations the test
+  itself sets in `docker/config.php`; the plugin reads globals only.

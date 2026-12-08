@@ -16,6 +16,9 @@ declare(strict_types=1);
  * @param array<string, string>        $lang
  * @param array<array-key, mixed>|null $privacy  the SPEC-003 row; shown to administrators only
  * @param array<array-key, mixed>|null $resource geo_lat, geo_long, file_extension (SPEC-005); administrators only
+ * @param string|null                  $downloads SPEC-005 AC9: 'can-break' or 'unknown' for the short line about
+ *                                                downloads (administrators, verdict trusted or valid); null: none
+ * @param string                       $setupUrl  the plugin's setup page, linked from that line
  */
 function c2pa_check_render_panel(
     ?array $row,
@@ -23,6 +26,8 @@ function c2pa_check_render_panel(
     bool $isAdmin,
     ?array $privacy = null,
     ?array $resource = null,
+    ?string $downloads = null,
+    string $setupUrl = '',
 ): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e($lang[$key] ?? $key);
@@ -83,6 +88,15 @@ function c2pa_check_render_panel(
             }
             $html .= '</div>';
         }
+    }
+
+    if (
+        $isAdmin && in_array($status, ['trusted', 'valid'], true)
+        && ($downloads === 'can-break' || $downloads === 'unknown')
+    ) {
+        $html .= '<p class="c2pa-check-download-line" data-c2pa-download-line="' . $downloads . '">'
+            . $t($downloads === 'can-break' ? 'c2pa_check_download_line' : 'c2pa_check_download_line_unknown')
+            . ' <a href="' . $e($setupUrl) . '">' . $t('c2pa_check_download_line_link') . '</a></p>';
     }
 
     if ($isAdmin && $privacy !== null) {
