@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -185,7 +185,7 @@ Filled when status becomes `implemented`.
 | AC3 | `tests/unit/RecheckTest.php` :: `ac3*` (5 tests), `aResultRowStillTakesTheVersionTheVerifierReports`; `tests/integration/recheck.sh` :: "AC3 …" | `include/verification.php` :: `c2pa_check_verify_resource()`, `c2pa_check_installed_verifier_version()` |
 | AC4 | `tests/unit/RecheckTest.php` :: `ac4*` (4 tests) | `include/library_scan.php` :: `c2pa_check_scan_in_order()`, `c2pa_check_cron_scan()` |
 | AC5 | `tests/unit/RecheckTest.php` :: `ac5*` (4 tests); `tests/unit/LibraryScanTest.php` :: `ac4NotOperationalChecksNothingAndQueriesNothing` | `include/library_scan.php` :: `c2pa_check_cron_scan()`; `include/verification.php` :: `c2pa_check_installed_verifier_version()` |
-| AC6 | — (step 2) | — |
+| AC6 | `tests/unit/RecheckTest.php` :: `ac6*` (6 tests, English and Dutch); `tests/integration/recheck.sh` :: "AC6 …" (2 before the run, no line after) | `include/setup_page.php` :: `c2pa_check_render_scan_status()` (`data-c2pa-outdated`); `include/library_scan.php` :: `c2pa_check_scan_outdated_count()`, `c2pa_check_scan_query()`; `pages/setup.php`; `languages/en.php`, `languages/nl.php` (`c2pa_check_scan_outdated`, `c2pa_check_scan_outdated_unknown`) |
 | AC7 | `tests/integration/recheck.sh` :: "AC7 …"; the SPEC-006 AC10 tests unchanged | — (no new write; the re-check is `c2pa_check_upload_hook()`) |
 
 Notes from implementation (step 1):
@@ -195,3 +195,7 @@ Notes from implementation (step 1):
   from v0.12.1), so the runs it measures start from a settled library.
 - A failed first selection does not stop the second: each selection that
   fails selects nothing (AC5), and the other still runs.
+- Step 2: without an installed verifier version the setup page shows no
+  line, because then nothing is checked again (AC5). Two AC6 unit tests
+  (no line for 0; the line is escaped) passed before the code, as there
+  was no line at all; the mutation "a line for 0 too" was caught.

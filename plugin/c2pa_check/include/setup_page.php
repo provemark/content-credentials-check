@@ -102,11 +102,13 @@ function c2pa_check_render_downloads(?array $causes, array $lang): string
 /**
  * SPEC-006 AC9: how many resources are not yet checked, a link to the
  * report, and that the scan runs with ResourceSpace's cron job. Null: the
- * number could not be read.
+ * number could not be read. SPEC-009 AC6: $outdated resources checked with
+ * another verifier version, checked again by cron; 0 shows no line, null a
+ * line saying the number could not be read.
  *
  * @param array<array-key, mixed> $lang
  */
-function c2pa_check_render_scan_status(?int $notChecked, array $lang, string $reportUrl): string
+function c2pa_check_render_scan_status(?int $notChecked, array $lang, string $reportUrl, ?int $outdated = 0): string
 {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
@@ -126,9 +128,21 @@ function c2pa_check_render_scan_status(?int $notChecked, array $lang, string $re
         ));
     }
 
+    $outdatedLine = '';
+    if ($outdated === null) {
+        $outdatedLine = '<p data-c2pa-outdated="unknown">' . $t('c2pa_check_scan_outdated_unknown') . '</p>';
+    } elseif ($outdated > 0) {
+        $outdatedLine = '<p data-c2pa-outdated="' . $outdated . '">' . $e(str_replace(
+            '%n',
+            (string) $outdated,
+            is_string($lang['c2pa_check_scan_outdated'] ?? null) ? $lang['c2pa_check_scan_outdated'] : '%n'
+        )) . '</p>';
+    }
+
     return '<div class="c2pa-check-scan" data-c2pa-not-checked="' . $state . '">'
         . '<h2>' . $t('c2pa_check_scan_title') . '</h2>'
         . '<p>' . $text . ' ' . $t('c2pa_check_scan_cron') . ' <code>batch/cron.php</code></p>'
+        . $outdatedLine
         . '<p><a href="' . $e($reportUrl) . '">' . $t('c2pa_check_scan_report_link') . '</a></p>'
         . '</div>';
 }

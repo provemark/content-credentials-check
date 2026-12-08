@@ -165,18 +165,57 @@ function c2pa_check_scan_select(
     $sql .= ' ORDER BY r.ref LIMIT ?';
     array_push($parameters, 'i', $limit);
 
+    $rows = c2pa_check_scan_query($sql, $parameters);
+    if ($rows === null) {
+        return null;
+    }
+    $refs = [];
+    foreach ($rows as $row) {
+        $value = is_array($row) ? ($row['value'] ?? null) : null;
+        if (is_numeric($value) && (int) $value > 0) {
+            $refs[] = (int) $value;
+        }
+    }
+    return $refs;
+}
+
+/**
+ * How many resources c2pa_check_scan_outdated() would select in all, for the
+ * setup page (SPEC-009 AC6). Null when the query fails or gives no number.
+ */
+function c2pa_check_scan_outdated_count(string $version): ?int
+{
+    $deletedState = $GLOBALS['resource_deletion_state'] ?? null;
+    $sql = 'SELECT COUNT(*) value FROM resource r'
+        . ' JOIN c2pa_check_verification v ON v.resource = r.ref'
+        . ' WHERE r.ref > ?'
+        . " AND TRIM(IFNULL(r.file_extension, '')) <> ''"
+        . ' AND (v.verifier_version IS NULL OR v.verifier_version <> ?)';
+    $parameters = ['i', 0, 's', $version];
+    if (is_int($deletedState)) {
+        $sql .= ' AND r.archive <> ?';
+        array_push($parameters, 'i', $deletedState);
+    }
+
+    $rows = c2pa_check_scan_query($sql, $parameters);
+    $value = is_array($rows) && is_array($rows[0] ?? null) ? ($rows[0]['value'] ?? null) : null;
+    return is_numeric($value) ? (int) $value : null;
+}
+
+/**
+ * ps_query() with errorhandler() throwing instead of exit() while it runs;
+ * null when it fails.
+ *
+ * @param list<int|string> $parameters
+ * @return array<mixed>|null
+ */
+function c2pa_check_scan_query(string $sql, array $parameters): ?array
+{
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true;
     try {
-        $refs = [];
-        foreach (ps_query($sql, $parameters) as $row) {
-            $value = is_array($row) ? ($row['value'] ?? null) : null;
-            if (is_numeric($value) && (int) $value > 0) {
-                $refs[] = (int) $value;
-            }
-        }
-        return $refs;
+        return ps_query($sql, $parameters);
     } catch (Throwable) {
         return null;
     } finally {

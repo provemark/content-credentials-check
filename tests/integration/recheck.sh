@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPEC-009 AC1-AC3 and AC7 against the development ResourceSpace in docker/:
+# SPEC-009 AC1-AC3, AC6 and AC7 against the development ResourceSpace in docker/:
 # a row from another verifier version is checked again by ResourceSpace's
 # cron job (batch/cron.php) and then left alone; an error row records the
 # installed version, so a missing original is retried once per version.
@@ -108,6 +108,13 @@ rs_sql "UPDATE c2pa_check_verification
             file_sha256 = NULL, file_size = NULL, verifier_version = NULL
         WHERE resource = $r_missing"
 
+# --- AC6: the setup page names the two outdated resources ---
+outdated_on_page() {
+    curl -s -b "$admin_jar" "$rs_url/plugins/c2pa_check/pages/setup.php" \
+        | grep -oE 'data-c2pa-outdated="[^"]*"' || true
+}
+check "AC6 setup page: 2 resources checked with another version" eq "$(outdated_on_page)" 'data-c2pa-outdated="2"'
+
 # --- AC2: a resource with current rows ---
 r_current="$(upload "$images/D-signed-personal.jpg")"
 current_times="$(times "$r_current")"
@@ -125,6 +132,8 @@ check "AC3 the missing original's error row records the installed version" eq \
     "error file_missing $version"
 check "AC4 cron completed" grep -q "All tasks complete" "$tmp/cron-recheck.out"
 check "no PHP error in the cron output" not grep -qiE "fatal|warning:|notice:|deprecated:" "$tmp/cron-recheck.out"
+
+check "AC6 setup page after the run: no line" eq "$(outdated_on_page)" ""
 
 # --- AC2/AC3: the next run leaves them alone ---
 old_times="$(times "$r_old")"

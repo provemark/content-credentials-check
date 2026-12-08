@@ -140,3 +140,9 @@ $lang['c2pa_check_download_line_link'] = 'Open the setup page';
 
 // SPEC-007: ExifTool did not answer within the time limit
 $lang['c2pa_check_reason_timed_out'] = 'Did not answer in time';
+
+// SPEC-009: resources checked with another verifier version.
+$lang['c2pa_check_scan_outdated'] = '%n resources were checked with another verifier version; '
+    . 'the cron job checks them again.';
+$lang['c2pa_check_scan_outdated_unknown'] = 'The number of resources checked with another verifier version '
+    . 'could not be read.';

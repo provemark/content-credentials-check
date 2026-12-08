@@ -1140,3 +1140,22 @@ README are where the disclosure lives.
   not from `Verifier::VERSION`, so no verifier file is loaded for a
   missing file; the check already compares the two (SPEC-001 AC6).
 - Decided by Maurice: agreed to step 1.
+
+## 2026-12-08 — SPEC-009 step 2: the setup page line; SPEC-009 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-009 (AC6).
+- Produced: `c2pa_check_scan_outdated_count()` and a shared query runner
+  `c2pa_check_scan_query()` in `include/library_scan.php`; a line
+  (`data-c2pa-outdated`) in `c2pa_check_render_scan_status()`; the count
+  on `pages/setup.php`; two strings in `en.php` and `nl.php`; 6 tests in
+  `tests/unit/RecheckTest.php`; two checks in
+  `tests/integration/recheck.sh`; README; SPEC-009 `implemented`,
+  traceability complete.
+- Measured: red first: 4 of 6 unit tests and the setup-page check (the
+  other two assert the absence of a line that did not exist yet). Green
+  after; `tools/check.sh --integration` passed. The mutation "a line for
+  0 too" was caught by `ac6WithoutOutdatedResourcesThereIsNoLine`.
+- Reasoned: without an installed version the page shows no line, since
+  nothing would be checked again; the report is unchanged (out of scope).
+- Decided by Maurice: agreed to step 2.

@@ -32,6 +32,7 @@ final class RecheckTest extends TestCase
         require_once __DIR__ . '/fixtures/resourcespace/fakes.php';
         require_once self::PLUGIN . '/include/verification.php';
         require_once self::PLUGIN . '/include/library_scan.php';
+        require_once self::PLUGIN . '/include/setup_page.php';
         FakeResourceSpace::reset('');
     }
 
@@ -317,6 +318,101 @@ final class RecheckTest extends TestCase
         );
 
         self::assertSame([4], $checked);
+    }
+
+    // --- AC6: the setup page ---
+
+    /** @return array<string, string> */
+    private static function lang(string $code): array
+    {
+        $lang = [];
+        require self::PLUGIN . '/languages/en.php';
+        if ($code !== 'en') {
+            require self::PLUGIN . '/languages/' . $code . '.php';
+        }
+        /** @var array<string, string> $lang */
+        return $lang;
+    }
+
+    #[Test]
+    public function ac6TheSetupPageNamesTheNumberOfOutdatedResources(): void
+    {
+        foreach (['en', 'nl'] as $code) {
+            $lang = self::lang($code);
+            $html = c2pa_check_render_scan_status(0, $lang, '/rep', 4);
+
+            self::assertStringContainsString('data-c2pa-outdated="4"', $html, $code);
+            $line = str_replace('%n', '4', $lang['c2pa_check_scan_outdated']);
+            self::assertStringContainsString(htmlspecialchars($line, ENT_QUOTES), $html, $code);
+            self::assertStringContainsString('data-c2pa-not-checked="0"', $html, 'the SPEC-006 line stays');
+        }
+    }
+
+    #[Test]
+    public function ac6WithoutOutdatedResourcesThereIsNoLine(): void
+    {
+        $lang = self::lang('en');
+
+        self::assertStringNotContainsString('data-c2pa-outdated', c2pa_check_render_scan_status(3, $lang, '/rep', 0));
+        self::assertStringNotContainsString('data-c2pa-outdated', c2pa_check_render_scan_status(3, $lang, '/rep'));
+    }
+
+    #[Test]
+    public function ac6ANumberThatCannotBeReadSaysSo(): void
+    {
+        foreach (['en', 'nl'] as $code) {
+            $lang = self::lang($code);
+            $html = c2pa_check_render_scan_status(0, $lang, '/rep', null);
+
+            self::assertStringContainsString('data-c2pa-outdated="unknown"', $html, $code);
+            self::assertStringContainsString(
+                htmlspecialchars($lang['c2pa_check_scan_outdated_unknown'], ENT_QUOTES),
+                $html,
+                $code
+            );
+        }
+    }
+
+    #[Test]
+    public function ac6TheLineIsEscaped(): void
+    {
+        $lang = ['c2pa_check_scan_outdated' => '<b>%n', 'c2pa_check_scan_outdated_unknown' => '<b>?'];
+
+        $html = c2pa_check_render_scan_status(0, $lang, '/rep', 2)
+            . c2pa_check_render_scan_status(0, $lang, '/rep', null);
+
+        self::assertStringNotContainsString('<b>', $html);
+    }
+
+    #[Test]
+    public function ac6TheCountUsesTheConditionsOfTheSelection(): void
+    {
+        $GLOBALS['resource_deletion_state'] = 3;
+        FakeResourceSpace::$resourceRows = [['value' => '4']];
+
+        self::assertSame(4, c2pa_check_scan_outdated_count('0.13.0'));
+
+        $query = FakeResourceSpace::$queries[0];
+        $sql = (string) preg_replace('/\s+/', ' ', $query['sql']);
+        self::assertStringStartsWith('SELECT COUNT(*) value FROM resource r', ltrim($sql));
+        self::assertStringContainsString('JOIN c2pa_check_verification v ON v.resource = r.ref', $sql);
+        self::assertStringContainsString('r.ref > ?', $sql);
+        self::assertStringContainsString("TRIM(IFNULL(r.file_extension, '')) <> ''", $sql);
+        self::assertStringContainsString('(v.verifier_version IS NULL OR v.verifier_version <> ?)', $sql);
+        self::assertStringContainsString('r.archive <> ?', $sql);
+        self::assertStringNotContainsString('LIMIT', $sql);
+        self::assertSame(['i', 0, 's', '0.13.0', 'i', 3], $query['parameters']);
+        self::assertTrue($query['exceptionMode']);
+    }
+
+    #[Test]
+    public function ac6ACountThatCannotBeReadIsNull(): void
+    {
+        FakeResourceSpace::$resourceRows = [['value' => 'x']];
+        self::assertNull(c2pa_check_scan_outdated_count('0.13.0'));
+
+        FakeResourceSpace::$queryThrows = true;
+        self::assertNull(c2pa_check_scan_outdated_count('0.13.0'));
     }
 
     // --- AC5: the cron entry ---
