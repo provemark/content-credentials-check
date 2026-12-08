@@ -1037,3 +1037,20 @@ README are where the disclosure lives.
   English text, so "the other language is absent" is meaningful.
 - Decided by Maurice: approved SPEC-008 with "Content Credentials"
   untranslated; agreed to commit the Dutch file as written.
+
+## 2026-12-08 — SPEC-001 amendment 4 drafted: verifier 0.13.0
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: update to the new verifier release (0.13.0, TIFF).
+- Produced: SPEC-001 amendment 4, status `draft`: AC8 pins `0.13.0`
+  (commit `3ac7caf`), version checks in tests read the lock, a signed
+  test TIFF and AC15 (TIFF verified, and invalid after one changed byte);
+  re-checking existing resources stays out of scope.
+- Measured: `v0.13.0` tagged in the verifier and listed on Packagist; the
+  plugin constructs the verifier without arguments and maps only format
+  `unknown` to `unsupported`.
+- Reasoned: AC8 names the exact version, so the update changes an
+  approved criterion and needs an approved amendment, not only a lock
+  file change (an earlier statement in the conversation that no spec was
+  needed was wrong).
+- Decided by Maurice: asked for the upgrade; the amendment awaits approval.

@@ -655,3 +655,93 @@ page; the criterion names one page because there was one.
 ### Open questions
 
 - None.
+
+## Amendment 4 — verifier 0.13.0 (TIFF)
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | draft                         |
+| Proposed | 2026-12-08                    |
+| Approved | —                             |
+
+When approved, the criteria below replace AC8 as replaced in amendment 1
+and add AC15; that text stays as the record of what was approved and
+built.
+
+### Problem
+
+AC8 (amendment 1) pins `provemark/c2pa-verifier` at exactly `0.12.1`.
+Version 0.13.0 was released on 2026-12-08 (tag `v0.13.0`, commit
+`3ac7caf7fa9d78f218363c9dda7bc82c2ee7eda2`; listed on Packagist). Its
+changelog: TIFF is read and verified (SPEC-093 of the verifier), the
+report's `format` has a new value `tiff`, and the `Verifier` constructor
+has a new last parameter. Measured by the verifier against `v0.12.1` over
+all its fixtures: verdicts change only for TIFF files.
+
+For this plugin: v0.12.1 reports `format: unknown` for a TIFF, so the
+plugin stores `unsupported` (`docs/measurements/2026-12-08-performance.md`,
+`docs/upstream/verifier-tiff.md`). Museums and archives keep their masters
+as TIFF. The plugin constructs the verifier without arguments
+(`include/verification.php`), so the new parameter needs no change; it
+maps only `unknown` to `unsupported`, so `tiff` gets a verdict.
+
+### Changes
+
+- `plugin/c2pa_check/composer.json` requires exactly `0.13.0`;
+  `composer.lock` is updated with `composer update`.
+- Tests that check the version of the installed verifier
+  (`tests/integration/verify-on-upload.sh`, `plugin-lifecycle.sh`,
+  `view-panel.sh`, `tests/unit/EnvironmentTest.php`) read it from
+  `composer.lock` instead of a fixed `0.12.1`, so that a later update
+  changes AC8 and its test only. Tests that pass `0.12.1` as made-up data
+  are unchanged.
+- A neutral test TIFF, signed with the test signer
+  (`tests/fixtures/make-fixtures.sh`, classic little-endian TIFF, small).
+- The TIFF part of `tests/measurements/performance.sh` is run again with
+  0.13.0 and recorded as a new measurement under `docs/measurements/`.
+- README limitation and `docs/upstream/verifier-tiff.md` brought up to
+  date.
+
+**Out of scope** (each needs its own spec before it may be built)
+
+- Re-checking resources already stored as `unsupported` (or with any
+  verdict) under 0.12.1. They keep their row until re-checked; SPEC-006
+  only checks resources without a row.
+- DNG: read by the verifier as TIFF, but measured by nobody; the README
+  says so.
+
+### Acceptance criteria, replaced or added
+
+- **AC8 (replaced again) — Dependency declared and pinned**
+  - Given `plugin/c2pa_check/composer.json` and `composer.lock`
+  - When they are read (unit test)
+  - Then `require` holds only `provemark/c2pa-verifier` with the exact
+    constraint `0.13.0`, `config.platform-check` is `false`, and the lock
+    pins the package at `v0.13.0`, commit `3ac7caf…`.
+  - And when `composer install --no-dev` has run in `plugin/c2pa_check/`
+  - Then `vendor/provemark/c2pa-verifier/src/` is byte-identical to `src/`
+    of `git archive v0.13.0` of the verifier, and
+    `vendor/composer/platform_check.php` does not exist.
+
+- **AC15 — A signed TIFF is verified** (integration)
+  - Given the plugin is active and the signed test TIFF is uploaded
+  - Then its row has `format` `tiff` and the same verdict as for the
+    signed test JPEG (`valid`, with `signingCredential.untrusted` only as
+    the test signer's status)
+  - And the same TIFF with one byte of image data changed gets `invalid`
+    with `assertion.dataHash.mismatch`.
+
+- **AC3, AC6, AC12 and the rest:** unchanged.
+
+### References
+
+- Verifier: tag `v0.13.0`, `CHANGELOG.md` section 0.13.0; its SPEC-093.
+- Packagist: `provemark/c2pa-verifier` (v0.13.0 listed, 2026-12-08).
+- `docs/upstream/verifier-tiff.md`; `include/verification.php`
+  (`format` `unknown` → `unsupported`).
+
+### Open questions
+
+- **Re-checking existing resources** (non-blocker): needed for TIFFs
+  stored as `unsupported` before this update; its own spec, when Maurice
+  asks for it.
