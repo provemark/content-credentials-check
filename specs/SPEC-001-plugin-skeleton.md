@@ -480,6 +480,7 @@ nor scanned, and nothing says so.
   - Then each answers either HTTP 200 with an empty body, or (only
     `pages/setup.php`) ResourceSpace's redirect to the login page; no
     answer is HTTP 500, and the Apache error log gains no entry.
+  - *Replaced by "AC12, revised" below once that is approved.*
 
 - **AC13 — Rows go with the resource** *(happy path and error path)*
   - Given a resource with a row in both plugin tables
@@ -498,6 +499,47 @@ nor scanned, and nothing says so.
     development installation the plugins page offers no group selection
     for the plugin and an upload by a user of a non-administrator group is
     verified and scanned (integration test).
+
+### AC12, revised (draft)
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | draft                         |
+| Proposed | 2026-12-08                    |
+| Approved | —                             |
+
+**Why.** Measured while building AC11 (2026-12-08): after pruning, the
+`bin/` scripts are gone, but 7 of the 135 PHP files the HTTP test requested
+answer HTTP 500: classes in the verifier's `src/` that extend a class or
+implement an interface, for example
+`src/Container/WavManifestStoreExtractor.php` (extends
+`RiffManifestStoreExtractor`) and `src/Trust/NoRevocationSource.php`
+(implements `RevocationSource`). Requested on their own there is no
+autoloader, so PHP stops at the declaration with
+`Uncaught Error: Class "…" not found` or `Interface "…" not found` and
+writes one line to the error log. No code of the verifier runs. `src/` is
+what the plugin needs, so these files cannot be removed, and a `.htaccess`
+has no effect in this installation (see open questions). The remaining
+effect is that anyone can add lines to the error log by requesting them.
+
+**Revised criterion.**
+
+- **AC12 — No plugin file does anything over HTTP**
+  - Given the plugin is active in the development installation
+  - When every `.php` file under `plugin/c2pa_check/` (including
+    `vendor/`) is requested over HTTP without logging in
+  - Then each answers in one of three ways, and no other:
+    - HTTP 200 with an empty body;
+    - only `pages/setup.php`: ResourceSpace's redirect to the login page;
+    - only a file under `vendor/provemark/c2pa-verifier/src/`: HTTP 500
+      with an empty body, where the one new error-log entry for that
+      request is `PHP Fatal error:  Uncaught Error: Class "…" not found`
+      or `Interface "…" not found`, the name is in the namespace
+      `Provemark\C2paVerifier\`, and the file and line it names are that
+      file's own class declaration.
+  - And the Apache error log gains no other entry.
+  - And the test prints how many files answered in the third way, so a
+    change in that number is visible.
 
 ### References
 

@@ -555,3 +555,19 @@ README are where the disclosure lives.
 - Produced: amendment 2 set to `approved`, open question resolved; a
   pointer to the amendment under AC10 of SPEC-002 and SPEC-003.
 - Decided by Maurice: approved amendment 2, prune script in `tools/`.
+
+## 2026-12-08 — SPEC-001 amendment 2: AC12 revision drafted
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft a revision of AC12 after the HTTP test showed it cannot be
+  met as approved.
+- Produced: "AC12, revised" in amendment 2, status `draft`.
+- Measured: with the verifier pruned to `src/`, `LICENSE` and
+  `composer.json`, 7 of 135 PHP files answer HTTP 500 when requested on
+  their own: classes in `src/` whose parent class or interface is not
+  loaded without an autoloader (fatal error at the declaration, one
+  error-log line each). No verifier code runs.
+- Reasoned: `src/` must ship and a `.htaccess` has no effect here, so the
+  criterion accepts exactly that error, at that place, for `src/` only.
+- Decided by Maurice: asked for this draft. Step 1 (prune script, tests)
+  is built but not committed until the revision is decided.
