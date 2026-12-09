@@ -1429,3 +1429,20 @@ README are where the disclosure lives.
   those in the development installation, no PHP line in the error log;
   about 20 seconds; no container or volume left.
 - Decided by Maurice: akkoord on step 2, with `--release`.
+
+## 2026-12-09 — Plan: the plugin on signed files from real writers
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a measurement plan for real files with Content Credentials,
+  outside the repository.
+- Produced: `docs/measurements/2026-12-09-real-world-files-plan.md`.
+  Nothing run yet.
+- Measured: read only. The verifier at `v0.13.0` holds 34 real-world files
+  (`tests/Fixtures/writers/` 8, `public-testfiles/` 26; 31.4 MiB) with
+  origin and licence documented, and `c2patool` 0.29.0 JSON for 31 of
+  them.
+- Reasoned: using the verifier's corpus means no new downloads and no
+  third-party files in this repository; differences are classified
+  (plugin fault, rule gap, expected divergence, oracle limit) and only
+  categories and tag names are recorded, never values.
+- Decided by Maurice: asked for the plan.
