@@ -1624,3 +1624,27 @@ README are where the disclosure lives.
   `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 3, and to finish it after the
   interruption.
+
+## 2026-12-09 — Draft SPEC-014: maker notes and embedded images
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-014 for maker notes, bytes after the image and
+  embedded images in the file.
+- Produced: `specs/SPEC-014-maker-notes-and-embedded-images.md`, status
+  draft: ExifTool called with `-G0:1`; categories `maker_note` and
+  `embedded_image`; serial numbers and owner names inside maker notes;
+  rules version 3; fixture H; AC1 to AC8. Bytes after the image left out
+  of scope.
+- Measured (ExifTool 12.76 in the development image, six corpus files
+  read from the verifier repository at `v0.13.0`, not kept): Nikon's maker
+  note as family-0 `MakerNotes`; Google's as
+  `XMP-GCamera:HdrPlusMakernote` (13.55: `HDRPlusMakerNote`); EXIF
+  thumbnails in four files, a Photoshop thumbnail in one, MPF images in
+  two; `-G0:1` key forms; an unknown trailer reported only by `-v` and
+  `-htmlDump`; ExifTool cannot write a maker note with binary content
+  through `MakerNoteUnknownText`; it can write both thumbnails; fixtures
+  A to G carry none of these.
+- Reasoned: a self-made Canon-form maker note written by the fixture
+  script should be decoded by ExifTool; not yet measured, step 1 stops if
+  it is not.
+- Decided by Maurice: asked for the draft; not yet approved.
