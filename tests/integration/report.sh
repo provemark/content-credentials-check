@@ -75,7 +75,7 @@ import sys, json, base64
 deleted = int(sys.argv[1])
 cats = ["location", "device_serial", "person_name", "contact", "identity"]
 places_order = ["file", "manifest", "ingredient_manifest"]
-verdicts = ["trusted", "valid", "invalid", "none", "unsupported", "error"]
+verdicts = ["trusted", "valid", "expired", "invalid", "none", "unsupported", "error"]  # expired: SPEC-013
 out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
        "verdict": {v: 0 for v in verdicts}, "cat": {c: {"file": 0, "credentials": 0} for c in cats},
        "map": 0, "list": []}
@@ -108,7 +108,7 @@ for line in sys.stdin:
     mapped = "file" in where.get("location", set()) and num(lat) and num(lon)
     if mapped: out["map"] += 1
     shown = "error" if broken else verdict
-    if shown in ("invalid", "error") or where or mapped:
+    if shown in ("invalid", "expired", "error") or where or mapped:
         places = ";".join(c + ":" + "+".join(p for p in places_order if p in where[c]) for c in cats if c in where)
         out["list"].append([ref, shown, places, "yes" if mapped else "no", at])
 print(json.dumps(out))

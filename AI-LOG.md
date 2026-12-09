@@ -1518,3 +1518,19 @@ README are where the disclosure lives.
   fixed; then `tools/check.sh` and the new integration test passed.
 - Reasoned: a failing `timeStamp.*` code gives `none`, never `trusted`.
 - Decided by Maurice: akkoord on step 1.
+
+## 2026-12-09 — SPEC-013 step 2: show the verdict expired
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-013 (AC4, AC5).
+- Produced: panel (verdict text, time-stamp sentence, failure list,
+  download line), view hook (reads the two columns, download state for
+  `expired`), report and CSV (`expired` counted and listed), English and
+  Dutch strings, the true text for `signingCredential.expired`; README
+  (verdicts, Limitations); `tests/unit/ExpiredDisplayTest.php`;
+  `tests/integration/expired-upload.sh` extended to the pages;
+  `ReportTest.php` and the oracle of `tests/integration/report.sh` updated
+  for the new verdict.
+- Measured: red first (9 of 10 failed); then green. Eight mutations, all
+  caught. `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 2.

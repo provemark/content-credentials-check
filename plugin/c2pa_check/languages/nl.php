@@ -40,6 +40,17 @@ $lang['c2pa_check_status_valid'] = 'Content Credentials intact: het bestand is n
     . 'ondertekend. De ondertekenaar is niet gecontroleerd aan de hand van een vertrouwenslijst.';
 $lang['c2pa_check_status_invalid'] = 'Content Credentials aanwezig, maar ze kloppen niet: '
     . 'het bestand of de Content Credentials zijn na het ondertekenen gewijzigd, of beschadigd.';
+// SPEC-013
+$lang['c2pa_check_status_expired'] = 'Content Credentials aanwezig: het bestand is niet gewijzigd sinds het werd '
+    . 'ondertekend, maar het certificaat van de ondertekenaar is verlopen.';
+$lang['c2pa_check_timestamp_untrusted'] = 'Het bestand draagt een tijdstempel van %s (UTC) dat laat zien wanneer '
+    . 'het werd ondertekend. De tijdstempeldienst staat niet op een vertrouwenslijst, dus de plugin kan niet '
+    . 'bevestigen dat het certificaat toen geldig was.';
+$lang['c2pa_check_timestamp_untrusted_undated'] = 'Het bestand draagt een tijdstempel dat laat zien wanneer het '
+    . 'werd ondertekend. De tijdstempeldienst staat niet op een vertrouwenslijst, dus de plugin kan niet '
+    . 'bevestigen dat het certificaat toen geldig was.';
+$lang['c2pa_check_timestamp_none'] = 'Het bestand draagt geen tijdstempel, dus wanneer het werd ondertekend kan '
+    . 'niet worden bevestigd.';
 $lang['c2pa_check_status_none'] = 'Dit bestand heeft geen Content Credentials.';
 $lang['c2pa_check_status_unsupported'] = 'Dit bestandsformaat wordt niet op Content Credentials gecontroleerd.';
 $lang['c2pa_check_status_error'] = 'De Content Credentials konden niet worden gecontroleerd.';
@@ -57,8 +68,9 @@ $lang['c2pa_check_code_assertion.hashedURI.mismatch'] = 'Een deel van de Content
     . 'gewijzigd.';
 $lang['c2pa_check_code_claimSignature.mismatch'] = 'De handtekening past niet bij wat werd ondertekend.';
 $lang['c2pa_check_code_signingCredential.untrusted'] = 'De ondertekenaar staat niet op een vertrouwenslijst.';
-$lang['c2pa_check_code_signingCredential.expired'] = 'Het certificaat van de ondertekenaar was niet geldig op het '
-    . 'moment van ondertekenen.';
+$lang['c2pa_check_code_signingCredential.expired'] = 'Het certificaat van de ondertekenaar is niet geldig op het '
+    . 'moment van controleren: de datum van vandaag, tenzij een vertrouwd tijdstempel laat zien wanneer het '
+    . 'bestand werd ondertekend.';
 $lang['c2pa_check_code_general.error'] = 'De verifier kon het bestand niet lezen.';
 
 // SPEC-003: personal data, in the panel for administrators.
@@ -121,6 +133,7 @@ $lang['c2pa_check_report_verdicts'] = 'Content Credentials';
 $lang['c2pa_check_report_verdict_trusted'] = 'Geverifieerd, ondertekenaar op een vertrouwenslijst';
 $lang['c2pa_check_report_verdict_valid'] = 'Intact';
 $lang['c2pa_check_report_verdict_invalid'] = 'Kloppen niet';
+$lang['c2pa_check_report_verdict_expired'] = 'Certificaat verlopen';
 $lang['c2pa_check_report_verdict_none'] = 'Geen';
 $lang['c2pa_check_report_verdict_unsupported'] = 'Formaat niet gecontroleerd';
 $lang['c2pa_check_report_verdict_error'] = 'Kon niet worden gecontroleerd';

@@ -17,7 +17,8 @@ declare(strict_types=1);
  * @param array<array-key, mixed>|null $privacy  the SPEC-003 row; shown to administrators only
  * @param array<array-key, mixed>|null $resource geo_lat, geo_long, file_extension (SPEC-005); administrators only
  * @param string|null                  $downloads SPEC-005 AC9: 'can-break' or 'unknown' for the short line about
- *                                                downloads (administrators, verdict trusted or valid); null: none
+ *                                                downloads (administrators, verdict trusted, valid or expired
+ *                                                (SPEC-013)); null: none
  * @param string                       $setupUrl  the plugin's setup page, linked from that line
  */
 function c2pa_check_render_panel(
@@ -39,7 +40,7 @@ function c2pa_check_render_panel(
     if ($row !== null) {
         $status = $row['status'] ?? null;
         $failures = c2pa_check_failure_codes($row['failure_codes'] ?? null);
-        $known = ['trusted', 'valid', 'invalid', 'none', 'unsupported', 'error'];
+        $known = ['trusted', 'valid', 'expired', 'invalid', 'none', 'unsupported', 'error'];
         if (!in_array($status, $known, true) || $failures === null) {
             $status = 'error';
             $failures = [];
@@ -48,6 +49,7 @@ function c2pa_check_render_panel(
 
     $icon = match ($status) {
         'trusted', 'valid' => 'icon-shield-check',
+        'expired' => 'icon-shield-half',
         'invalid' => 'icon-shield-x',
         'none' => 'icon-shield-off',
         'unsupported' => 'icon-shield-minus',
@@ -64,7 +66,12 @@ function c2pa_check_render_panel(
         . '<p class="c2pa-check-verdict"><i class="' . $icon . '" aria-hidden="true"></i>'
         . '<span>' . $t('c2pa_check_status_' . str_replace('-', '_', $status)) . '</span></p>';
 
-    if ($status === 'invalid' && $failures !== []) {
+    // SPEC-013: whether a time-stamp shows when an expired file was signed
+    if ($status === 'expired') {
+        $html .= c2pa_check_render_timestamp($row, $lang);
+    }
+
+    if (in_array($status, ['invalid', 'expired'], true) && $failures !== []) {
         $html .= '<ul class="c2pa-check-failures" data-c2pa-failures>';
         foreach ($failures as $code) {
             $html .= '<li data-code="' . $e($code) . '">';
@@ -91,7 +98,7 @@ function c2pa_check_render_panel(
     }
 
     if (
-        $isAdmin && in_array($status, ['trusted', 'valid'], true)
+        $isAdmin && in_array($status, ['trusted', 'valid', 'expired'], true)
         && ($downloads === 'can-break' || $downloads === 'unknown')
     ) {
         $html .= '<p class="c2pa-check-download-line" data-c2pa-download-line="' . $downloads . '">'
@@ -106,6 +113,35 @@ function c2pa_check_render_panel(
     $html .= '<div class="clearerleft"></div></div>';
 
     return $html . '</div></div>';
+}
+
+/**
+ * SPEC-013 AC4: the sentence about the time-stamp of an expired file, from
+ * timestamp_status and signed_at; nothing for any other value. A signing time
+ * that is not 'Y-m-d H:i:s' is not shown.
+ *
+ * @param array<array-key, mixed> $row
+ * @param array<string, string>   $lang
+ */
+function c2pa_check_render_timestamp(array $row, array $lang): string
+{
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $signedAt = $row['signed_at'] ?? null;
+    $dated = is_string($signedAt) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $signedAt) === 1;
+    $kind = match ($row['timestamp_status'] ?? null) {
+        'untrusted' => $dated ? 'untrusted' : 'untrusted-undated',
+        'none' => 'none',
+        default => null,
+    };
+    if ($kind === null) {
+        return '';
+    }
+    $key = 'c2pa_check_timestamp_' . str_replace('-', '_', $kind);
+    $text = $e($lang[$key] ?? $key);
+    if ($kind === 'untrusted' && is_string($signedAt)) {
+        $text = str_replace('%s', $e($signedAt), $text);
+    }
+    return '<p class="c2pa-check-timestamp" data-c2pa-timestamp="' . $kind . '">' . $text . '</p>';
 }
 
 /**

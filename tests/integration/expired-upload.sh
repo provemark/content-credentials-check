@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# SPEC-013 AC2 and AC7 against the development ResourceSpace in docker/:
-# fixture F, signed with a test certificate that has expired since and
-# without a time-stamp, gets the verdict expired; and ResourceSpace adds the
-# two new columns to a c2pa_check_verification table that existed before.
+# SPEC-013 AC2, AC4, AC5 and AC7 against the development ResourceSpace in
+# docker/: fixture F, signed with a test certificate that has expired since
+# and without a time-stamp, gets the verdict expired, shown as such on the
+# resource page (English and Dutch) and in the report and CSV; and
+# ResourceSpace adds the two new columns to a c2pa_check_verification table
+# that existed before.
 #
 # Usage: tests/integration/expired-upload.sh
 # Leaves behind: the uploaded test resources and their rows. The plugin ends
@@ -68,6 +70,28 @@ import sys, json
 print(",".join(sorted(f["code"] for f in json.loads(sys.stdin.read()))))')" \
     "signingCredential.expired,signingCredential.untrusted"
 check "AC2 the privacy scan ran for it" eq "$(rs_sql "SELECT status FROM c2pa_check_privacy WHERE resource = $r")" "done"
+
+# --- AC4: the resource page of F ---
+f="$r"
+curl -s -b "$admin_jar" -o "$tmp/view.html" "$rs_url/pages/view.php?ref=$f&language=en"
+curl -s -b "$admin_jar" -o "$tmp/view-nl.html" "$rs_url/pages/view.php?ref=$f&language=nl"
+has() { grep -qF -- "$2" "$1"; }
+hasnt() { ! grep -qF -- "$2" "$1"; }
+check "AC4 panel: verdict expired" has "$tmp/view.html" 'data-c2pa-status="expired"'
+check "AC4 panel: the no-time-stamp sentence" has "$tmp/view.html" 'data-c2pa-timestamp="none"'
+check "AC4 panel: the verdict text" has "$tmp/view.html" "the file has not changed since it was signed, but the signer certificate has expired"
+check "AC4 panel: no \"changed after signing, or damaged\"" hasnt "$tmp/view.html" "changed after signing, or are damaged"
+check "AC4 panel: the code listed with its new text" has "$tmp/view.html" "unless a trusted time-stamp shows when the file was signed"
+check "AC4 panel in Dutch" has "$tmp/view-nl.html" "maar het certificaat van de ondertekenaar is verlopen"
+
+# --- AC5: report and CSV ---
+curl -s -b "$admin_jar" -o "$tmp/report.html" "$rs_url/plugins/c2pa_check/pages/report.php?language=en"
+curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/report.php?format=csv"
+expired_count="$(rs_sql "SELECT COUNT(*) FROM c2pa_check_verification v JOIN resource r ON r.ref = v.resource WHERE v.status = 'expired' AND r.archive <> 3")"
+check "AC5 report: the expired count is the database's ($expired_count)" \
+    has "$tmp/report.html" "<th>Certificate expired</th><td data-count=\"verdict-expired\">$expired_count</td>"
+check "AC5 report: F listed as expired" has "$tmp/report.html" "ref=$f"
+check "AC5 CSV: F with verdict expired" grep -q "^$f,expired," "$tmp/report.csv"
 
 # --- AC3: the signed fixture C keeps valid and records none ---
 r="$(upload "$images/C-signed.jpg")"

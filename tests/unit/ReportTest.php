@@ -82,7 +82,11 @@ final class ReportTest extends TestCase
         $report = c2pa_check_report_build(self::library());
 
         self::assertSame(
-            ['trusted' => 1, 'valid' => 3, 'invalid' => 1, 'none' => 2, 'unsupported' => 1, 'error' => 0],
+            // SPEC-013 added the verdict expired
+            [
+                'trusted' => 1, 'valid' => 3, 'expired' => 0, 'invalid' => 1, 'none' => 2, 'unsupported' => 1,
+                'error' => 0,
+            ],
             $report['verdicts']
         );
         self::assertSame(['file' => 2, 'credentials' => 1], $report['categories']['location']);

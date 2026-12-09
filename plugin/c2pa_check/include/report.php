@@ -6,7 +6,7 @@ declare(strict_types=1);
 // rendered as HTML and CSV. Pure: no ResourceSpace function is called here;
 // pages/report.php reads the rows (include/report_data.php) and prints.
 
-const C2PA_CHECK_REPORT_VERDICTS = ['trusted', 'valid', 'invalid', 'none', 'unsupported', 'error'];
+const C2PA_CHECK_REPORT_VERDICTS = ['trusted', 'valid', 'expired', 'invalid', 'none', 'unsupported', 'error'];
 const C2PA_CHECK_REPORT_CATEGORIES = ['location', 'device_serial', 'person_name', 'contact', 'identity'];
 const C2PA_CHECK_REPORT_PLACES = ['file', 'manifest', 'ingredient_manifest'];
 
@@ -72,7 +72,7 @@ function c2pa_check_report_build(iterable $rows, int $keep = PHP_INT_MAX, ?calla
         }
 
         $shown = $broken ? 'error' : $verdict;
-        if (in_array($shown, ['invalid', 'error'], true) || $places !== [] || $mapped) {
+        if (in_array($shown, ['invalid', 'expired', 'error'], true) || $places !== [] || $mapped) {
             $checkedAt = $row['verified_at'] ?? null;
             $item = [
                 'ref' => (int) $ref,

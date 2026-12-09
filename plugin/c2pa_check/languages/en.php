@@ -38,6 +38,16 @@ $lang['c2pa_check_status_valid'] = 'Content Credentials intact: the file has not
     . 'The signer is not checked against a trust list.';
 $lang['c2pa_check_status_invalid'] = 'Content Credentials present but they do not verify: '
     . 'the file or its credentials changed after signing, or are damaged.';
+// SPEC-013
+$lang['c2pa_check_status_expired'] = 'Content Credentials present: the file has not changed since it was signed, '
+    . 'but the signer certificate has expired.';
+$lang['c2pa_check_timestamp_untrusted'] = 'The file carries a time-stamp of %s (UTC) showing when it was signed. '
+    . 'The time-stamp authority is not on a trust list, so the plugin cannot confirm that the certificate '
+    . 'was valid then.';
+$lang['c2pa_check_timestamp_untrusted_undated'] = 'The file carries a time-stamp showing when it was signed. '
+    . 'The time-stamp authority is not on a trust list, so the plugin cannot confirm that the certificate '
+    . 'was valid then.';
+$lang['c2pa_check_timestamp_none'] = 'The file carries no time-stamp, so when it was signed cannot be confirmed.';
 $lang['c2pa_check_status_none'] = 'This file has no Content Credentials.';
 $lang['c2pa_check_status_unsupported'] = 'This file format is not checked for Content Credentials.';
 $lang['c2pa_check_status_error'] = 'The Content Credentials could not be checked.';
@@ -54,7 +64,8 @@ $lang['c2pa_check_code_assertion.dataHash.mismatch'] = 'The file content changed
 $lang['c2pa_check_code_assertion.hashedURI.mismatch'] = 'A part of the Content Credentials changed after signing.';
 $lang['c2pa_check_code_claimSignature.mismatch'] = 'The signature does not match what was signed.';
 $lang['c2pa_check_code_signingCredential.untrusted'] = 'The signer is not on a trust list.';
-$lang['c2pa_check_code_signingCredential.expired'] = 'The signer certificate was not valid at the time of signing.';
+$lang['c2pa_check_code_signingCredential.expired'] = 'The signer certificate is not valid at the time it was '
+    . "checked: today's date, unless a trusted time-stamp shows when the file was signed.";
 $lang['c2pa_check_code_general.error'] = 'The verifier could not read the file.';
 
 // SPEC-003: personal data, in the panel for administrators.
@@ -113,6 +124,7 @@ $lang['c2pa_check_report_verdicts'] = 'Content Credentials';
 $lang['c2pa_check_report_verdict_trusted'] = 'Verified, signer on a trust list';
 $lang['c2pa_check_report_verdict_valid'] = 'Intact';
 $lang['c2pa_check_report_verdict_invalid'] = 'Do not verify';
+$lang['c2pa_check_report_verdict_expired'] = 'Certificate expired';
 $lang['c2pa_check_report_verdict_none'] = 'None';
 $lang['c2pa_check_report_verdict_unsupported'] = 'Format not checked';
 $lang['c2pa_check_report_verdict_error'] = 'Could not be checked';

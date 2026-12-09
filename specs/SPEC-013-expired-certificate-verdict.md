@@ -229,8 +229,8 @@ Filled when status becomes `implemented`.
 | AC1 | `tests/unit/ExpiredVerdictTest.php` :: `ac1*` (4 tests: the measured code shapes, the signing time in UTC) | `include/verification.php` :: `c2pa_check_status()`, `c2pa_check_only_expired()`, `c2pa_check_timestamp_status()`, `c2pa_check_signed_at()`, `c2pa_check_verify_stream()`, `c2pa_check_verify_resource()` |
 | AC2 | `tests/unit/ExpiredVerdictTest.php` :: `ac2*` (2 tests, fixture F and C through the real verifier); `tests/integration/expired-upload.sh` :: "AC2 …" | `tests/fixtures/make-fixtures.sh` (F); `include/verification.php` |
 | AC3 | `tests/unit/ExpiredVerdictTest.php` :: `ac3*` (8 cases of other verdicts; malformed time-stamp codes; no facts; no time without a time-stamp; error rows; handed to the privacy scan); `tests/integration/expired-upload.sh` :: "AC3 …" | `include/verification.php`; `dbstruct/table_c2pa_check_verification.txt` (`timestamp_status`, `signed_at`) |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
+| AC4 | `tests/unit/ExpiredDisplayTest.php` :: `ac4*` (9 tests: both time-stamp sentences, an unreadable time, other values, other verdicts, the code text, Dutch, the download line, the view hook); `tests/integration/expired-upload.sh` :: "AC4 …" (F's page in English and Dutch) | `include/panel.php` :: `c2pa_check_render_panel()`, `c2pa_check_render_timestamp()`; `hooks/view.php` (query, `c2pa_check_view_download_state()`); `languages/en.php`, `languages/nl.php` (`c2pa_check_status_expired`, `c2pa_check_timestamp_*`, `c2pa_check_code_signingCredential.expired`) |
+| AC5 | `tests/unit/ExpiredDisplayTest.php` :: `ac5TheReportCountsAndListsExpired`; `tests/integration/expired-upload.sh` :: "AC5 …"; `tests/integration/report.sh` (its oracle knows `expired`) | `include/report.php` (`C2PA_CHECK_REPORT_VERDICTS`, listing rule); `languages/*` (`c2pa_check_report_verdict_expired`) |
 | AC6                  | —                           | —                    |
 | AC7 | `tests/integration/expired-upload.sh` :: "AC7 …" (ResourceSpace adds both columns to a table from before; no PHP line in the log) | `dbstruct/table_c2pa_check_verification.txt` |
 
@@ -252,3 +252,19 @@ Notes from implementation (step 1):
   time-stamp; a failing time-stamp ignored; no UTC conversion; error rows
   with `none`; `expired` not handed to the privacy scan. "A signing time
   without a time-stamp" first survived; a test for it was added.
+
+Notes from implementation (step 2):
+
+- Red first: 9 of 10 new display tests failed. Icon `icon-shield-half`
+  (in ResourceSpace 11.0's icon set).
+- A signing time that is not `Y-m-d H:i:s` gives an undated sentence
+  (`untrusted-undated`), so nothing unexpected is printed.
+- The time-stamp sentence is shown to everyone who sees the verdict, as
+  the verdict itself; the time is not personal data (Privacy).
+- Existing tests changed because SPEC-013 changes their rules: the
+  verdict counts in `ReportTest.php`, and the oracle in
+  `tests/integration/report.sh` (verdict list and listing rule).
+- Mutations, each caught: the panel not knowing `expired`; no failure list
+  for it; no download line (panel, and the view hook not asking); no
+  time-stamp columns read; `expired` not listed; undated shown as dated;
+  a time-stamp sentence for other verdicts.

@@ -16,9 +16,10 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   [provemark/c2pa-verifier](https://github.com/provemark/c2pa-verifier)
   (pure PHP) and read with ExifTool. Uploads are never held up: every
   failure is caught, and ExifTool is stopped after 30 seconds.
-- **On the resource page**, a panel shows the verdict: intact, does not
-  verify (with the reasons), no Content Credentials, format not checked,
-  or could not be checked. Everyone who can see the resource sees the
+- **On the resource page**, a panel shows the verdict: intact,
+  certificate expired (unchanged since signing, with whether a time-stamp
+  shows when it was signed), does not verify (with the reasons), no
+  Content Credentials, format not checked, or could not be checked. Everyone who can see the resource sees the
   verdict; nobody sees it through an external share link.
 - **For administrators** (permission `a`) the panel also shows:
   - which kinds of personal data were found (GPS location, camera or lens
@@ -98,6 +99,10 @@ operational. The plugin is active for all user groups or none.
 - **No trust list is configured.** The verdict "intact" means that the file
   has not changed since it was signed and that the signature is correct; it
   says nothing about who the signer is. "Trusted" does not occur yet.
+  Without a trust list, time-stamps are not trusted either: once a signer
+  certificate has expired (production certificates are often short-lived),
+  the verdict is "certificate expired", even when the file carries a
+  time-stamp from the moment it was signed.
 - **TIFF** is checked since verifier 0.13.0. TIFFs checked before the
   update still show "format not checked" until they are checked again,
   which the plugin does not do yet. **DNG** is read as TIFF but has not

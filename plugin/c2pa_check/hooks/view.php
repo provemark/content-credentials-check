@@ -29,7 +29,8 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
     $GLOBALS['use_error_exception'] = true; // a failed query throws instead of exit()
     try {
         $rows = ps_query(
-            'SELECT status, format, failure_codes, error, file_sha256, verifier_version, verified_at'
+            'SELECT status, format, failure_codes, error, file_sha256, verifier_version, verified_at,'
+                . ' timestamp_status, signed_at'
                 . ' FROM c2pa_check_verification WHERE resource = ?',
             ['i', (int) $ref]
         );
@@ -83,14 +84,14 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
  * SPEC-005 AC9: 'can-break' when downloads of this resource's original can
  * break its Content Credentials, 'unknown' when that cannot be worked out
  * (settings or field count unreadable, no resource row), null otherwise.
- * Only for the verdicts trusted and valid; no query for any other.
+ * Only for the verdicts trusted, valid and expired (SPEC-013); no query for any other.
  *
  * @param array<array-key, mixed>|null $row
  * @param array<array-key, mixed>|null $resource
  */
 function c2pa_check_view_download_state(?array $row, ?array $resource): ?string
 {
-    if ($row === null || !in_array($row['status'] ?? null, ['trusted', 'valid'], true)) {
+    if ($row === null || !in_array($row['status'] ?? null, ['trusted', 'valid', 'expired'], true)) {
         return null;
     }
     if ($resource === null) {
