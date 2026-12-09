@@ -19,6 +19,7 @@ replaces all of them together.
 | `images/D-signed-personal.jpg` | yes | GPS, serial numbers, artist | as C, plus a `stds.exif` assertion with GPS and body serial number |
 | `images/E-signed.tif` | yes | nothing (160×120, uncompressed, classic little-endian TIFF) | `c2pa.created` action |
 | `images/E-signed-changed.tif` | yes, no longer matching | as E | as E; one byte of image data (the first, at the strip offset) inverted after signing |
+| `images/F-signed-expired.jpg` | yes, signer certificate expired | nothing | `c2pa.created` action; signed with a test certificate valid for one minute around the moment of signing, no time-stamp (SPEC-013) |
 
 Fictitious values:
 
@@ -34,6 +35,11 @@ Fictitious values:
 Signer: `O=C2PA_ResourceSpace TEST, CN=C2PA_ResourceSpace TEST Signer - not trusted`,
 ES256, issued by `CN=C2PA_ResourceSpace TEST Root CA - not trusted`
 (`certs/test-root-ca.pem`). Never add this CA to a trust list outside tests.
+F's signer: `CN=C2PA_ResourceSpace TEST Expired Signer - not trusted`, the
+same key and CA, valid for two minutes ending one minute after it was made
+(`certs/test-short-lived-signer-chain.pem`). `c2patool` refuses a
+certificate that is already expired, so the script signs F within that
+window and then waits until it has passed (about a minute).
 
 ## Measured (2026-12-08)
 
@@ -48,6 +54,7 @@ Generated with ImageMagick 7.1.2-33, ExifTool 13.55, c2patool 0.29.0
 | D | `Valid`; failure `signingCredential.untrusted`; `stds.exif` present | same |
 | E | `Valid`; failure `signingCredential.untrusted` | `Valid`, format `tiff`; failure `signingCredential.untrusted` (v0.12.1: format `unknown`, `general.error`) |
 | E-changed | `Invalid`; `assertion.dataHash.mismatch` | `Invalid`, format `tiff`; `assertion.dataHash.mismatch` |
+| F (2026-12-09) | `Invalid`; failure `signingCredential.expired`, `signingCredential.untrusted` | `Invalid`; the same two failures, `assertion.dataHash.match`, no time-stamp code |
 
 `signingCredential.untrusted` is expected: the test CA is on no trust list.
 `exiftool -a -G1 <file>` shows the EXIF values of B and D, and for C and D

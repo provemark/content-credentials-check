@@ -9,6 +9,9 @@
 # E  Content Credentials in a small uncompressed TIFF (classic, little-endian),
 #    no metadata in file or manifest
 # E-changed  E with one byte of image data changed after signing
+# F  Content Credentials signed with a test certificate that was valid for
+#    one minute around the moment of signing and has expired since; no
+#    time-stamp (SPEC-013). The script waits until that minute is over.
 #
 # All images are synthetic colour patterns; all values are fictitious; the
 # signer is a throw-away test CA created on every run. Its private keys live
@@ -73,8 +76,22 @@ openssl x509 -req -in "$work/signer.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key
     -days 3650 -sha256 -out "$work/signer.pem"
 
 cat "$work/signer.pem" "$work/ca.pem" > "$work/chain.pem"
+
+# A short-lived signer for F: valid from one minute before to one minute
+# after now. c2patool refuses a certificate that is already expired.
+utc() { date -u -r "$1" +%Y%m%d%H%M%SZ 2>/dev/null || date -u -d "@$1" +%Y%m%d%H%M%SZ; }
+short_until=$(( $(date +%s) + 60 ))
+sed 's/TEST Signer - not trusted/TEST Expired Signer - not trusted/' \
+    "$work/signer.cnf" > "$work/short.cnf"
+openssl req -new -key "$work/signer.key" -config "$work/short.cnf" -out "$work/short.csr"
+openssl x509 -req -in "$work/short.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key" \
+    -CAcreateserial -extfile "$work/short.cnf" -extensions v3_signer \
+    -not_before "$(utc $(( short_until - 120 )))" -not_after "$(utc "$short_until")" \
+    -sha256 -out "$work/short.pem"
+cat "$work/short.pem" "$work/ca.pem" > "$work/short-chain.pem"
 cp "$work/ca.pem" "$certs/test-root-ca.pem"
 cp "$work/chain.pem" "$certs/test-signer-chain.pem"
+cp "$work/short-chain.pem" "$certs/test-short-lived-signer-chain.pem"
 
 # --- Base image: a synthetic gradient with geometric shapes, no metadata ---
 
@@ -127,6 +144,9 @@ cat > "$work/manifest-e.json" <<EOF
 }
 EOF
 
+sed -e "s#$work/chain.pem#$work/short-chain.pem#" -e 's/E-signed.tif/F-signed-expired.jpg/' \
+    "$work/manifest-e.json" > "$work/manifest-f.json"
+
 cat > "$work/manifest-d.json" <<EOF
 {
     $common_head,
@@ -173,6 +193,10 @@ offset=$(exiftool -s3 -StripOffsets "$img/E-signed.tif" | awk '{print $1}')
 byte=$(od -An -tu1 -j "$offset" -N1 "$img/E-signed.tif" | tr -d ' ')
 printf '%02x' $((255 - byte)) | xxd -r -p |
     dd of="$img/E-signed-changed.tif" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+
+# F: sign while the short-lived certificate is valid, then wait it out.
+c2patool "$work/base.jpg" -m "$work/manifest-f.json" -o "$img/F-signed-expired.jpg" -f >/dev/null
+while [ "$(date +%s)" -le "$short_until" ]; do sleep 1; done
 
 echo "Fixtures written to $img"
 echo "Tools: ImageMagick $(magick -version | head -1 | awk '{print $3}'), ExifTool $(exiftool -ver), $(c2patool --version), $(openssl version | awk '{print $1, $2}')"

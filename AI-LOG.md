@@ -1499,3 +1499,22 @@ README are where the disclosure lives.
 - Decided by Maurice: approved SPEC-013 with the three proposals: verdict
   `expired`, label "Certificate expired", listed like `invalid`;
   `signed_at` in the panel only; the download warning as for `valid`.
+
+## 2026-12-09 — SPEC-013 step 1: the verdict expired and the time-stamp facts
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-013 (AC1–AC3, AC7).
+- Produced: in `include/verification.php` the verdict `expired`,
+  `c2pa_check_timestamp_status()`, `c2pa_check_signed_at()`; the adapter
+  reads success and informational codes and the signature time; columns
+  `timestamp_status` and `signed_at`; fixture F in `make-fixtures.sh`
+  (all signed fixtures regenerated); `tests/unit/ExpiredVerdictTest.php`;
+  `tests/integration/expired-upload.sh`; two existing tests updated for the
+  two columns.
+- Measured: red first (18 failing in the new and changed tests); green
+  after. ResourceSpace adds the columns to an existing table on the first
+  write that names them. Eight mutations; one survived until a test was
+  added. `tools/check.sh --integration` passed except for line lengths,
+  fixed; then `tools/check.sh` and the new integration test passed.
+- Reasoned: a failing `timeStamp.*` code gives `none`, never `trusted`.
+- Decided by Maurice: akkoord on step 1.

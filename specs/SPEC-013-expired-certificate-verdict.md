@@ -226,10 +226,29 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
+| AC1 | `tests/unit/ExpiredVerdictTest.php` :: `ac1*` (4 tests: the measured code shapes, the signing time in UTC) | `include/verification.php` :: `c2pa_check_status()`, `c2pa_check_only_expired()`, `c2pa_check_timestamp_status()`, `c2pa_check_signed_at()`, `c2pa_check_verify_stream()`, `c2pa_check_verify_resource()` |
+| AC2 | `tests/unit/ExpiredVerdictTest.php` :: `ac2*` (2 tests, fixture F and C through the real verifier); `tests/integration/expired-upload.sh` :: "AC2 …" | `tests/fixtures/make-fixtures.sh` (F); `include/verification.php` |
+| AC3 | `tests/unit/ExpiredVerdictTest.php` :: `ac3*` (8 cases of other verdicts; malformed time-stamp codes; no facts; no time without a time-stamp; error rows; handed to the privacy scan); `tests/integration/expired-upload.sh` :: "AC3 …" | `include/verification.php`; `dbstruct/table_c2pa_check_verification.txt` (`timestamp_status`, `signed_at`) |
 | AC4                  | —                           | —                    |
 | AC5                  | —                           | —                    |
 | AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
+| AC7 | `tests/integration/expired-upload.sh` :: "AC7 …" (ResourceSpace adds both columns to a table from before; no PHP line in the log) | `dbstruct/table_c2pa_check_verification.txt` |
+
+Notes from implementation (step 1):
+
+- Measured: ResourceSpace adds the two columns to an existing table. When
+  the first `REPLACE INTO` names a column the table lacks, `ps_query()`
+  runs `check_db_structs()` and retries (release 11.0 r30336,
+  `include/database_functions.php`, around line 490). The integration test
+  drops both columns first and sees them come back with the upload of F.
+- A `timeStamp.*` code among the failures makes `timestamp_status` `none`
+  even with `timeStamp.trusted`: fail closed, not more than the spec
+  allows.
+- Fixture F: `make-fixtures.sh` regenerates every signed fixture, so C, D,
+  E, E-changed and the test certificates were replaced together; all
+  checks pass with the new set.
+- Mutations, each caught: no `expired` verdict (also by the integration
+  test); `expired` with any other code; `validated` alone counted as a
+  time-stamp; a failing time-stamp ignored; no UTC conversion; error rows
+  with `none`; `expired` not handed to the privacy scan. "A signing time
+  without a time-stamp" first survived; a test for it was added.

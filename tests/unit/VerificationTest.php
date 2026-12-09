@@ -119,6 +119,9 @@ final class VerificationTest extends TestCase
             'file_size' => filesize($path),
             'verifier_version' => '0.12.1',
             'verified_at' => self::NOW,
+            // SPEC-013: a summary without time-stamp facts records none
+            'timestamp_status' => 'none',
+            'signed_at' => null,
         ], $this->onlyRow());
     }
 

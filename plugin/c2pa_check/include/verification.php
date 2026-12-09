@@ -12,11 +12,17 @@ declare(strict_types=1);
  * a fixed error key, the file's hash and size, the verifier version and a
  * time. Exception messages are never stored (they can quote file content).
  *
+ * SPEC-013: the verdict `expired` (the only failure is an expired signer
+ * certificate) and, with every check, whether a time-stamp shows when the
+ * file was signed (`timestamp_status`) and that time (`signed_at`).
+ *
  * @phpstan-type Summary array{format: string, has_manifest: bool, state: string,
- *     failures: list<array{code: string, url: string}>, version: string}
+ *     failures: list<array{code: string, url: string}>, version: string,
+ *     timestamp_status?: string, signed_at?: string|null}
  * @phpstan-type Row array{status: string, has_manifest: int, format: string|null,
  *     failure_codes: string|null, error: string|null, file_sha256: string|null,
- *     file_size: int|null, verifier_version: string|null, verified_at: string}
+ *     file_size: int|null, verifier_version: string|null, verified_at: string,
+ *     timestamp_status: string|null, signed_at: string|null}
  */
 
 /**
@@ -24,13 +30,15 @@ declare(strict_types=1);
  * @param callable(int): (string|false)                     $originalPath path of the stored original
  * @param callable(resource): array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
+ *     timestamp_status?: string, signed_at?: string|null,
  *     manifest_findings?: list<array{category: string, where: string, item: string}>} $verify
  * @param callable(int, array<string, string|int|null>): void $store      replace the row for this resource
  * @param callable(): string|null                           $now          'Y-m-d H:i:s'
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
+ *     timestamp_status?: string, signed_at?: string|null,
  *     manifest_findings?: list<array{category: string, where: string, item: string}>}|null
- *     the summary when the file was verified (trusted, valid, invalid, none), for
+ *     the summary when the file was verified (trusted, valid, expired, invalid, none), for
  *     the SPEC-003 privacy scan; otherwise null
  */
 function c2pa_check_verify_resource(
@@ -61,6 +69,9 @@ function c2pa_check_verify_resource(
         // cron scan retries them once per verifier version, not every run.
         'verifier_version' => c2pa_check_installed_verifier_version($env),
         'verified_at' => $now(),
+        // SPEC-013: not recorded on an error row
+        'timestamp_status' => null,
+        'signed_at' => null,
     ];
 
     $path = $originalPath($ref);
@@ -105,15 +116,20 @@ function c2pa_check_verify_resource(
         static fn (array $failure): array => ['code' => $failure['code'], 'url' => $failure['url']],
         $summary['failures']
     );
+    $timestampStatus = in_array($summary['timestamp_status'] ?? null, ['trusted', 'untrusted'], true)
+        ? (string) $summary['timestamp_status']
+        : 'none';
     $store($ref, array_replace($row, [
         'status' => $status,
         'has_manifest' => $summary['has_manifest'] ? 1 : 0,
         'format' => $summary['format'],
         'failure_codes' => json_encode($failures, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
         'verifier_version' => $summary['version'],
+        'timestamp_status' => $timestampStatus,
+        'signed_at' => $timestampStatus === 'none' ? null : ($summary['signed_at'] ?? null),
     ]));
 
-    return in_array($status, ['trusted', 'valid', 'invalid', 'none'], true) ? $summary : null;
+    return in_array($status, ['trusted', 'valid', 'expired', 'invalid', 'none'], true) ? $summary : null;
 }
 
 /**
@@ -138,9 +154,12 @@ function c2pa_check_installed_verifier_version(array $environment): ?string
 
 /**
  * The plugin's status for a verifier summary (SPEC-002 Scope, "Mapping");
- * null for a verifier state this plugin does not know.
+ * null for a verifier state this plugin does not know. SPEC-013: `Invalid`
+ * whose only failure is an expired signer certificate (optionally with an
+ * untrusted one) is `expired`.
  *
- * @param array{format: string, has_manifest: bool, state: string} $summary
+ * @param array{format: string, has_manifest: bool, state: string,
+ *     failures?: list<array{code: string, url: string}>} $summary
  */
 function c2pa_check_status(array $summary): ?string
 {
@@ -150,9 +169,66 @@ function c2pa_check_status(array $summary): ?string
     return match ($summary['state']) {
         'Trusted' => 'trusted',
         'Valid' => 'valid',
-        'Invalid' => 'invalid',
+        'Invalid' => c2pa_check_only_expired($summary['failures'] ?? []) ? 'expired' : 'invalid',
         default => null,
     };
+}
+
+/**
+ * SPEC-013: true when the failure codes are signingCredential.expired,
+ * optionally with signingCredential.untrusted, and nothing else.
+ *
+ * @param list<array{code: string, url: string}> $failures
+ */
+function c2pa_check_only_expired(array $failures): bool
+{
+    $codes = array_unique(array_column($failures, 'code'));
+    return in_array('signingCredential.expired', $codes, true)
+        && array_diff($codes, ['signingCredential.expired', 'signingCredential.untrusted']) === [];
+}
+
+/**
+ * SPEC-013: whether the active manifest's time-stamp shows when the file was
+ * signed. `trusted` with timeStamp.trusted; `untrusted` with
+ * timeStamp.validated and timeStamp.untrusted; `none` otherwise, also when
+ * any timeStamp.* code is a failure. Codes are compared exactly.
+ *
+ * @param array<mixed> $success
+ * @param array<mixed> $informational
+ * @param array<mixed> $failure
+ */
+function c2pa_check_timestamp_status(array $success, array $informational, array $failure): string
+{
+    $strings = static fn (array $codes): array => array_values(array_filter($codes, 'is_string'));
+    $failing = array_filter($strings($failure), static fn (string $code): bool => str_starts_with($code, 'timeStamp.'));
+    if ($failing !== []) {
+        return 'none';
+    }
+    $codes = [...$strings($success), ...$strings($informational)];
+    if (in_array('timeStamp.trusted', $codes, true)) {
+        return 'trusted';
+    }
+    return in_array('timeStamp.validated', $codes, true) && in_array('timeStamp.untrusted', $codes, true)
+        ? 'untrusted'
+        : 'none';
+}
+
+/**
+ * SPEC-013: the signing time as 'Y-m-d H:i:s' in UTC, from the verifier's
+ * signature time, only for a time-stamp that is trusted or untrusted; null
+ * when there is none or the time is not a valid ISO 8601 date and time.
+ */
+function c2pa_check_signed_at(string $timestampStatus, mixed $time): ?string
+{
+    if (!in_array($timestampStatus, ['trusted', 'untrusted'], true) || !is_string($time)) {
+        return null;
+    }
+    $parsed = DateTimeImmutable::createFromFormat('Y-m-d\TH:i:sP', $time);
+    $errors = DateTimeImmutable::getLastErrors();
+    if ($parsed === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+        return null;
+    }
+    return $parsed->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 }
 
 /**
@@ -164,6 +240,7 @@ function c2pa_check_status(array $summary): ?string
  * @param resource $stream
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
+ *     timestamp_status: string, signed_at: string|null,
  *     manifest_findings: list<array{category: string, where: string, item: string}>}
  */
 function c2pa_check_verify_stream($stream): array
@@ -171,6 +248,18 @@ function c2pa_check_verify_stream($stream): array
     $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream);
     $results = $report->result->toArray()['validation_results'] ?? null;
     $active = is_array($results) ? ($results['activeManifest'] ?? null) : null;
+    $codesOf = static function (mixed $active, string $kind): array {
+        $list = is_array($active) && is_array($active[$kind] ?? null) ? $active[$kind] : [];
+        return array_map(
+            static fn (mixed $status): mixed => is_array($status) ? ($status['code'] ?? null) : null,
+            $list
+        );
+    };
+    $timestampStatus = c2pa_check_timestamp_status(
+        $codesOf($active, 'success'),
+        $codesOf($active, 'informational'),
+        $codesOf($active, 'failure'),
+    );
     $failures = [];
     foreach (is_array($active) && is_array($active['failure'] ?? null) ? $active['failure'] : [] as $failure) {
         if (is_array($failure) && is_string($failure['code'] ?? null)) {
@@ -189,6 +278,9 @@ function c2pa_check_verify_stream($stream): array
         'state' => $report->result->state->value,
         'failures' => $failures,
         'version' => Provemark\C2paVerifier\Verifier\Verifier::VERSION,
+        // SPEC-013: whether a time-stamp shows when the file was signed
+        'timestamp_status' => $timestampStatus,
+        'signed_at' => c2pa_check_signed_at($timestampStatus, $report->signatureInfo['time'] ?? null),
         // SPEC-003: from the same report, so the file is verified once
         'manifest_findings' => c2pa_check_manifest_findings($report->toArray()),
     ];
