@@ -1,6 +1,6 @@
 # Plan: the plugin on signed files from real writers
 
-**Status:** plan, not yet run. **Date:** 2026-12-09.
+**Status:** run on 2026-12-09; results in `2026-12-09-real-world-files.md`. **Date:** 2026-12-09.
 
 ## Question
 

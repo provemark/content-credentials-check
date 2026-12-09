@@ -1446,3 +1446,24 @@ README are where the disclosure lives.
   (plugin fault, rule gap, expected divergence, oracle limit) and only
   categories and tag names are recorded, never values.
 - Decided by Maurice: asked for the plan.
+
+## 2026-12-09 — Measured: the plugin on signed files from real writers
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: run the measurement plan.
+- Produced: `docs/measurements/2026-12-09-real-world-files.md`; the plan
+  marked as run. No code or spec changed.
+- Measured: 34 files of the verifier's corpus at `v0.13.0`, uploaded into
+  a fresh ResourceSpace with the plugin from the release archive. 29 of 34
+  verdicts equal `c2patool` 0.29.0. File findings equal the listed tags
+  ExifTool shows in all 34 files. Lightroom, Amazon and Microsoft are
+  `invalid` with `signingCredential.expired` where `c2patool` says `Valid`;
+  the Pixel 10 file fails the same way in both. GPS in the credentials of
+  three Truepic files is missed (key prefix `EXIF:`); copyright and credit
+  names and `cawg.metadata` are not on the rules. Upload 0.25–0.82 s; no
+  PHP line in the log. Corpus and installation removed afterwards.
+- Reasoned: the expired cases are the verifier's documented behaviour
+  without trust settings for time-stamp authorities; the plugin's texts
+  ("changed after signing, or damaged"; "not valid at the time of
+  signing") are then wrong for those files.
+- Decided by Maurice: asked for the measurement.
