@@ -24,7 +24,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
 - **For administrators** (permission `a`) the panel also shows:
   - which kinds of personal data were found (GPS location, camera or lens
     serial number, name of a person, contact details, rights or credit
-    holder, identity assertion) and where: in the file metadata, in the
+    holder, the camera maker's own data (maker notes), an embedded image
+    such as a thumbnail, identity assertion) and where: in the file metadata, in the
     Content Credentials (also in the metadata assertions that replace
     `stds.exif`), or in those of an ingredient. Only the kind and the place are stored and
     shown, never the value;

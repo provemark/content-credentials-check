@@ -2,8 +2,11 @@
 # SPEC-014, AC5 and AC8, against the development ResourceSpace in docker/:
 # fixture H (a self-made maker note in Canon's form, an EXIF thumbnail and
 # a Photoshop thumbnail) gives exactly the expected findings with rules
-# version 3, read by the ExifTool in the container; no maker name, value or
-# image size is stored or logged; the stored original is unchanged.
+# version 3, read by the ExifTool in the container; H's page lists both new
+# categories for an administrator (English and Dutch) and nothing of them
+# for a user, and the report and CSV count and name them; no maker name,
+# value or image size is stored, shown or logged; the stored original is
+# unchanged.
 #
 # Usage: tests/integration/maker-note-upload.sh
 # Leaves behind: the uploaded test resource and its rows. The plugin ends
@@ -20,6 +23,7 @@ plugin=c2pa_check
 images="$root/tests/fixtures/images"
 tmp="$(mktemp -d)"
 admin_jar="$tmp/admin.txt"
+user_jar="$tmp/user.txt"
 fails=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
@@ -65,6 +69,7 @@ no_values() {
 }
 
 rs_login "$admin_jar" "$username" "$password"
+rs_test_user_login "$user_jar"
 rs_set_plugin "$admin_jar" activate "$plugin"
 log_start="$(log_lines)"
 
@@ -82,6 +87,38 @@ h_expected='[
  {"category":"embedded_image","where":"file","item":"IFD1:ThumbnailImage"},
  {"category":"embedded_image","where":"file","item":"Photoshop:PhotoshopThumbnail"}]'
 check "AC5 H findings exactly as expected" same_findings "$(pcol "$h" findings)" "$h_expected"
+
+# --- AC5: shown ---
+page() { curl -s -b "$1" -o "$tmp/$2.html" "$rs_url/pages/view.php?ref=$h&language=$3"; echo "$tmp/$2.html"; }
+has() { grep -qF -- "$2" "$1"; }
+hasnt() { ! grep -qF -- "$2" "$1"; }
+hasnt_re() { ! grep -qE -- "$2" "$1"; }
+p="$(page "$admin_jar" admin-en en)"
+check "AC5 admin: maker_note in the file" \
+    has "$p" '<li data-category="maker_note"><strong>Camera maker&#039;s data (may hold serial numbers or names)</strong>: in the file metadata</li>'
+check "AC5 admin: embedded_image in the file" \
+    has "$p" '<li data-category="embedded_image"><strong>Embedded image (may show the picture before it was cropped or edited)</strong>: in the file metadata</li>'
+check "AC5 admin: the serial number in the maker note" has "$p" 'data-category="device_serial"'
+p="$(page "$admin_jar" admin-nl nl)"
+check "AC5 admin: the Dutch wording of maker_note" \
+    has "$p" 'Gegevens van de cameramaker (kan serienummers of namen bevatten)'
+check "AC5 admin: the Dutch wording of embedded_image" \
+    has "$p" 'Ingesloten afbeelding (kan de foto tonen van vóór bijsnijden of bewerken)'
+p="$(page "$user_jar" user-en en)"
+check "AC5 user: the verdict panel" has "$p" 'data-c2pa-status="none"'
+check "AC5 user: nothing of the findings" hasnt "$p" 'data-category'
+for f in admin-en admin-nl user-en; do
+    check "AC5 $f page shows no error" hasnt_re "$tmp/$f.html" "Sorry, an error has occurred|Fatal error|Warning:|Notice:"
+    check "AC8 $f page shows no item or value" \
+        hasnt_re "$tmp/$f.html" 'MakerNotes|ThumbnailImage|PhotoshopThumbnail|12345678|Binary data'
+done
+curl -s -b "$admin_jar" -o "$tmp/report.html" "$rs_url/plugins/c2pa_check/pages/report.php?language=en"
+curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/report.php?format=csv"
+check "AC5 report: a maker_note row" has "$tmp/report.html" 'data-count="maker_note-file"'
+check "AC5 report: an embedded_image row" has "$tmp/report.html" 'data-count="embedded_image-file"'
+check "AC5 report: the English wording" has "$tmp/report.html" 'Camera maker&#039;s data'
+check "AC5 CSV: H with both categories" \
+    grep -q "^$h,none,device_serial:file;maker_note:file;embedded_image:file," "$tmp/report.csv"
 
 # --- AC8: read-only, no values ---
 check "AC8 no maker name, value or image size stored" no_values "$(row_text "$h")"

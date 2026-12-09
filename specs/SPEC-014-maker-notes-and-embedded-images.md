@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-09                      |
 | Supersedes | —                                                 |
@@ -228,9 +228,9 @@ Filled when status becomes `implemented`.
 | AC2 | `tests/unit/MakerNoteTest.php` :: `ac2AMakerNoteAndItsSerialNumber`, `ac2TheOtherSerialNumbersAndTheOwnerName`, `ac2AnEmptyMakerNoteOrTheGroupOneFormGivesNothing` | `c2pa_check_file_rules()` (`MakerNotes`, `MakerNotes:<name>`), `c2pa_check_file_present()` |
 | AC3 | `tests/unit/MakerNoteTest.php` :: `ac3TheGoogleMakerNoteInEitherSpelling` | `c2pa_check_file_present()` |
 | AC4 | `tests/unit/MakerNoteTest.php` :: `ac4ThumbnailsAndFurtherImages`, `ac4TheFirstMpfImageAndTheOffsetsGiveNothing`, `ac4ImagesInAMakerNote` | `c2pa_check_file_rules()` (`embedded_image`), `c2pa_check_file_present()` (`MPF:image`) |
-| AC5 | `tests/unit/MakerNoteTest.php` :: `ac5FixtureH`; `tests/integration/maker-note-upload.sh` (AC5: the row). Panel, report and CSV: step 2 | `tests/fixtures/make-fixtures.sh` (H); `c2pa_check_scan_resource()` |
+| AC5 | `tests/unit/MakerNoteTest.php` :: `ac5FixtureH`; `tests/integration/maker-note-upload.sh` (AC5: the row, the pages, the report and CSV); `tests/unit/MakerNoteDisplayTest.php` :: `ac5TheApprovedWording`, `ac5PanelListsBothAfterRightsInTheFile`, `ac5UsersWithoutPermissionASeeNothingOfIt`, `ac5ReportCountsListsAndNamesBoth`; `tests/integration/report.sh` (oracle) | `tests/fixtures/make-fixtures.sh` (H); `c2pa_check_scan_resource()`; `include/panel.php` :: `c2pa_check_render_privacy()`; `include/report.php` :: `C2PA_CHECK_REPORT_CATEGORIES`; `languages/en.php`, `languages/nl.php` |
 | AC6 | `tests/unit/MakerNoteTest.php` :: `ac6OddKeysAndValuesGiveNothingAndNoWarning`, `ac6TheRowIsDoneAndHoldsNoValue` | `c2pa_check_split_tag()`, `c2pa_check_file_present()` |
 | AC7 | `tests/integration/privacy-metadata.sh` (AC16: D at version 2 gets 3); `tests/unit/MakerNoteTest.php` :: `ac7TheRulesAreVersionThree`; `tests/unit/RulesRecheckTest.php` :: `ac16TheCronScanAsksForThemLastWithTheCurrentRules` | `C2PA_CHECK_PRIVACY_RULES` = 3; `include/library_scan.php` :: `c2pa_check_scan_rules_outdated()` (unchanged) |
-| AC8 | `tests/integration/maker-note-upload.sh` (AC8: database, log, original); `tests/unit/PrivacyTest.php` :: `ac10ExiftoolIsRunReadOnly`. The page: step 2 | `c2pa_check_run_exiftool()` |
+| AC8 | `tests/integration/maker-note-upload.sh` (AC8: database, pages, log, original); `tests/unit/PrivacyTest.php` :: `ac10ExiftoolIsRunReadOnly`; `tests/unit/MakerNoteDisplayTest.php` :: `ac5PanelListsBothAfterRightsInTheFile` | `c2pa_check_run_exiftool()` |
 
-Step 1 (rules) built 2026-12-09; step 2 (panel, report, CSV) follows.
+Step 1 (rules) and step 2 (panel, report, CSV) built 2026-12-09.

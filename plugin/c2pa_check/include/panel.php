@@ -188,8 +188,10 @@ function c2pa_check_failure_codes(mixed $json): ?array
 function c2pa_check_render_privacy(array $privacy, array $lang, ?array $resource = null): string
 {
     $t = static fn (string $key): string => htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    // rights: SPEC-003 amendment 1
-    $categories = ['location', 'device_serial', 'person_name', 'contact', 'rights', 'identity'];
+    // rights: SPEC-003 amendment 1; maker_note, embedded_image: SPEC-014
+    $categories = [
+        'location', 'device_serial', 'person_name', 'contact', 'rights', 'maker_note', 'embedded_image', 'identity',
+    ];
     $places = ['file', 'manifest', 'ingredient_manifest'];
 
     $findings = null;

@@ -1678,3 +1678,20 @@ README are where the disclosure lives.
   findings of both forms on the real ExifTool output.
 - Decided by Maurice: approved SPEC-014 with the wording and the gain
   map counted; akkoord on step 1.
+
+## 2026-12-09 — SPEC-014 step 2: show maker notes and embedded images
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-014 (the pages of AC5 and AC8).
+- Produced: the categories `maker_note` and `embedded_image` in the panel,
+  the report and the CSV, after `rights`, with the approved English and
+  Dutch wording; README; `tests/unit/MakerNoteDisplayTest.php`;
+  `tests/integration/maker-note-upload.sh` extended to the pages, the
+  report and the CSV; the oracle of `tests/integration/report.sh`. SPEC-014
+  set to implemented.
+- Measured: red first (4 of 4 unit tests; the integration test against the
+  previous panel, report and language files: 8 of 26). Then green. The
+  first `tools/check.sh --integration` run failed on two lines over 120
+  characters (phpcs); that run had already been committed, and the commit
+  was amended once the lines were wrapped and the full check passed.
+- Decided by Maurice: akkoord on step 2.
