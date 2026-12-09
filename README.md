@@ -54,9 +54,28 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   and ExifTool runs without a time limit.
 - Composer, to install the verifier.
 
-## Installation from source
+## Installation from a release archive
 
-There is no release package yet.
+A release is a file `c2pa_check-<version>.zip` with a checksum file
+`c2pa_check-<version>.zip.sha256`. The archive holds the directory
+`c2pa_check/`, the verifier included; no Composer is needed.
+
+```sh
+shasum -a 256 -c c2pa_check-<version>.zip.sha256   # or: sha256sum -c
+unzip c2pa_check-<version>.zip -d <resourcespace>/plugins/
+```
+
+The plugin must be in ResourceSpace's `plugins/` directory, not in the
+filestore. Make sure the web server can read the files, then activate
+**Content Credentials check** on the Plugins page and open its setup page:
+it says whether the plugin is operational. ResourceSpace 11.0 has no upload
+of plugins on the Plugins page and does not read `.rsp` files.
+
+To build an archive from a tag of this repository:
+`tools/build-release.sh v<version> [output-directory]`. The same tag always
+gives the same bytes.
+
+## Installation from source
 
 ```sh
 git clone <this repository>
@@ -106,7 +125,9 @@ and sends nothing anywhere.
 - `tools/check.sh` runs coding standards (PHP_CodeSniffer), static analysis
   (PHPStan at max level), the unit tests (PHPUnit) and ShellCheck;
   `tools/check.sh --integration` adds the tests against a real
-  ResourceSpace in Docker ([`docker/README.md`](docker/README.md)).
+  ResourceSpace in Docker ([`docker/README.md`](docker/README.md));
+  `tools/check.sh --release` builds the release archive and installs it in
+  a fresh ResourceSpace.
 - Test files are synthetic and signed with throw-away test certificates
   ([`tests/fixtures/`](tests/fixtures/)); measurements are in
   [`docs/measurements/`](docs/measurements/).

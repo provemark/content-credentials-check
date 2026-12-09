@@ -1413,3 +1413,19 @@ README are where the disclosure lives.
 - Reasoned: rounding the commit time to an even second, because zip
   stores times in steps of two seconds.
 - Decided by Maurice: akkoord on step 1.
+
+## 2026-12-09 — SPEC-012 step 2: install the archive in a fresh ResourceSpace
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-012 (AC1, README), with its own option
+  `--release`.
+- Produced: `tests/release/install-archive.sh`; `tools/check.sh --release`
+  (options parsed together; an unknown option exits 2); README sections
+  "Installation from a release archive" and a line under Development;
+  SPEC-012 `implemented`, traceability complete.
+- Measured: red first with an archive without `vendor/` (3 checks
+  failed: not operational, no verifier version, no rows for D). Green with
+  the real archive: operational, verifier 0.13.0, D's stored rows equal to
+  those in the development installation, no PHP line in the error log;
+  about 20 seconds; no container or volume left.
+- Decided by Maurice: akkoord on step 2, with `--release`.

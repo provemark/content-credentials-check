@@ -10,8 +10,12 @@
 #   7. With --integration: tests/integration/*.sh against the running
 #      development ResourceSpace in docker/ (changes its state: plugin
 #      activated and deactivated, a test user)
+#   8. With --release: tests/release/*.sh, which build the release archive
+#      and install it in a fresh ResourceSpace (a separate Compose project
+#      on port 8081, removed afterwards); needs the development
+#      installation running, for reference rows
 #
-# Usage: tools/check.sh [--integration]   (or: composer check)
+# Usage: tools/check.sh [--integration] [--release]   (or: composer check)
 
 set -uo pipefail
 
@@ -75,9 +79,23 @@ step "shellcheck" shellcheck_all
 step "phpunit (host PHP)" vendor/bin/phpunit --no-progress
 step "phpunit (PHP 8.3)" phpunit_php83
 step "shell tests" shell_tests
-if [ "${1:-}" = "--integration" ]; then
+integration=no
+release=no
+for arg in "$@"; do
+    case "$arg" in
+        --integration) integration=yes ;;
+        --release) release=yes ;;
+        *) echo "unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
+if [ "$integration" = yes ]; then
     for t in tests/integration/*.sh; do
         step "integration: $(basename "$t")" bash "$t"
+    done
+fi
+if [ "$release" = yes ]; then
+    for t in tests/release/*.sh; do
+        step "release: $(basename "$t")" bash "$t"
     done
 fi
 

@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-08                      |
 | Supersedes | —                                                 |
@@ -193,7 +193,7 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
+| AC1 | `tests/release/install-archive.sh` (run by `tools/check.sh --release`): fresh ResourceSpace 11.0 r30336 as Compose project `c2pa-release` on port 8081; archive from a temporary tag; Plugins page, activation, `data-operational="yes"`, the locked verifier version, D's stored rows equal to D's rows in the development installation, no PHP line in the error log | `tools/build-release.sh`; `README.md` ("Installation from a release archive"); `tools/check.sh` (`--release`) |
 | AC2 | `tests/tools/build-release.test.sh` :: "AC2 …" (8 checks: against `git archive` of the tag, byte for byte; vendor pattern; no `vendor/bin`; verifier `src/` digest from `tests/unit/DependencyTest.php`; no links, tests or `.git`) | `tools/build-release.sh` (`git archive`, `composer install --no-dev`, prune step) |
 | AC3 | `tests/tools/build-release.test.sh` :: "AC3 …" (two builds, the second under umask 002, two seconds apart; times; modes) | `tools/build-release.sh` (`TZ=UTC`, `touch -t`, `chmod`, sorted input, `zip -X -D`) |
 | AC4 | `tests/tools/build-release.test.sh` :: "AC4 …" | `tools/build-release.sh` (`shasum -a 256`) |
@@ -216,3 +216,16 @@ Notes from implementation (step 1):
   the usual umask); the second build now runs under umask 002 and
   catches it.
 - Measured: the archive of the current plugin has 156 entries, 357.5 KiB.
+
+Notes from implementation (step 2):
+
+- Red first: with an archive built without `vendor/` (a mutation of the
+  build script) the setup page was not operational, the verifier version
+  was missing and D got no rows (3 failed). Green with the real archive;
+  one run took about 20 seconds with the Docker image cached, and left no
+  container or volume behind.
+- The fresh installation runs next to the development one: its base URL
+  is `http://localhost:8080` inside the container (the installer checks it
+  from there), and the host reaches it on port 8081.
+- The archive is unpacked on the host and copied into the container with
+  `docker cp`; the image has no `unzip`.
