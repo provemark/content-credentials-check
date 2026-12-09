@@ -203,6 +203,38 @@ function c2pa_check_scan_exiftool_outdated(int $afterRef, int $limit, string $ve
 }
 
 /**
+ * SPEC-013 AC6: refs of resources whose row was stored before SPEC-013 with
+ * the verdict invalid and signingCredential.expired among its codes (also
+ * with other codes). A check stores timestamp_status (never NULL outside
+ * error rows), so a row is selected once, also when it stays invalid.
+ *
+ * @return list<int>|null
+ */
+function c2pa_check_scan_expired_before(int $afterRef, int $limit): ?array
+{
+    return c2pa_check_scan_select(
+        ' JOIN c2pa_check_verification v ON v.resource = r.ref',
+        " AND v.status = 'invalid' AND v.timestamp_status IS NULL AND v.failure_codes LIKE ?",
+        ['s', '%"signingCredential.expired"%'],
+        $afterRef,
+        $limit
+    );
+}
+
+/**
+ * The check per cron selection for c2pa_check_scan_in_order(): null is the
+ * whole check. With an ExifTool version the third selection (SPEC-011) reads
+ * the file again; the last (SPEC-013) is always a whole check.
+ *
+ * @param callable(int): void $rescan
+ * @return list<(callable(int): void)|null>
+ */
+function c2pa_check_cron_checks(bool $exiftool, callable $rescan): array
+{
+    return $exiftool ? [null, null, $rescan, null] : [null, null, null];
+}
+
+/**
  * How many resources c2pa_check_scan_outdated() would select in all, for the
  * setup page (SPEC-009 AC6). Null when the query fails or gives no number.
  */
@@ -301,15 +333,15 @@ function c2pa_check_cron_scan(?callable $environment = null): int
         'c2pa_check_scan_candidates',
         static fn (int $after, int $limit): ?array => c2pa_check_scan_outdated($after, $limit, $version),
     ];
-    $checks = [];
     $exiftool = c2pa_check_installed_exiftool_version($env);
     if ($exiftool !== null) {
         $selections[] = static fn (int $after, int $limit): ?array
             => c2pa_check_scan_exiftool_outdated($after, $limit, $exiftool);
-        $checks = [null, null, static function (int $ref) use ($once): void {
-            c2pa_check_rescan_resource($ref, $once);
-        }];
     }
+    $selections[] = 'c2pa_check_scan_expired_before'; // SPEC-013 AC6
+    $checks = c2pa_check_cron_checks($exiftool !== null, static function (int $ref) use ($once): void {
+        c2pa_check_rescan_resource($ref, $once);
+    });
 
     return c2pa_check_scan_in_order(
         $selections,

@@ -1534,3 +1534,20 @@ README are where the disclosure lives.
 - Measured: red first (9 of 10 failed); then green. Eight mutations, all
   caught. `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 2.
+
+## 2026-12-09 — SPEC-013 step 3: re-check rows from before
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 3 of SPEC-013 (AC6).
+- Produced: `c2pa_check_scan_expired_before()` and
+  `c2pa_check_cron_checks()` in `include/library_scan.php`, a fourth cron
+  selection; `tests/unit/ExpiredRecheckTest.php`; an AC6 section in
+  `tests/integration/expired-upload.sh`; two cron query counts updated;
+  README line. SPEC-013 set to implemented.
+- Measured: red first (5 of 5); then green. Five unit mutations caught;
+  the integration test does not catch a missing stop condition (no
+  fixture stays invalid with the code). `tools/check.sh --integration`
+  passed.
+- Reasoned: `timestamp_status IS NULL` is the stop condition, because
+  every non-error check now stores it.
+- Decided by Maurice: akkoord on step 3.

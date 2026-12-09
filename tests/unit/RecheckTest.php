@@ -433,7 +433,7 @@ final class RecheckTest extends TestCase
 
         self::assertSame(0, c2pa_check_cron_scan(static fn (): array => self::environment('0.13.0')));
 
-        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertCount(3, FakeResourceSpace::$queries, 'SPEC-013 added a last selection');
         $first = FakeResourceSpace::$queries[0]['sql'];
         self::assertStringContainsString('v.resource IS NULL OR p.resource IS NULL', $first);
         self::assertStringContainsString('v.verifier_version <> ?', FakeResourceSpace::$queries[1]['sql']);

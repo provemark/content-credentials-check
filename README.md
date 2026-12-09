@@ -33,7 +33,9 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     Content Credentials of the downloaded original.
 - **Existing resources** are checked in the background by ResourceSpace's
   cron job (`batch/cron.php`), at most 300 seconds per run, lowest
-  resource number first.
+  resource number first. Resources stored as "does not verify" with an
+  expired signer certificate among the reasons are checked once more, so
+  those that are otherwise intact get the verdict "certificate expired".
 - **The setup page** (opened from the plugin's entry on the Plugins page) shows
   whether the plugin can work here, whether downloads can break Content
   Credentials and why, how many resources are not yet checked, and how

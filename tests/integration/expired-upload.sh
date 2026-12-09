@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# SPEC-013 AC2, AC4, AC5 and AC7 against the development ResourceSpace in
+# SPEC-013 AC2, AC4, AC5, AC6 and AC7 against the development ResourceSpace in
 # docker/: fixture F, signed with a test certificate that has expired since
 # and without a time-stamp, gets the verdict expired, shown as such on the
-# resource page (English and Dutch) and in the report and CSV; and
+# resource page (English and Dutch) and in the report and CSV; rows in the
+# form from before SPEC-013 are checked once more by cron (AC6); and
 # ResourceSpace adds the two new columns to a c2pa_check_verification table
 # that existed before.
 #
@@ -97,6 +98,35 @@ check "AC5 CSV: F with verdict expired" grep -q "^$f,expired," "$tmp/report.csv"
 r="$(upload "$images/C-signed.jpg")"
 check "AC3 C stays valid" eq "$(col "$r" status)" "valid"
 check "AC3 C records timestamp_status none" eq "$(col "$r" timestamp_status)" "none"
+
+# --- AC6: rows from before SPEC-013 are checked once more by cron ---
+hasnt_re() { ! grep -qiE -- "$2" "$1"; }
+cron_run() {
+    docker exec -u www-data "$rs_app" php /var/www/html/batch/cron.php > "$tmp/cron-$1.out" 2>&1
+}
+cron_run settle # whatever earlier tests left for the other selections
+old_codes='[{"code":"signingCredential.expired","url":"u"},{"code":"signingCredential.untrusted","url":"u"}]'
+other_codes='[{"code":"assertion.dataHash.mismatch","url":"u"}]'
+rs_sql "UPDATE c2pa_check_verification SET status = 'invalid', timestamp_status = NULL, signed_at = NULL,
+        failure_codes = '$old_codes' WHERE resource IN ($f, $r)"
+r_other="$(upload "$images/C-signed.jpg")"
+rs_sql "UPDATE c2pa_check_verification SET status = 'invalid', timestamp_status = NULL,
+        failure_codes = '$other_codes' WHERE resource = $r_other"
+other_before="$(col "$r_other" verified_at)"
+sleep 1
+cron_run recheck
+check "AC6 cron completed" grep -q "All tasks complete" "$tmp/cron-recheck.out"
+check "AC6 no PHP error in the cron output" hasnt_re "$tmp/cron-recheck.out" "fatal|warning:|notice:|deprecated:"
+check "AC6 F is expired again" eq "$(col "$f" status)" "expired"
+check "AC6 F records timestamp_status none" eq "$(col "$f" timestamp_status)" "none"
+check "AC6 C (stored as invalid with expired) is valid again" eq "$(col "$r" status)" "valid"
+check "AC6 a row without the expired code is not selected" eq "$(col "$r_other" verified_at)" "$other_before"
+f_after="$(col "$f" verified_at)"
+c_after="$(col "$r" verified_at)"
+sleep 1
+cron_run again
+check "AC6 F is not selected in the next run" eq "$(col "$f" verified_at)" "$f_after"
+check "AC6 C is not selected in the next run" eq "$(col "$r" verified_at)" "$c_after"
 
 check "AC7 no PHP message in the error log" \
     eq "$(new_log_lines "$log_start" | grep -cE 'PHP|c2pa')" 0

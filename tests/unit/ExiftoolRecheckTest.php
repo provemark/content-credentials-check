@@ -367,7 +367,7 @@ final class ExiftoolRecheckTest extends TestCase
 
         self::assertSame(0, c2pa_check_cron_scan(static fn (): array => self::environment()));
 
-        self::assertCount(3, FakeResourceSpace::$queries);
+        self::assertCount(4, FakeResourceSpace::$queries, 'SPEC-013 added a fourth selection');
         $first = FakeResourceSpace::$queries[0]['sql'];
         self::assertStringContainsString('v.resource IS NULL OR p.resource IS NULL', $first);
         self::assertStringContainsString('v.verifier_version <> ?', FakeResourceSpace::$queries[1]['sql']);
@@ -380,6 +380,7 @@ final class ExiftoolRecheckTest extends TestCase
     {
         c2pa_check_cron_scan(static fn (): array => self::environment('0.13.0', ''));
 
-        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertCount(3, FakeResourceSpace::$queries, 'the verifier ones and SPEC-013\'s');
+        self::assertStringNotContainsString('exiftool_version', FakeResourceSpace::$queries[2]['sql']);
     }
 }

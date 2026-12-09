@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-09                      |
 | Supersedes | —                                                 |
@@ -231,7 +231,7 @@ Filled when status becomes `implemented`.
 | AC3 | `tests/unit/ExpiredVerdictTest.php` :: `ac3*` (8 cases of other verdicts; malformed time-stamp codes; no facts; no time without a time-stamp; error rows; handed to the privacy scan); `tests/integration/expired-upload.sh` :: "AC3 …" | `include/verification.php`; `dbstruct/table_c2pa_check_verification.txt` (`timestamp_status`, `signed_at`) |
 | AC4 | `tests/unit/ExpiredDisplayTest.php` :: `ac4*` (9 tests: both time-stamp sentences, an unreadable time, other values, other verdicts, the code text, Dutch, the download line, the view hook); `tests/integration/expired-upload.sh` :: "AC4 …" (F's page in English and Dutch) | `include/panel.php` :: `c2pa_check_render_panel()`, `c2pa_check_render_timestamp()`; `hooks/view.php` (query, `c2pa_check_view_download_state()`); `languages/en.php`, `languages/nl.php` (`c2pa_check_status_expired`, `c2pa_check_timestamp_*`, `c2pa_check_code_signingCredential.expired`) |
 | AC5 | `tests/unit/ExpiredDisplayTest.php` :: `ac5TheReportCountsAndListsExpired`; `tests/integration/expired-upload.sh` :: "AC5 …"; `tests/integration/report.sh` (its oracle knows `expired`) | `include/report.php` (`C2PA_CHECK_REPORT_VERDICTS`, listing rule); `languages/*` (`c2pa_check_report_verdict_expired`) |
-| AC6                  | —                           | —                    |
+| AC6 | `tests/unit/ExpiredRecheckTest.php` :: `ac6*` (5 tests: the query, a failing query, the fourth selection with and without ExifTool, the whole check); `tests/integration/expired-upload.sh` :: "AC6 …" (one cron run, then the next leaves the rows alone) | `include/library_scan.php` :: `c2pa_check_scan_expired_before()`, `c2pa_check_cron_checks()`, `c2pa_check_cron_scan()` |
 | AC7 | `tests/integration/expired-upload.sh` :: "AC7 …" (ResourceSpace adds both columns to a table from before; no PHP line in the log) | `dbstruct/table_c2pa_check_verification.txt` |
 
 Notes from implementation (step 1):
@@ -268,3 +268,21 @@ Notes from implementation (step 2):
   for it; no download line (panel, and the view hook not asking); no
   time-stamp columns read; `expired` not listed; undated shown as dated;
   a time-stamp sentence for other verdicts.
+
+Notes from implementation (step 3):
+
+- Red first: all 5 new tests failed. Two existing tests that count the
+  cron's queries (`RecheckTest.php`, `ExiftoolRecheckTest.php`) now expect
+  the fourth selection.
+- The selection matches the code as a JSON string (`LIKE
+  '%"signingCredential.expired"%'`), so a longer code name that contains
+  it is not selected.
+- Every check stores a `timestamp_status` (error rows have status
+  `error`, which is not selected), so `timestamp_status IS NULL` is the
+  stop condition, not the verdict.
+- Mutations, each caught by the unit tests: no stop condition; any
+  verdict; any codes; no fourth selection; the file-only re-check instead
+  of the whole check. The integration test does not catch "no stop
+  condition": no fixture stays `invalid` with `signingCredential.expired`
+  after a new check. It shows the rows are left alone after one run, and
+  that a row without the code is not selected.
