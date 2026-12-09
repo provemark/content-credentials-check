@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-09                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -197,14 +197,16 @@ stored. Shown to administrators only. Nothing is logged.
 
 ## Open questions
 
-- **Wording** (blocker): proposed
+- **Wording** (resolved, approved as written by Maurice van Loon,
+  2026-12-09):
   - `maker_note`: "Camera maker's data (may hold serial numbers or
     names)" / "Gegevens van de cameramaker (kan serienummers of namen
     bevatten)";
   - `embedded_image`: "Embedded image (may show the picture before it was
     cropped or edited)" / "Ingesloten afbeelding (kan de foto tonen van
     vóór bijsnijden of bewerken)".
-- **The Ultra HDR gain map** (non-blocker): Pixel 10's second MPF image is
+- **The Ultra HDR gain map** (resolved: counted, Maurice van Loon,
+  2026-12-09): Pixel 10's second MPF image is
   a gain map (`MPImageType` Undefined, `XMP-Container` semantic `GainMap`),
   a low-resolution brightness map of the same scene. Proposed: counted as
   an embedded image, like any MPF image after the first. Alternative:
