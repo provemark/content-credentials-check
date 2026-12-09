@@ -77,6 +77,7 @@ $lang['c2pa_check_category_location'] = 'GPS location';
 $lang['c2pa_check_category_device_serial'] = 'Camera or lens serial number';
 $lang['c2pa_check_category_person_name'] = 'Name of a person';
 $lang['c2pa_check_category_contact'] = 'Contact details';
+$lang['c2pa_check_category_rights'] = "Rights or credit holder (often a person's name)";
 $lang['c2pa_check_category_identity'] = 'Identity assertion';
 $lang['c2pa_check_where_file'] = 'in the file metadata';
 $lang['c2pa_check_where_manifest'] = 'in the Content Credentials';

@@ -1595,3 +1595,15 @@ README are where the disclosure lives.
   rules, hence the guard in the file-only re-scan.
 - Decided by Maurice: approved the amendment with the wording of
   `rights`; akkoord on step 1.
+
+## 2026-12-09 — SPEC-003 amendment 1 step 2: show rights and credit
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-003 amendment 1 (AC17).
+- Produced: the category `rights` in the panel, the report and the CSV,
+  with the approved English and Dutch wording; README;
+  `tests/unit/RightsDisplayTest.php`; `tests/integration/privacy-metadata.sh`
+  extended to the pages; the oracle of `tests/integration/report.sh`.
+- Measured: red first (5 of 5); then green. Four mutations, all caught.
+  `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 2.

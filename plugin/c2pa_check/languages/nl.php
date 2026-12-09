@@ -83,6 +83,7 @@ $lang['c2pa_check_category_location'] = 'GPS-locatie';
 $lang['c2pa_check_category_device_serial'] = 'Serienummer van camera of lens';
 $lang['c2pa_check_category_person_name'] = 'Naam van een persoon';
 $lang['c2pa_check_category_contact'] = 'Contactgegevens';
+$lang['c2pa_check_category_rights'] = 'Rechthebbende of naamsvermelding (vaak een persoonsnaam)';
 $lang['c2pa_check_category_identity'] = 'Identiteitsverklaring';
 $lang['c2pa_check_where_file'] = 'in de metadata van het bestand';
 $lang['c2pa_check_where_manifest'] = 'in de Content Credentials';

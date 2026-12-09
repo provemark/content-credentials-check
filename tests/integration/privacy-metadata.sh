@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# SPEC-003 amendment 1, AC14 and AC15, against the development ResourceSpace
+# SPEC-003 amendment 1, AC14, AC15 and AC17, against the development ResourceSpace
 # in docker/: fixture G (personal data written as real writers do) gives
 # exactly the expected findings and rules version 2, and no value; fixture D
-# gives the findings it gave before; ResourceSpace adds the new column
+# gives the findings it gave before; G's page lists rights for an
+# administrator (English and Dutch) and not for a user, and the report and
+# CSV count and name it; ResourceSpace adds the new column
 # rules_version to a c2pa_check_privacy table that existed before.
 #
 # Usage: tests/integration/privacy-metadata.sh
@@ -20,6 +22,7 @@ plugin=c2pa_check
 images="$root/tests/fixtures/images"
 tmp="$(mktemp -d)"
 admin_jar="$tmp/admin.txt"
+user_jar="$tmp/user.txt"
 fails=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
@@ -45,6 +48,7 @@ upload() {
 pcol() { rs_sql "SELECT IFNULL($2, 'NULL') FROM c2pa_check_privacy WHERE resource = $1"; }
 has_column() { [ -n "$(rs_sql "SHOW COLUMNS FROM c2pa_check_privacy LIKE 'rules_version'")" ]; }
 no_column() { ! has_column; }
+hasnt_re() { ! grep -qE -- "$2" "$1"; }
 # the stored findings, compared with the expected list as JSON
 same_findings() {
     python3 -c 'import json,sys; sys.exit(json.loads(sys.argv[1]) != json.loads(sys.argv[2]))' "$1" "$2"
@@ -58,6 +62,7 @@ no_values() {
 }
 
 rs_login "$admin_jar" "$username" "$password"
+rs_test_user_login "$user_jar"
 rs_set_plugin "$admin_jar" activate "$plugin"
 log_start="$(log_lines)"
 
@@ -99,6 +104,28 @@ d_expected='[
  {"category":"device_serial","where":"manifest","item":"stds.exif/exifEX:BodySerialNumber"}]'
 check "AC14 D findings as before" same_findings "$(pcol "$d" findings)" "$d_expected"
 check "AC14 D rules_version 2" eq "$(pcol "$d" rules_version)" "2"
+
+# --- AC17: shown ---
+page() { curl -s -b "$1" -o "$tmp/$2.html" "$rs_url/pages/view.php?ref=$g&language=$3"; echo "$tmp/$2.html"; }
+has() { grep -qF -- "$2" "$1"; }
+hasnt() { ! grep -qF -- "$2" "$1"; }
+p="$(page "$admin_jar" admin-en en)"
+check "AC17 admin: rights listed" has "$p" 'data-category="rights"'
+check "AC17 admin: the English wording" has "$p" "Rights or credit holder (often a person&#039;s name)"
+check "AC17 admin: rights in the file and in the credentials" \
+    grep -qE 'data-category="rights"><strong>[^<]*</strong>: in the file metadata; in the Content Credentials' "$p"
+p="$(page "$admin_jar" admin-nl nl)"
+check "AC17 admin: the Dutch wording" has "$p" "Rechthebbende of naamsvermelding (vaak een persoonsnaam)"
+p="$(page "$user_jar" user-en en)"
+check "AC17 user: the verdict panel" has "$p" 'data-c2pa-status="valid"'
+check "AC17 user: nothing of rights" hasnt "$p" 'data-category'
+for f in admin-en admin-nl user-en; do
+    check "AC17 $f page shows no error" hasnt_re "$tmp/$f.html" "Sorry, an error has occurred|Fatal error|Warning:|Notice:"
+done
+curl -s -b "$admin_jar" -o "$tmp/report.html" "$rs_url/plugins/c2pa_check/pages/report.php?language=en"
+curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/report.php?format=csv"
+check "AC17 report: a rights row" has "$tmp/report.html" 'data-count="rights-file"'
+check "AC17 CSV: G with rights in file and credentials" grep -q "^$g,valid,.*rights:file+manifest" "$tmp/report.csv"
 
 check "no PHP message in the error log" \
     eq "$(new_log_lines "$log_start" | grep -cE 'PHP|c2pa')" 0

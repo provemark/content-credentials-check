@@ -23,9 +23,10 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   verdict; nobody sees it through an external share link.
 - **For administrators** (permission `a`) the panel also shows:
   - which kinds of personal data were found (GPS location, camera or lens
-    serial number, name of a person, contact details, identity assertion)
-    and where: in the file metadata, in the Content Credentials, or in
-    those of an ingredient. Only the kind and the place are stored and
+    serial number, name of a person, contact details, rights or credit
+    holder, identity assertion) and where: in the file metadata, in the
+    Content Credentials (also in the metadata assertions that replace
+    `stds.exif`), or in those of an ingredient. Only the kind and the place are stored and
     shown, never the value;
   - a warning when the file's GPS location became the resource's map
     position, which every viewer can see;

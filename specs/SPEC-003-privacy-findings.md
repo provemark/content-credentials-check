@@ -464,6 +464,7 @@ Amendment 1 (step 1 of 3):
 | AC13 | `tests/unit/PrivacyNamespaceTest.php` :: `ac13*` | `include/privacy.php` :: `c2pa_check_file_rules()` (`rights`, `CreatorWorkURL`), `c2pa_check_creative_work_keys()` |
 | AC14 | `tests/unit/PrivacyNamespaceTest.php` :: `ac14*`; `tests/unit/PrivacyTest.php` (unchanged findings for A to E); `tests/integration/privacy-metadata.sh` :: "AC14 …" (D) | `include/privacy.php` :: `c2pa_check_namespaced_keys()` (literal fallback) |
 | AC15 | `tests/unit/PrivacyNamespaceTest.php` :: `ac15*` (G through the real ExifTool and verifier; the rules version on every row; a file re-scan does not take over findings of older rules); `tests/integration/privacy-metadata.sh` :: "AC15 …" | `tests/fixtures/make-fixtures.sh` (G); `include/privacy.php` :: `C2PA_CHECK_PRIVACY_RULES`, `c2pa_check_scan_resource()`, `c2pa_check_rescan_file()`; `include/upload_hook.php`; `dbstruct/table_c2pa_check_privacy.txt` |
+| AC17 | `tests/unit/RightsDisplayTest.php` :: `ac17*` (the approved wording, panel order and places in English and Dutch, no warning for the file only, users without `a`, report counts, list and CSV); `tests/integration/privacy-metadata.sh` :: "AC17 …" (G's page in English and Dutch, a user's page, the report and CSV); `tests/integration/report.sh` (its oracle knows `rights`) | `include/panel.php` :: `c2pa_check_render_privacy()`; `include/report.php` (`C2PA_CHECK_REPORT_CATEGORIES`); `languages/en.php`, `languages/nl.php` (`c2pa_check_category_rights`) |
 
 Notes from implementation (amendment 1, step 1):
 
@@ -488,3 +489,12 @@ Notes from implementation (amendment 1, step 1):
 - Mutations: twelve, eleven caught at once; "literal comparison also when
   the prefix is bound" survived until a test for a non-URI binding was
   added.
+
+Notes from implementation (amendment 1, step 2):
+
+- Red first: 5 of 5 new tests failed. `rights` sits between `contact` and
+  `identity` in the panel and the report. The oracle of
+  `tests/integration/report.sh` got the new category.
+- Mutations, each caught: the panel without `rights`; `rights` before
+  `contact`; the report without `rights`; the Dutch text untranslated.
+- README: the category list and the metadata assertions.

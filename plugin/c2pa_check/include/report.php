@@ -7,7 +7,8 @@ declare(strict_types=1);
 // pages/report.php reads the rows (include/report_data.php) and prints.
 
 const C2PA_CHECK_REPORT_VERDICTS = ['trusted', 'valid', 'expired', 'invalid', 'none', 'unsupported', 'error'];
-const C2PA_CHECK_REPORT_CATEGORIES = ['location', 'device_serial', 'person_name', 'contact', 'identity'];
+// rights: SPEC-003 amendment 1
+const C2PA_CHECK_REPORT_CATEGORIES = ['location', 'device_serial', 'person_name', 'contact', 'rights', 'identity'];
 const C2PA_CHECK_REPORT_PLACES = ['file', 'manifest', 'ingredient_manifest'];
 
 /**

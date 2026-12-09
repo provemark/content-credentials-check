@@ -73,7 +73,7 @@ expected() {
     | python3 -I -c '
 import sys, json, base64
 deleted = int(sys.argv[1])
-cats = ["location", "device_serial", "person_name", "contact", "identity"]
+cats = ["location", "device_serial", "person_name", "contact", "rights", "identity"]  # rights: SPEC-003 amendment 1
 places_order = ["file", "manifest", "ingredient_manifest"]
 verdicts = ["trusted", "valid", "expired", "invalid", "none", "unsupported", "error"]  # expired: SPEC-013
 out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
