@@ -1551,3 +1551,27 @@ README are where the disclosure lives.
 - Reasoned: `timestamp_status IS NULL` is the stop condition, because
   every non-error check now stores it.
 - Decided by Maurice: akkoord on step 3.
+
+## 2026-12-09 — Draft SPEC-003 amendment 1: metadata assertions by namespace, rights and credit
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft the amendment to SPEC-003 for findings 2 to 4 of the
+  real-world measurement.
+- Produced: amendment 1 in `specs/SPEC-003-privacy-findings.md`, status
+  draft: keys matched by namespace through `@context`; the metadata
+  assertions (`c2pa.metadata`, `cawg.metadata`, `<entity>.metadata`) read;
+  a category `rights`; a rules version with a one-time cron re-check;
+  fixture G; AC11 to AC17.
+- Measured: the `@context` of Truepic's `stds.exif` binds `EXIF` to
+  `http://ns.adobe.com/EXIF/1.0/` and `EXIFEX` to
+  `http://cipa.jp/EXIF/2.32/`; Nikon's binds the lower-case URIs; Nikon's
+  CreativeWork key is `CopyrightHolder` (recorded `c2patool` 0.29.0
+  reports in the verifier repository, tag `v0.13.0`).
+- Reasoned, from the specifications (read through a web fetch, not
+  measured): `stds.exif`, `stds.iptc` and `stds.schema-org` are deprecated
+  since C2PA 1.4 (2.2 Appendix C.1); `c2pa.metadata` may hold GPS and
+  serial numbers (2.2 Appendix B); `cawg.metadata` has no field
+  restrictions (CAWG Metadata Assertion 1.1 §3). The 2.5 appendices could
+  not be read. Two namespace URIs are left as a blocker to check at the
+  source.
+- Decided by Maurice: asked for the draft; not yet approved.
