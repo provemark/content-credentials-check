@@ -280,9 +280,9 @@ Notes from implementation:
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | draft                         |
+| Status   | approved                      |
 | Proposed | 2026-12-09                    |
-| Approved | —                             |
+| Approved | Maurice van Loon, 2026-12-09  |
 
 When approved, the rules below extend the scope tables, the categories
 and AC9, and add AC11 to AC17. The text above stays as the record of what
@@ -448,9 +448,9 @@ stored or shown.
   by name (`Iptc4xmpExt:LocationCreated`, `photoshop:City`) are personal
   data too. They are not in this amendment; each could be added the same
   way.
-- **Wording of `rights`** (blocker): proposed "Rights or credit holder
-  (often a person's name)" and "Rechthebbende of naamsvermelding (vaak
-  een persoonsnaam)".
+- **Wording of `rights`** (resolved): "Rights or credit holder (often a
+  person's name)" and "Rechthebbende of naamsvermelding (vaak een
+  persoonsnaam)", approved as written (Maurice van Loon, 2026-12-09).
 - Unchanged: maker notes and embedded images (finding 5) stay with the
   open version-1 items; vendor assertions such as Truepic's odometry are
   not read.
