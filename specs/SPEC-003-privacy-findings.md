@@ -454,3 +454,37 @@ stored or shown.
 - Unchanged: maker notes and embedded images (finding 5) stay with the
   open version-1 items; vendor assertions such as Truepic's odometry are
   not read.
+
+Amendment 1 (step 1 of 3):
+
+| Criterion | Tests | Implementation |
+|---|---|---|
+| AC11 | `tests/unit/PrivacyNamespaceTest.php` :: `ac11*` (3 tests and the 12 rows of the namespace table) | `include/privacy.php` :: `c2pa_check_manifest_namespaces()`, `c2pa_check_manifest_keys()`, `c2pa_check_namespaced_keys()` |
+| AC12 | `tests/unit/PrivacyNamespaceTest.php` :: `ac12*` (labels, no string stored, odd shapes) | `include/privacy.php` :: `c2pa_check_assertion_group()`, `c2pa_check_manifest_findings()` |
+| AC13 | `tests/unit/PrivacyNamespaceTest.php` :: `ac13*` | `include/privacy.php` :: `c2pa_check_file_rules()` (`rights`, `CreatorWorkURL`), `c2pa_check_creative_work_keys()` |
+| AC14 | `tests/unit/PrivacyNamespaceTest.php` :: `ac14*`; `tests/unit/PrivacyTest.php` (unchanged findings for A to E); `tests/integration/privacy-metadata.sh` :: "AC14 …" (D) | `include/privacy.php` :: `c2pa_check_namespaced_keys()` (literal fallback) |
+| AC15 | `tests/unit/PrivacyNamespaceTest.php` :: `ac15*` (G through the real ExifTool and verifier; the rules version on every row; a file re-scan does not take over findings of older rules); `tests/integration/privacy-metadata.sh` :: "AC15 …" | `tests/fixtures/make-fixtures.sh` (G); `include/privacy.php` :: `C2PA_CHECK_PRIVACY_RULES`, `c2pa_check_scan_resource()`, `c2pa_check_rescan_file()`; `include/upload_hook.php`; `dbstruct/table_c2pa_check_privacy.txt` |
+
+Notes from implementation (amendment 1, step 1):
+
+- The blocking open question on namespace URIs is resolved: the seven
+  URIs of the table are those of ExifTool 12.76
+  (`Image/ExifTool/XMP.pm`, `%nsURI`, lines 110 to 151), and the IPTC Core
+  URI is that of the IPTC Photo Metadata Standard 2025.1, section 6. The
+  two further `exifEX` URIs come from the files (`2.32`) and C2PA 2.2
+  Table 16 (`1.0/exifEX`). The table is unchanged.
+- A prefix bound in `@context` to something that is not a URI string is
+  bound: its keys are not compared literally either.
+- SPEC-011's file-only re-scan keeps the stored manifest findings. It now
+  takes them over only when the stored row has the current rules version;
+  otherwise it runs the whole check, so findings of older rules are never
+  stored with version 2.
+- ResourceSpace added `rules_version` to an existing table on the first
+  write that names it (measured: `privacy-metadata.sh` drops it first).
+- Red first: 22 of 25 new tests failed. Existing tests changed for the new
+  column: `PrivacyTest.php` (the stored row), `UploadHookTest.php` (eight
+  columns), `ExiftoolRecheckTest.php` (stored rows of the current rules).
+- `make-fixtures.sh` regenerated every signed fixture and certificate.
+- Mutations: twelve, eleven caught at once; "literal comparison also when
+  the prefix is bound" survived until a test for a non-URI binding was
+  added.

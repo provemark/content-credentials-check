@@ -350,6 +350,7 @@ final class PrivacyTest extends TestCase
             'error' => null,
             'exiftool_version' => '12.76',
             'scanned_at' => self::NOW,
+            'rules_version' => 2, // SPEC-003 amendment 1
         ], $this->onlyRow());
     }
 

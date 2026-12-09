@@ -20,6 +20,7 @@ replaces all of them together.
 | `images/E-signed.tif` | yes | nothing (160×120, uncompressed, classic little-endian TIFF) | `c2pa.created` action |
 | `images/E-signed-changed.tif` | yes, no longer matching | as E | as E; one byte of image data (the first, at the strip offset) inverted after signing |
 | `images/F-signed-expired.jpg` | yes, signer certificate expired | nothing | `c2pa.created` action; signed with a test certificate valid for one minute around the moment of signing, no time-stamp (SPEC-013) |
+| `images/G-signed-metadata.jpg` | yes | copyright (`IFD0:Copyright`), credit (`IPTC:Credit`), rights (`XMP-dc:Rights`) | `stds.exif` with GPS under Truepic's upper-case prefix `EXIF` and namespace URI; `c2pa.metadata` with GPS and body serial number under the prefixes `ex` and `exx`; `cawg.metadata` with `dc:creator`, `dc:rights`, `photoshop:Credit`; `stds.schema-org.CreativeWork` with `CopyrightHolder` (SPEC-003 amendment 1) |
 
 Fictitious values:
 
@@ -54,6 +55,7 @@ Generated with ImageMagick 7.1.2-33, ExifTool 13.55, c2patool 0.29.0
 | D | `Valid`; failure `signingCredential.untrusted`; `stds.exif` present | same |
 | E | `Valid`; failure `signingCredential.untrusted` | `Valid`, format `tiff`; failure `signingCredential.untrusted` (v0.12.1: format `unknown`, `general.error`) |
 | E-changed | `Invalid`; `assertion.dataHash.mismatch` | `Invalid`, format `tiff`; `assertion.dataHash.mismatch` |
+| G (2026-12-09) | `Valid`; failure `signingCredential.untrusted`; all five assertions present | `Valid`; failure `signingCredential.untrusted` |
 | F (2026-12-09) | `Invalid`; failure `signingCredential.expired`, `signingCredential.untrusted` | `Invalid`; the same two failures, `assertion.dataHash.match`, no time-stamp code |
 
 `signingCredential.untrusted` is expected: the test CA is on no trust list.

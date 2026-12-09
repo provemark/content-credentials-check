@@ -75,7 +75,7 @@ final class UploadHookTest extends TestCase
         $privacy = FakeResourceSpace::$queries[1];
         self::assertMatchesRegularExpression($replace('c2pa_check_privacy'), $privacy['sql']);
         self::assertSame(['i', 42, 's', 'done'], array_slice($privacy['parameters'], 0, 4));
-        self::assertCount(14, $privacy['parameters'], 'seven columns, a type and a value each');
+        self::assertCount(16, $privacy['parameters'], 'eight columns (SPEC-003 amendment 1), a type and a value each');
         $json = $privacy['parameters'][5];
         self::assertIsString($json);
         $findings = json_decode($json, true);

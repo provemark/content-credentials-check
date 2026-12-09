@@ -35,31 +35,136 @@ function c2pa_check_file_rules(): array
         ],
         'contact' => [
             'XMP-iptcCore:CreatorWorkEmail', 'XMP-iptcCore:CreatorWorkTelephone', 'XMP-iptcCore:CreatorAddress',
+            'XMP-iptcCore:CreatorWorkURL', // SPEC-003 amendment 1
+        ],
+        'rights' => [ // SPEC-003 amendment 1
+            'IFD0:Copyright', 'IPTC:CopyrightNotice', 'IPTC:Credit', 'XMP-dc:Rights', 'XMP-photoshop:Credit',
         ],
     ];
 }
 
+/** SPEC-003 amendment 1: the version of the rules, stored with every privacy row. */
+const C2PA_CHECK_PRIVACY_RULES = 2;
+
 /**
- * Content Credentials: [category, assertion label, key]; a null key means
- * the assertion itself (labels starting with it, for `cawg.identity`).
+ * SPEC-003 amendment 1: the namespaces whose keys count in stds.exif and the
+ * metadata assertions, by the plugin's own prefix. URIs are compared without
+ * regard to ASCII case.
  *
- * @return list<array{string, string, string|null}>
+ * @return array<string, list<string>>
  */
-function c2pa_check_manifest_rules(): array
+function c2pa_check_manifest_namespaces(): array
 {
     return [
-        ['location', 'stds.exif', 'exif:GPSLatitude'],
-        ['location', 'stds.exif', 'exif:GPSLongitude'],
-        ['device_serial', 'stds.exif', 'exifEX:BodySerialNumber'],
-        ['device_serial', 'stds.exif', 'exifEX:LensSerialNumber'],
-        ['device_serial', 'stds.exif', 'aux:SerialNumber'],
-        ['device_serial', 'stds.exif', 'aux:LensSerialNumber'],
-        ['person_name', 'stds.exif', 'tiff:Artist'],
-        ['person_name', 'stds.exif', 'dc:creator'],
-        ['person_name', 'stds.exif', 'exifEX:CameraOwnerName'],
-        ['person_name', 'stds.schema-org.CreativeWork', 'author'],
-        ['identity', 'cawg.identity', null],
+        'exif' => ['http://ns.adobe.com/exif/1.0/'],
+        'exifEX' => ['http://cipa.jp/exif/1.0/', 'http://cipa.jp/exif/1.0/exifEX', 'http://cipa.jp/exif/2.32/'],
+        'aux' => ['http://ns.adobe.com/exif/1.0/aux/'],
+        'tiff' => ['http://ns.adobe.com/tiff/1.0/'],
+        'dc' => ['http://purl.org/dc/elements/1.1/'],
+        'photoshop' => ['http://ns.adobe.com/photoshop/1.0/'],
+        'Iptc4xmpCore' => ['http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/'],
     ];
+}
+
+/**
+ * Keys of stds.exif and the metadata assertions: [category, prefix, name],
+ * in the order of the findings. A name is compared without regard to ASCII
+ * case when its prefix is bound in @context, literally (prefix:name)
+ * otherwise.
+ *
+ * @return list<array{string, string, string}>
+ */
+function c2pa_check_manifest_keys(): array
+{
+    return [
+        ['location', 'exif', 'GPSLatitude'],
+        ['location', 'exif', 'GPSLongitude'],
+        ['device_serial', 'exifEX', 'BodySerialNumber'],
+        ['device_serial', 'exifEX', 'LensSerialNumber'],
+        ['device_serial', 'aux', 'SerialNumber'],
+        ['device_serial', 'aux', 'LensSerialNumber'],
+        ['person_name', 'tiff', 'Artist'],
+        ['person_name', 'dc', 'creator'],
+        ['person_name', 'exifEX', 'CameraOwnerName'],
+        ['rights', 'dc', 'rights'],
+        ['rights', 'photoshop', 'Credit'],
+        ['contact', 'Iptc4xmpCore', 'CreatorContactInfo'],
+    ];
+}
+
+/**
+ * Keys of stds.schema-org.CreativeWork: [category, key], compared without
+ * regard to ASCII case.
+ *
+ * @return list<array{string, string}>
+ */
+function c2pa_check_creative_work_keys(): array
+{
+    return [
+        ['person_name', 'author'],
+        ['rights', 'copyrightHolder'],
+        ['rights', 'copyrightNotice'],
+    ];
+}
+
+/**
+ * The plugin's name for an assertion it reads, from its label without the
+ * instance suffix: stds.exif, stds.schema-org.CreativeWork, cawg.identity
+ * (labels starting with it), c2pa.metadata, cawg.metadata, entity.metadata
+ * (any other label ending in .metadata or .metadata.ingredient); null for
+ * any other assertion. The label itself is never returned.
+ */
+function c2pa_check_assertion_group(string $base): ?string
+{
+    if (in_array($base, ['stds.exif', 'stds.schema-org.CreativeWork'], true)) {
+        return $base;
+    }
+    if (str_starts_with($base, 'cawg.identity')) {
+        return 'cawg.identity';
+    }
+    if (preg_match('/^[^.]+(?:\.[^.]+)*\.metadata(?:\.ingredient)?$/D', $base) !== 1) {
+        return null;
+    }
+    $metadata = (string) preg_replace('/\.ingredient$/D', '', $base);
+    return in_array($metadata, ['c2pa.metadata', 'cawg.metadata'], true) ? $metadata : 'entity.metadata';
+}
+
+/**
+ * The plugin's prefix:name for each key of a stds.exif or metadata
+ * assertion that is in c2pa_check_manifest_keys() and has a value.
+ *
+ * @param array<mixed> $data
+ * @return list<string>
+ */
+function c2pa_check_namespaced_keys(array $data): array
+{
+    $context = $data['@context'] ?? null;
+    $bound = is_array($context) && !array_is_list($context) ? $context : [];
+    $namespaces = c2pa_check_manifest_namespaces();
+    $found = [];
+    foreach ($data as $key => $value) {
+        if (!is_string($key) || !c2pa_check_has_value($value)) {
+            continue;
+        }
+        $parts = explode(':', $key, 2);
+        if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
+            continue;
+        }
+        [$prefix, $name] = $parts;
+        $uri = $bound[$prefix] ?? null;
+        foreach (c2pa_check_manifest_keys() as [, $plugin, $listed]) {
+            $match = is_string($uri)
+                ? strcasecmp($name, $listed) === 0 && array_filter(
+                    $namespaces[$plugin],
+                    static fn (string $known): bool => strcasecmp($known, $uri) === 0
+                ) !== []
+                : !array_key_exists($prefix, $bound) && $key === $plugin . ':' . $listed;
+            if ($match) {
+                $found[] = $plugin . ':' . $listed;
+            }
+        }
+    }
+    return $found;
 }
 
 /** A value that is present: not null, not blank, not an empty list. */
@@ -121,36 +226,46 @@ function c2pa_check_manifest_findings(array $report): array
         if (!is_array($assertions)) {
             continue;
         }
-        $byLabel = [];
+        // the plugin's items found in this manifest
+        $items = [];
         foreach ($assertions as $assertion) {
-            if (is_array($assertion) && is_string($assertion['label'] ?? null)) {
-                $base = (string) preg_replace('/__\d+$/', '', $assertion['label']);
-                $byLabel[$base][] = $assertion['data'] ?? null;
+            if (!is_array($assertion) || !is_string($assertion['label'] ?? null)) {
+                continue;
+            }
+            $group = c2pa_check_assertion_group((string) preg_replace('/__\d+$/D', '', $assertion['label']));
+            $data = $assertion['data'] ?? null;
+            if ($group === 'cawg.identity') {
+                $items['cawg.identity'] = true;
+            } elseif ($group === 'stds.schema-org.CreativeWork' && is_array($data)) {
+                foreach ($data as $key => $value) {
+                    foreach (c2pa_check_creative_work_keys() as [, $listed]) {
+                        if (is_string($key) && strcasecmp($key, $listed) === 0 && c2pa_check_has_value($value)) {
+                            $items[$group . '/' . $listed] = true;
+                        }
+                    }
+                }
+            } elseif ($group !== null && is_array($data)) {
+                foreach (c2pa_check_namespaced_keys($data) as $key) {
+                    $items[$group . '/' . $key] = true;
+                }
             }
         }
-        foreach (c2pa_check_manifest_rules() as [$category, $assertionLabel, $key]) {
-            $found = false;
-            foreach ($byLabel as $base => $instances) {
-                if ($key === null) {
-                    $found = $found || str_starts_with((string) $base, $assertionLabel);
-                    continue;
-                }
-                if ($base !== $assertionLabel) {
-                    continue;
-                }
-                foreach ($instances as $data) {
-                    $found = $found || (is_array($data) && c2pa_check_has_value($data[$key] ?? null));
-                }
+
+        // in a fixed order: stds.exif, the metadata assertions, CreativeWork, identity
+        $order = [];
+        foreach (['stds.exif', 'c2pa.metadata', 'cawg.metadata', 'entity.metadata'] as $group) {
+            foreach (c2pa_check_manifest_keys() as [$category, $prefix, $name]) {
+                $order[] = [$category, $group . '/' . $prefix . ':' . $name];
             }
-            if ($found) {
-                $finding = [
-                    'category' => $category,
-                    'where' => $where,
-                    'item' => $key === null ? $assertionLabel : $assertionLabel . '/' . $key,
-                ];
-                if (!in_array($finding, $findings, true)) {
-                    $findings[] = $finding;
-                }
+        }
+        foreach (c2pa_check_creative_work_keys() as [$category, $key]) {
+            $order[] = [$category, 'stds.schema-org.CreativeWork/' . $key];
+        }
+        $order[] = ['identity', 'cawg.identity'];
+        foreach ($order as [$category, $item]) {
+            $finding = ['category' => $category, 'where' => $where, 'item' => $item];
+            if (isset($items[$item]) && !in_array($finding, $findings, true)) {
+                $findings[] = $finding;
             }
         }
     }
@@ -226,6 +341,7 @@ function c2pa_check_scan_resource(
         'error' => null,
         'exiftool_version' => $version,
         'scanned_at' => $now(),
+        'rules_version' => C2PA_CHECK_PRIVACY_RULES,
     ];
 
     $path = $originalPath($ref);
@@ -335,7 +451,9 @@ function c2pa_check_rescan_file(
 ): bool {
     $stored = $storedRow($ref);
     $manifest = c2pa_check_stored_manifest_findings($stored);
-    if ($manifest === null) {
+    // SPEC-003 amendment 1: manifest findings of older rules are not taken over
+    $rules = is_array($stored) ? ($stored['rules_version'] ?? null) : null;
+    if ($manifest === null || !is_numeric($rules) || (int) $rules !== C2PA_CHECK_PRIVACY_RULES) {
         return false;
     }
     $scanned = is_numeric($stored['manifest_scanned'] ?? null) && (int) $stored['manifest_scanned'] === 1;

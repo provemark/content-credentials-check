@@ -12,6 +12,9 @@
 # F  Content Credentials signed with a test certificate that was valid for
 #    one minute around the moment of signing and has expired since; no
 #    time-stamp (SPEC-013). The script waits until that minute is over.
+# G  Content Credentials with fictitious personal data in stds.exif (upper-case
+#    prefix and namespace URI), c2pa.metadata, cawg.metadata and CreativeWork,
+#    and copyright and credit in the file (SPEC-003 amendment 1)
 #
 # All images are synthetic colour patterns; all values are fictitious; the
 # signer is a throw-away test CA created on every run. Its private keys live
@@ -169,6 +172,57 @@ cat > "$work/manifest-d.json" <<EOF
 }
 EOF
 
+# G (SPEC-003 amendment 1): the same personal data written as real
+# writers do: stds.exif with Truepic's upper-case prefix and namespace URI,
+# c2pa.metadata with other prefixes, cawg.metadata, and a capitalised
+# CreativeWork key. Fictitious values only.
+cat > "$work/manifest-g.json" <<EOF
+{
+    $common_head,
+    "title": "G-signed-metadata.jpg",
+    "assertions": [
+        $created_action,
+        {
+            "label": "stds.exif",
+            "data": {
+                "@context": {"EXIF": "http://ns.adobe.com/EXIF/1.0/"},
+                "EXIF:GPSLatitude": "52,24.0N",
+                "EXIF:GPSLongitude": "3,36.0E"
+            }
+        },
+        {
+            "label": "c2pa.metadata",
+            "data": {
+                "@context": {"ex": "http://ns.adobe.com/exif/1.0/", "exx": "http://cipa.jp/exif/1.0/"},
+                "ex:GPSLatitude": "52,24.0N",
+                "ex:GPSLongitude": "3,36.0E",
+                "exx:BodySerialNumber": "TEST-BODY-0001"
+            }
+        },
+        {
+            "label": "cawg.metadata",
+            "data": {
+                "@context": {
+                    "dc": "http://purl.org/dc/elements/1.1/",
+                    "photoshop": "http://ns.adobe.com/photoshop/1.0/"
+                },
+                "dc:creator": ["Test Person (fictitious)"],
+                "dc:rights": "Test Rights Holder (fictitious)",
+                "photoshop:Credit": "Test Credit (fictitious)"
+            }
+        },
+        {
+            "label": "stds.schema-org.CreativeWork",
+            "data": {
+                "@context": "http://schema.org/",
+                "@type": "CreativeWork",
+                "CopyrightHolder": "Test Rights Holder (fictitious)"
+            }
+        }
+    ]
+}
+EOF
+
 # --- Fixtures ---
 
 cp "$work/base.jpg" "$img/A-plain.jpg"
@@ -193,6 +247,14 @@ offset=$(exiftool -s3 -StripOffsets "$img/E-signed.tif" | awk '{print $1}')
 byte=$(od -An -tu1 -j "$offset" -N1 "$img/E-signed.tif" | tr -d ' ')
 printf '%02x' $((255 - byte)) | xxd -r -p |
     dd of="$img/E-signed-changed.tif" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+
+cp "$work/base.jpg" "$work/g-in.jpg"
+exiftool -q -overwrite_original \
+    -EXIF:Copyright='Test Rights Holder (fictitious)' \
+    -IPTC:Credit='Test Credit (fictitious)' \
+    -XMP-dc:Rights='Test Rights Holder (fictitious)' \
+    "$work/g-in.jpg"
+c2patool "$work/g-in.jpg" -m "$work/manifest-g.json" -o "$img/G-signed-metadata.jpg" -f >/dev/null
 
 # F: sign while the short-lived certificate is valid, then wait it out.
 c2patool "$work/base.jpg" -m "$work/manifest-f.json" -o "$img/F-signed-expired.jpg" -f >/dev/null

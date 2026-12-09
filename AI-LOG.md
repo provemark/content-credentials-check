@@ -1575,3 +1575,23 @@ README are where the disclosure lives.
   not be read. Two namespace URIs are left as a blocker to check at the
   source.
 - Decided by Maurice: asked for the draft; not yet approved.
+
+## 2026-12-09 — SPEC-003 amendment 1 step 1: metadata assertions by namespace, rights and credit
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-003 amendment 1 (AC11 to AC15).
+- Produced: in `include/privacy.php` keys matched by the namespace
+  `@context` binds, the metadata assertions, CreativeWork keys in any case,
+  the category `rights`, `CreatorWorkURL`, the rules version; the column
+  `rules_version`; the SPEC-011 re-scan takes over manifest findings only
+  of the current rules; fixture G; `tests/unit/PrivacyNamespaceTest.php`;
+  `tests/integration/privacy-metadata.sh`; three existing tests updated.
+- Measured: ExifTool 12.76's namespace URIs (`XMP.pm`) equal the table;
+  the IPTC Core URI read in the IPTC standard 2025.1 (web fetch); the
+  `exifEX` page at CIPA could not be fetched. Red first (22 of 25); then
+  green. Twelve mutations, one survived until a test was added.
+  `tools/check.sh --integration` passed.
+- Reasoned: findings stored with version 2 must all come from version 2
+  rules, hence the guard in the file-only re-scan.
+- Decided by Maurice: approved the amendment with the wording of
+  `rights`; akkoord on step 1.

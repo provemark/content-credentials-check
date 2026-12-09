@@ -92,7 +92,8 @@ function c2pa_check_rescan_resource(int $ref, callable $environment): void
                 : null,
             static function (int $ref): ?array {
                 $rows = ps_query(
-                    'SELECT status, findings, manifest_scanned FROM c2pa_check_privacy WHERE resource = ?',
+                    'SELECT status, findings, manifest_scanned, rules_version'
+                        . ' FROM c2pa_check_privacy WHERE resource = ?',
                     ['i', $ref]
                 );
                 return is_array($rows[0] ?? null) ? $rows[0] : null;
