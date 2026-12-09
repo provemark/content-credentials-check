@@ -15,13 +15,17 @@
 # G  Content Credentials with fictitious personal data in stds.exif (upper-case
 #    prefix and namespace URI), c2pa.metadata, cawg.metadata and CreativeWork,
 #    and copyright and credit in the file (SPEC-003 amendment 1)
+# H  no Content Credentials; a maker note in Canon's form holding a fictitious
+#    serial number, an EXIF thumbnail and a Photoshop thumbnail (SPEC-014).
+#    ExifTool cannot write a maker note, so the script writes that EXIF
+#    segment itself; ExifTool then adds the thumbnails.
 #
 # All images are synthetic colour patterns; all values are fictitious; the
 # signer is a throw-away test CA created on every run. Its private keys live
 # in a temporary directory and are deleted on exit: they never enter the
 # repository. The public certificates are written to certs/.
 #
-# Requires: ImageMagick 7 (magick), ExifTool, c2patool, openssl, xxd.
+# Requires: ImageMagick 7 (magick), ExifTool, c2patool, openssl, xxd, python3.
 
 set -euo pipefail
 
@@ -30,7 +34,7 @@ img="$here/images"
 certs="$here/certs"
 mkdir -p "$img" "$certs"
 
-for tool in magick exiftool c2patool openssl xxd; do
+for tool in magick exiftool c2patool openssl xxd python3; do
     command -v "$tool" >/dev/null || { echo "missing: $tool" >&2; exit 1; }
 done
 
@@ -255,6 +259,50 @@ exiftool -q -overwrite_original \
     -XMP-dc:Rights='Test Rights Holder (fictitious)' \
     "$work/g-in.jpg"
 c2patool "$work/g-in.jpg" -m "$work/manifest-g.json" -o "$img/G-signed-metadata.jpg" -f >/dev/null
+
+# H: an EXIF segment (big-endian TIFF) with IFD0 Make "Canon", Model
+# "TestModel" and an Exif IFD whose MakerNote (0x927c) is a Canon-form IFD
+# with one entry: SerialNumber (0x000c, int32u) 12345678, fictitious. It is
+# inserted right after the JPEG start marker; ExifTool then adds an EXIF
+# thumbnail and a Photoshop thumbnail made from the base image.
+python3 -I - "$work/base.jpg" "$work/h-in.jpg" <<'EOF'
+import struct
+import sys
+
+src, dst = sys.argv[1], sys.argv[2]
+
+
+def ifd(entries, base):
+    # entries: (tag, type, count, value); values over 4 bytes follow the IFD
+    body, data = b'', b''
+    first_free = base + 2 + 12 * len(entries) + 4
+    for tag, typ, count, value in entries:
+        if len(value) <= 4:
+            body += struct.pack('>HHI', tag, typ, count) + value.ljust(4, b'\0')
+        else:
+            body += struct.pack('>HHII', tag, typ, count, first_free + len(data))
+            data += value + (b'\0' if len(value) % 2 else b'')
+    return struct.pack('>H', len(entries)) + body + struct.pack('>I', 0) + data
+
+
+maker = struct.pack('>H', 1) + struct.pack('>HHII', 0x000c, 4, 1, 12345678) + struct.pack('>I', 0)
+make, model = b'Canon\0', b'TestModel\0'
+ifd0_len = 2 + 12 * 3 + 4 + len(make) + len(model)
+exif_at = 8 + ifd0_len + ifd0_len % 2
+ifd0 = ifd([(0x010f, 2, len(make), make), (0x0110, 2, len(model), model),
+            (0x8769, 4, 1, struct.pack('>I', exif_at))], 8)
+ifd0 += b'\0' * (exif_at - 8 - len(ifd0))
+tiff = b'MM\0\x2a' + struct.pack('>I', 8) + ifd0 + ifd([(0x927c, 7, len(maker), maker)], exif_at)
+app1 = b'Exif\0\0' + tiff
+jpg = open(src, 'rb').read()
+assert jpg[:2] == b'\xff\xd8'
+open(dst, 'wb').write(jpg[:2] + b'\xff\xe1' + struct.pack('>H', len(app1) + 2) + app1 + jpg[2:])
+EOF
+magick "$work/base.jpg" -resize 160x120 -strip "$work/thumb.jpg"
+exiftool -q -overwrite_original \
+    "-ThumbnailImage<=$work/thumb.jpg" "-PhotoshopThumbnail<=$work/thumb.jpg" \
+    "$work/h-in.jpg"
+cp "$work/h-in.jpg" "$img/H-maker-note.jpg"
 
 # F: sign while the short-lived certificate is valid, then wait it out.
 c2patool "$work/base.jpg" -m "$work/manifest-f.json" -o "$img/F-signed-expired.jpg" -f >/dev/null

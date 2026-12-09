@@ -13,10 +13,15 @@ declare(strict_types=1);
  */
 
 /**
- * File metadata, by ExifTool group-1 tag (`exiftool -G1`). Order is the
- * order of the findings. The groups in which ExifTool decodes the manifest
- * itself (JUMBF, JSON, CBOR, Jpeg2000) have no entry: the manifest is read
- * from the verifier's report instead.
+ * File metadata, by ExifTool family-1 group and tag name (`group:Name`).
+ * Order is the order of the findings. The groups in which ExifTool decodes
+ * the manifest itself (JUMBF, JSON, CBOR, Jpeg2000) have no entry: the
+ * manifest is read from the verifier's report instead.
+ *
+ * SPEC-014 adds items that are not one tag (see c2pa_check_file_present()):
+ * `MakerNotes` is any tag in family-0 group MakerNotes, `MakerNotes:<name>`
+ * a tag of that name in it, whatever the maker, and `MPF:image` any image
+ * after the first in the Multi-Picture Format groups.
  *
  * @return array<string, list<string>>
  */
@@ -28,10 +33,12 @@ function c2pa_check_file_rules(): array
             'ExifIFD:SerialNumber', 'ExifIFD:LensSerialNumber',
             'XMP-exifEX:SerialNumber', 'XMP-exifEX:LensSerialNumber',
             'XMP-aux:SerialNumber', 'XMP-aux:LensSerialNumber',
+            'MakerNotes:SerialNumber', 'MakerNotes:InternalSerialNumber', 'MakerNotes:LensSerialNumber', // SPEC-014
         ],
         'person_name' => [
             'IFD0:Artist', 'XMP-dc:Creator', 'IPTC:By-line',
             'ExifIFD:OwnerName', 'XMP-exifEX:OwnerName', 'XMP-aux:OwnerName',
+            'MakerNotes:OwnerName', // SPEC-014
         ],
         'contact' => [
             'XMP-iptcCore:CreatorWorkEmail', 'XMP-iptcCore:CreatorWorkTelephone', 'XMP-iptcCore:CreatorAddress',
@@ -40,11 +47,20 @@ function c2pa_check_file_rules(): array
         'rights' => [ // SPEC-003 amendment 1
             'IFD0:Copyright', 'IPTC:CopyrightNotice', 'IPTC:Credit', 'XMP-dc:Rights', 'XMP-photoshop:Credit',
         ],
+        'maker_note' => ['MakerNotes', 'XMP-GCamera:HdrPlusMakernote'], // SPEC-014
+        'embedded_image' => [ // SPEC-014
+            'IFD1:ThumbnailImage', 'Photoshop:PhotoshopThumbnail',
+            'MakerNotes:PreviewImage', 'MakerNotes:ThumbnailImage', 'MakerNotes:JpgFromRaw', 'MakerNotes:OtherImage',
+            'MPF:image',
+        ],
     ];
 }
 
-/** SPEC-003 amendment 1: the version of the rules, stored with every privacy row. */
-const C2PA_CHECK_PRIVACY_RULES = 2;
+/**
+ * SPEC-003 amendment 1: the version of the rules, stored with every privacy
+ * row. 3: SPEC-014 (maker notes, embedded images).
+ */
+const C2PA_CHECK_PRIVACY_RULES = 3;
 
 /**
  * SPEC-003 amendment 1: the namespaces whose keys count in stds.exif and the
@@ -178,7 +194,62 @@ function c2pa_check_has_value(mixed $value): bool
 }
 
 /**
- * Findings in ExifTool's `-j -G1 -a` output for one file.
+ * SPEC-014: an ExifTool key as [family 0, family 1, name]. `-G0:1` writes
+ * `family0:family1:Name`, or `family1:Name` when both groups have the same
+ * name; `-G1` writes `family1:Name`, read the same way. Null for any other
+ * shape.
+ *
+ * @return array{string, string, string}|null
+ */
+function c2pa_check_split_tag(string $key): ?array
+{
+    $parts = explode(':', $key);
+    if (count($parts) === 2) {
+        array_unshift($parts, $parts[0]);
+    }
+    if (count($parts) !== 3 || in_array('', $parts, true)) {
+        return null;
+    }
+    return [$parts[0], $parts[1], $parts[2]];
+}
+
+/**
+ * SPEC-014: the items of c2pa_check_file_rules() that have a value in one
+ * file's tags. Only fixed strings are kept: no maker's group name, no value.
+ *
+ * @param array<mixed> $tags
+ * @return array<string, true>
+ */
+function c2pa_check_file_present(array $tags): array
+{
+    $present = [];
+    foreach ($tags as $key => $value) {
+        $split = c2pa_check_split_tag((string) $key);
+        if ($split === null || !c2pa_check_has_value($value)) {
+            continue;
+        }
+        [$family0, $group, $name] = $split;
+        $present[$group . ':' . $name] = true;
+        if ($family0 === 'MakerNotes') {
+            $present['MakerNotes'] = true;
+            $present['MakerNotes:' . $name] = true;
+        }
+        if (strcasecmp($group . ':' . $name, 'XMP-GCamera:HdrPlusMakernote') === 0) {
+            $present['XMP-GCamera:HdrPlusMakernote'] = true;
+        }
+        // the first MPF image is the primary image itself
+        if (
+            $family0 === 'MPF' && preg_match('/^MPImage([0-9]+)$/D', $group, $m) === 1 && (int) $m[1] >= 2
+            && ($name === 'PreviewImage' || preg_match('/^MPImage[0-9]+$/D', $name) === 1)
+        ) {
+            $present['MPF:image'] = true;
+        }
+    }
+    return $present;
+}
+
+/**
+ * Findings in ExifTool's `-j -G0:1 -a` output for one file.
  *
  * @param array<mixed> $exiftoolJson
  * @return list<array{category: string, where: string, item: string}>
@@ -189,10 +260,11 @@ function c2pa_check_file_findings(array $exiftoolJson): array
     if (!is_array($tags)) {
         return [];
     }
+    $present = c2pa_check_file_present($tags);
     $findings = [];
     foreach (c2pa_check_file_rules() as $category => $items) {
         foreach ($items as $item) {
-            if (c2pa_check_has_value($tags[$item] ?? null)) {
+            if (isset($present[$item])) {
                 $findings[] = ['category' => $category, 'where' => 'file', 'item' => $item];
             }
         }
@@ -273,7 +345,7 @@ function c2pa_check_manifest_findings(array $report): array
 }
 
 /**
- * Runs ExifTool on $path (`-j -G1 -a`, the path as one argument after
+ * Runs ExifTool on $path (`-j -G0:1 -a`, SPEC-014; the path as one argument after
  * `--`) within a time limit (SPEC-007: 30 seconds by default) and returns
  * its JSON; null when it fails or its output is not ExifTool's JSON;
  * 'timeout' when it did not finish in time. $command is the escaped command
@@ -285,7 +357,7 @@ function c2pa_check_run_exiftool(string $command, string $path, ?int $seconds = 
 {
     require_once __DIR__ . '/process.php';
     $result = c2pa_check_run_limited(
-        $command . ' -j -G1 -a -- ' . escapeshellarg($path),
+        $command . ' -j -G0:1 -a -- ' . escapeshellarg($path),
         $seconds ?? c2pa_check_exiftool_timeout()
     );
     if ($result['status'] === 'timeout') {

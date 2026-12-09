@@ -98,8 +98,8 @@ final class PrivacyTest extends TestCase
         $json = self::exiftool(self::IMAGES . '/D-signed-personal.jpg');
         self::assertIsArray($json[0]);
         // ExifTool decodes the manifest too; the key differs by version
-        // (12.76: JSON:ExifGPSLatitude, 13.55: JSON:Exif_GPSLatitude).
-        $decoded = preg_grep('/^JSON:Exif_?GPSLatitude$/', array_map('strval', array_keys($json[0])));
+        // (12.76: JUMBF:JSON:ExifGPSLatitude, 13.55: JUMBF:JSON:Exif_GPSLatitude).
+        $decoded = preg_grep('/^JUMBF:JSON:Exif_?GPSLatitude$/', array_map('strval', array_keys($json[0])));
         self::assertNotEmpty($decoded, 'ExifTool decodes the manifest');
 
         self::assertSame(self::bFileFindings(), c2pa_check_file_findings($json));
@@ -350,7 +350,7 @@ final class PrivacyTest extends TestCase
             'error' => null,
             'exiftool_version' => '12.76',
             'scanned_at' => self::NOW,
-            'rules_version' => 2, // SPEC-003 amendment 1
+            'rules_version' => 3, // SPEC-003 amendment 1, SPEC-014
         ], $this->onlyRow());
     }
 
@@ -472,7 +472,7 @@ final class PrivacyTest extends TestCase
     {
         $code = (string) file_get_contents(self::PLUGIN . '/include/privacy.php');
 
-        self::assertStringContainsString("' -j -G1 -a -- '", $code);
+        self::assertStringContainsString("' -j -G0:1 -a -- '", $code);
         foreach (['-o ', '-overwrite_original', '-tagsFromFile', '-all='] as $writeOption) {
             self::assertStringNotContainsString($writeOption, $code);
         }

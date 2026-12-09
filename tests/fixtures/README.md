@@ -21,6 +21,7 @@ replaces all of them together.
 | `images/E-signed-changed.tif` | yes, no longer matching | as E | as E; one byte of image data (the first, at the strip offset) inverted after signing |
 | `images/F-signed-expired.jpg` | yes, signer certificate expired | nothing | `c2pa.created` action; signed with a test certificate valid for one minute around the moment of signing, no time-stamp (SPEC-013) |
 | `images/G-signed-metadata.jpg` | yes | copyright (`IFD0:Copyright`), credit (`IPTC:Credit`), rights (`XMP-dc:Rights`) | `stds.exif` with GPS under Truepic's upper-case prefix `EXIF` and namespace URI; `c2pa.metadata` with GPS and body serial number under the prefixes `ex` and `exx`; `cawg.metadata` with `dc:creator`, `dc:rights`, `photoshop:Credit`; `stds.schema-org.CreativeWork` with `CopyrightHolder` (SPEC-003 amendment 1) |
+| `images/H-maker-note.jpg` | no | camera make `Canon`, model `TestModel`; a maker note in Canon's form with one entry, `SerialNumber`; an EXIF thumbnail (`IFD1:ThumbnailImage`) and a Photoshop thumbnail (`Photoshop:PhotoshopThumbnail`), both the base image at 160×120 (SPEC-014) | — |
 
 Fictitious values:
 
@@ -31,6 +32,7 @@ Fictitious values:
 | `EXIF:LensSerialNumber` | `TEST-LENS-0001` |
 | `EXIF:Artist` | `Test Person (fictitious)` |
 | GPS | 52.4 N, 3.6 E (open sea) |
+| H's maker-note `SerialNumber` | `12345678` (ExifTool shows `0012345678`) |
 | `stds.exif` in the manifest | `exif:GPSLatitude` `52,24.0N`, `exif:GPSLongitude` `3,36.0E`, `exifEX:BodySerialNumber` `TEST-BODY-0001` |
 
 Signer: `O=C2PA_ResourceSpace TEST, CN=C2PA_ResourceSpace TEST Signer - not trusted`,
@@ -56,11 +58,18 @@ Generated with ImageMagick 7.1.2-33, ExifTool 13.55, c2patool 0.29.0
 | E | `Valid`; failure `signingCredential.untrusted` | `Valid`, format `tiff`; failure `signingCredential.untrusted` (v0.12.1: format `unknown`, `general.error`) |
 | E-changed | `Invalid`; `assertion.dataHash.mismatch` | `Invalid`, format `tiff`; `assertion.dataHash.mismatch` |
 | G (2026-12-09) | `Valid`; failure `signingCredential.untrusted`; all five assertions present | `Valid`; failure `signingCredential.untrusted` |
+| H (2026-12-09) | `No claim found` | `has_manifest: false` |
 | F (2026-12-09) | `Invalid`; failure `signingCredential.expired`, `signingCredential.untrusted` | `Invalid`; the same two failures, `assertion.dataHash.match`, no time-stamp code |
 
 `signingCredential.untrusted` is expected: the test CA is on no trust list.
 `exiftool -a -G1 <file>` shows the EXIF values of B and D, and for C and D
 the JUMBF boxes and, for D, the `stds.exif` values from the manifest.
+
+H (2026-12-09): ExifTool 12.76 (development image) and 13.55 (host) both
+read `MakerNotes:Canon:SerialNumber`, `EXIF:IFD1:ThumbnailImage` and
+`Photoshop:PhotoshopThumbnail` with `-j -G0:1 -a`. ExifTool cannot write a
+maker note, so `make-fixtures.sh` writes H's EXIF segment itself (a short
+Python block) before ExifTool adds the thumbnails.
 
 Note for the plugin: for a file without a manifest the verifier reports
 `validation_state: Invalid` with `has_manifest: false`. "No Content

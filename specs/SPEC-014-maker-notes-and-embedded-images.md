@@ -224,11 +224,13 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
+| AC1 | `tests/unit/MakerNoteTest.php` :: `ac1ExiftoolIsCalledWithFamilyZeroAndOne`, `ac1EachFixtureGivesWhatTheGroupOneFormGives` (A to G), `ac1BothKeyFormsAreRead`; `tests/unit/PrivacyTest.php`, `tests/unit/PrivacyNamespaceTest.php` (real ExifTool on B, D, A, C, G); `tests/integration/privacy-on-upload.sh`, `tests/integration/privacy-metadata.sh` | `include/privacy.php` :: `c2pa_check_run_exiftool()` (`-j -G0:1 -a --`), `c2pa_check_split_tag()`, `c2pa_check_file_present()`, `c2pa_check_file_findings()` |
+| AC2 | `tests/unit/MakerNoteTest.php` :: `ac2AMakerNoteAndItsSerialNumber`, `ac2TheOtherSerialNumbersAndTheOwnerName`, `ac2AnEmptyMakerNoteOrTheGroupOneFormGivesNothing` | `c2pa_check_file_rules()` (`MakerNotes`, `MakerNotes:<name>`), `c2pa_check_file_present()` |
+| AC3 | `tests/unit/MakerNoteTest.php` :: `ac3TheGoogleMakerNoteInEitherSpelling` | `c2pa_check_file_present()` |
+| AC4 | `tests/unit/MakerNoteTest.php` :: `ac4ThumbnailsAndFurtherImages`, `ac4TheFirstMpfImageAndTheOffsetsGiveNothing`, `ac4ImagesInAMakerNote` | `c2pa_check_file_rules()` (`embedded_image`), `c2pa_check_file_present()` (`MPF:image`) |
+| AC5 | `tests/unit/MakerNoteTest.php` :: `ac5FixtureH`; `tests/integration/maker-note-upload.sh` (AC5: the row). Panel, report and CSV: step 2 | `tests/fixtures/make-fixtures.sh` (H); `c2pa_check_scan_resource()` |
+| AC6 | `tests/unit/MakerNoteTest.php` :: `ac6OddKeysAndValuesGiveNothingAndNoWarning`, `ac6TheRowIsDoneAndHoldsNoValue` | `c2pa_check_split_tag()`, `c2pa_check_file_present()` |
+| AC7 | `tests/integration/privacy-metadata.sh` (AC16: D at version 2 gets 3); `tests/unit/MakerNoteTest.php` :: `ac7TheRulesAreVersionThree`; `tests/unit/RulesRecheckTest.php` :: `ac16TheCronScanAsksForThemLastWithTheCurrentRules` | `C2PA_CHECK_PRIVACY_RULES` = 3; `include/library_scan.php` :: `c2pa_check_scan_rules_outdated()` (unchanged) |
+| AC8 | `tests/integration/maker-note-upload.sh` (AC8: database, log, original); `tests/unit/PrivacyTest.php` :: `ac10ExiftoolIsRunReadOnly`. The page: step 2 | `c2pa_check_run_exiftool()` |
+
+Step 1 (rules) built 2026-12-09; step 2 (panel, report, CSV) follows.

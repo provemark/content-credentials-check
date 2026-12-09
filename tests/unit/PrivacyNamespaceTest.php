@@ -311,8 +311,8 @@ final class PrivacyNamespaceTest extends TestCase
         );
         c2pa_check_scan_resource(2, $env, static fn (): false => false, static fn (): array => [[]], null, $store);
 
-        self::assertSame(2, C2PA_CHECK_PRIVACY_RULES);
-        self::assertSame([2, 2], array_column($rows, 'rules_version'));
+        self::assertSame(3, C2PA_CHECK_PRIVACY_RULES); // SPEC-014
+        self::assertSame([3, 3], array_column($rows, 'rules_version'));
     }
 
     #[Test]
@@ -327,12 +327,12 @@ final class PrivacyNamespaceTest extends TestCase
         $path = static fn (): string => self::IMAGES . '/A-plain.jpg';
         $exif = static fn (): array => [[]];
 
-        foreach ([null, '1', 1] as $version) {
+        foreach ([null, '1', 1, '2', 2] as $version) {
             $row = $stored + ['rules_version' => $version];
             self::assertFalse(c2pa_check_rescan_file(1, $env, $path, $exif, static fn (): array => $row, $store));
         }
         self::assertSame(0, $written);
-        $row = $stored + ['rules_version' => '2'];
+        $row = $stored + ['rules_version' => '3'];
         self::assertTrue(c2pa_check_rescan_file(1, $env, $path, $exif, static fn (): array => $row, $store));
     }
 }

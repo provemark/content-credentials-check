@@ -1648,3 +1648,33 @@ README are where the disclosure lives.
   script should be decoded by ExifTool; not yet measured, step 1 stops if
   it is not.
 - Decided by Maurice: asked for the draft; not yet approved.
+
+## 2026-12-09 — SPEC-014 step 1: maker notes and embedded images, the rules
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-014 (AC1 to AC4, AC6, AC7, the row of AC5
+  and AC8).
+- Produced: ExifTool called with `-j -G0:1 -a`; `c2pa_check_split_tag()`
+  reads both key forms; `c2pa_check_file_present()`; categories
+  `maker_note` and `embedded_image`; serial numbers and owner names inside
+  maker notes; `C2PA_CHECK_PRIVACY_RULES` 3; fixture H in
+  `make-fixtures.sh` (a short Python block writes the EXIF segment with a
+  Canon-form maker note; ExifTool adds the thumbnails), which regenerated
+  all signed fixtures and certificates; `tests/unit/MakerNoteTest.php`;
+  `tests/integration/maker-note-upload.sh`; rules-version and `-G1`
+  expectations in existing tests updated; the stand-in ExifTool of
+  `exiftool-timeout.sh` matches the new call; fixture README; traceability
+  for step 1.
+- Measured: ExifTool 12.76 and 13.55 both read H's maker note as
+  `MakerNotes:Canon:SerialNumber` and both thumbnails; D's decoded manifest
+  key is `JUMBF:JSON:ExifGPSLatitude` (12.76) and
+  `JUMBF:JSON:Exif_GPSLatitude` (13.55) under `-G0:1`. Red first (19 of 20
+  new unit tests; the integration test against the previous
+  `privacy.php`: 2 of 9). Then green. Eight mutations; one (dropping the
+  check that the group is MPF) survived until a test was added.
+  `tools/check.sh --integration` passed.
+- Reasoned: reading `-G1` keys the same as `-G0:1` keys keeps every
+  existing rule and test shape valid; for A to G the test compares the
+  findings of both forms on the real ExifTool output.
+- Decided by Maurice: approved SPEC-014 with the wording and the gain
+  map counted; akkoord on step 1.

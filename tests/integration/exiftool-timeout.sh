@@ -7,7 +7,7 @@
 #
 # The stand-in (/tmp/c2pa-check-standin/exiftool in the container) passes
 # every call to the real ExifTool, except:
-#   - the plugin's own call (`-j -G1 -a -- <file>`) on a file containing
+#   - the plugin's own call (`-j -G0:1 -a -- <file>`, SPEC-014) on a file containing
 #     C2PA-TEST-HANG: it sleeps; containing C2PA-TEST-FAIL: it exits 1;
 #   - `-ver` while /tmp/c2pa-check-standin/hang-ver exists: it sleeps.
 # Its sleep is `sleep 60.123`, so a left-over process can be counted.
@@ -116,7 +116,7 @@ docker exec -i "$rs_app" sh -c "cat > $standin_dir/exiftool" <<'EOF'
 if [ "$1" = "-ver" ] && [ -e /tmp/c2pa-check-standin/hang-ver ]; then
     exec sleep 60.123
 fi
-if [ "$1 $2 $3 $4" = "-j -G1 -a --" ]; then
+if [ "$1 $2 $3 $4" = "-j -G0:1 -a --" ]; then
     if grep -q C2PA-TEST-HANG "$5"; then exec sleep 60.123; fi
     if grep -q C2PA-TEST-FAIL "$5"; then exit 1; fi
 fi
