@@ -1467,3 +1467,26 @@ README are where the disclosure lives.
   ("changed after signing, or damaged"; "not valid at the time of
   signing") are then wrong for those files.
 - Decided by Maurice: asked for the measurement.
+
+## 2026-12-09 — SPEC-013 drafted: a verdict for an expired signer certificate
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft a spec for finding 1 of the real-world measurement, with
+  proposal (b): its own verdict instead of "changed or damaged".
+- Produced: `specs/SPEC-013-expired-certificate-verdict.md`, status
+  `draft`: verdict `expired` when the only failures are
+  `signingCredential.expired` (and `untrusted`); columns
+  `timestamp_status` and `signed_at`; true texts; a one-time re-check of
+  older rows.
+- Measured: the verifier 0.13.0's codes for Lightroom, Pixel 10, Amazon,
+  Bing (expired, untrusted; `timeStamp.validated`, `timeStamp.untrusted`)
+  and Nikon (expired, untrusted, no time-stamp). Probe: `c2patool` 0.29.0
+  refuses an already expired certificate but signs with one valid for one
+  minute; after that minute verifier and `c2patool` both give `Invalid`
+  with expired and untrusted, as for Nikon. Probe files only in the
+  scratch directory.
+- Reasoned: the content hash matches and the signature verifies in these
+  cases, so "changed after signing, or damaged" is not true; the old text
+  for `signingCredential.expired` is not true without a trusted
+  time-stamp.
+- Decided by Maurice: asked for the draft with proposal (b).
