@@ -1490,3 +1490,12 @@ README are where the disclosure lives.
   for `signingCredential.expired` is not true without a trusted
   time-stamp.
 - Decided by Maurice: asked for the draft with proposal (b).
+
+## 2026-12-09 — SPEC-013 approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval.
+- Produced: SPEC-013 set to `approved`; three open questions resolved.
+- Decided by Maurice: approved SPEC-013 with the three proposals: verdict
+  `expired`, label "Certificate expired", listed like `invalid`;
+  `signed_at` in the panel only; the download warning as for `valid`.

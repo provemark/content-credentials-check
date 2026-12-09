@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-09                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -197,13 +197,16 @@ time-stamp states it; the time-stamp authority's name is not stored.
 
 ## Open questions
 
-- **Name and listing** — proposal: verdict `expired`, report label
+- **Name and listing** — resolved 2026-12-09 by Maurice: as proposed.
+  Was: proposal: verdict `expired`, report label
   "Certificate expired", listed like `invalid`, so an administrator sees
   which files other tools may call invalid. Alternative: not listed, as
   the content is unchanged.
-- **Show `signed_at`** — proposal: yes, in the panel only (not in the
+- **Show `signed_at`** — resolved 2026-12-09 by Maurice: as proposed.
+  Was: proposal: yes, in the panel only (not in the
   CSV). Alternative: only say that a time-stamp is present.
-- **Download warning for `expired`** — proposal: yes, as for `valid`.
+- **Download warning for `expired`** — resolved 2026-12-09 by Maurice:
+  as proposed. Was: proposal: yes, as for `valid`.
   Alternative: no warning, as the credentials no longer fully verify.
 - **Fixture F** — settled by a probe on 2026-12-09, not a question:
   `c2patool` 0.29.0 refuses a certificate that is already expired ("the
