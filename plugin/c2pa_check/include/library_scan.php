@@ -222,16 +222,35 @@ function c2pa_check_scan_expired_before(int $afterRef, int $limit): ?array
 }
 
 /**
+ * SPEC-003 amendment 1, AC16: refs of resources whose privacy row was
+ * scanned with older rules than $rules (NULL: before the amendment). Every
+ * scan stores the current rules version, so a row is selected once.
+ *
+ * @return list<int>|null
+ */
+function c2pa_check_scan_rules_outdated(int $afterRef, int $limit, int $rules): ?array
+{
+    return c2pa_check_scan_select(
+        ' JOIN c2pa_check_privacy p ON p.resource = r.ref',
+        ' AND (p.rules_version IS NULL OR p.rules_version < ?)',
+        ['i', $rules],
+        $afterRef,
+        $limit
+    );
+}
+
+/**
  * The check per cron selection for c2pa_check_scan_in_order(): null is the
  * whole check. With an ExifTool version the third selection (SPEC-011) reads
- * the file again; the last (SPEC-013) is always a whole check.
+ * the file again; the last two (SPEC-013, SPEC-003 amendment 1) are always a
+ * whole check.
  *
  * @param callable(int): void $rescan
  * @return list<(callable(int): void)|null>
  */
 function c2pa_check_cron_checks(bool $exiftool, callable $rescan): array
 {
-    return $exiftool ? [null, null, $rescan, null] : [null, null, null];
+    return $exiftool ? [null, null, $rescan, null, null] : [null, null, null, null];
 }
 
 /**
@@ -339,6 +358,8 @@ function c2pa_check_cron_scan(?callable $environment = null): int
             => c2pa_check_scan_exiftool_outdated($after, $limit, $exiftool);
     }
     $selections[] = 'c2pa_check_scan_expired_before'; // SPEC-013 AC6
+    $selections[] = static fn (int $after, int $limit): ?array // SPEC-003 amendment 1, AC16
+        => c2pa_check_scan_rules_outdated($after, $limit, C2PA_CHECK_PRIVACY_RULES);
     $checks = c2pa_check_cron_checks($exiftool !== null, static function (int $ref) use ($once): void {
         c2pa_check_rescan_resource($ref, $once);
     });

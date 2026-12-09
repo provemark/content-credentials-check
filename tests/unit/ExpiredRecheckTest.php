@@ -73,11 +73,11 @@ final class ExpiredRecheckTest extends TestCase
     }
 
     #[Test]
-    public function ac6TheCronScanAsksForOldExpiredRowsLast(): void
+    public function ac6TheCronScanAsksForOldExpiredRowsAfterTheExiftoolSelection(): void
     {
         c2pa_check_cron_scan(static fn (): array => self::environment());
 
-        self::assertCount(4, FakeResourceSpace::$queries);
+        self::assertCount(5, FakeResourceSpace::$queries, 'SPEC-003 amendment 1 added a fifth');
         self::assertStringContainsString('p.exiftool_version <> ?', FakeResourceSpace::$queries[2]['sql']);
         self::assertStringContainsString('v.timestamp_status IS NULL', FakeResourceSpace::$queries[3]['sql']);
     }
@@ -87,7 +87,7 @@ final class ExpiredRecheckTest extends TestCase
     {
         c2pa_check_cron_scan(static fn (): array => self::environment(''));
 
-        self::assertCount(3, FakeResourceSpace::$queries);
+        self::assertCount(4, FakeResourceSpace::$queries, 'SPEC-003 amendment 1 added a fourth');
         self::assertStringContainsString('v.timestamp_status IS NULL', FakeResourceSpace::$queries[2]['sql']);
     }
 

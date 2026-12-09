@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# SPEC-003 amendment 1, AC14, AC15 and AC17, against the development ResourceSpace
+# SPEC-003 amendment 1, AC14 to AC17, against the development ResourceSpace
 # in docker/: fixture G (personal data written as real writers do) gives
 # exactly the expected findings and rules version 2, and no value; fixture D
 # gives the findings it gave before; G's page lists rights for an
 # administrator (English and Dutch) and not for a user, and the report and
-# CSV count and name it; ResourceSpace adds the new column
+# CSV count and name it; a row of older rules is checked once more by
+# cron (AC16); ResourceSpace adds the new column
 # rules_version to a c2pa_check_privacy table that existed before.
 #
 # Usage: tests/integration/privacy-metadata.sh
@@ -126,6 +127,27 @@ curl -s -b "$admin_jar" -o "$tmp/report.html" "$rs_url/plugins/c2pa_check/pages/
 curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/report.php?format=csv"
 check "AC17 report: a rights row" has "$tmp/report.html" 'data-count="rights-file"'
 check "AC17 CSV: G with rights in file and credentials" grep -q "^$g,valid,.*rights:file+manifest" "$tmp/report.csv"
+
+# --- AC16: rows of older rules are checked once more by cron ---
+cron_run() {
+    docker exec -u www-data "$rs_app" php /var/www/html/batch/cron.php > "$tmp/cron-$1.out" 2>&1
+}
+cron_run settle # whatever earlier tests left for the other selections
+rs_sql "UPDATE c2pa_check_privacy SET rules_version = NULL, findings = '[]' WHERE resource = $g"
+rs_sql "UPDATE c2pa_check_privacy SET rules_version = 1 WHERE resource = $d"
+sleep 1
+cron_run recheck
+check "AC16 cron completed" grep -q "All tasks complete" "$tmp/cron-recheck.out"
+check "AC16 no PHP error in the cron output" hasnt_re "$tmp/cron-recheck.out" "fatal|warning:|notice:|deprecated:"
+check "AC16 G has rules_version 2 again" eq "$(pcol "$g" rules_version)" "2"
+check "AC16 G has its findings again" same_findings "$(pcol "$g" findings)" "$g_expected"
+check "AC16 D (version 1) has rules_version 2" eq "$(pcol "$d" rules_version)" "2"
+g_after="$(pcol "$g" scanned_at)"
+d_after="$(pcol "$d" scanned_at)"
+sleep 1
+cron_run again
+check "AC16 G is not selected in the next run" eq "$(pcol "$g" scanned_at)" "$g_after"
+check "AC16 D is not selected in the next run" eq "$(pcol "$d" scanned_at)" "$d_after"
 
 check "no PHP message in the error log" \
     eq "$(new_log_lines "$log_start" | grep -cE 'PHP|c2pa')" 0

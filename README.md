@@ -37,6 +37,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   resource number first. Resources stored as "does not verify" with an
   expired signer certificate among the reasons are checked once more, so
   those that are otherwise intact get the verdict "certificate expired".
+  Resources scanned for personal data with an older version of the
+  plugin's rules are checked once more as well.
 - **The setup page** (opened from the plugin's entry on the Plugins page) shows
   whether the plugin can work here, whether downloads can break Content
   Credentials and why, how many resources are not yet checked, and how

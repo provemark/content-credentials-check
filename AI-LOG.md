@@ -1607,3 +1607,20 @@ README are where the disclosure lives.
 - Measured: red first (5 of 5); then green. Four mutations, all caught.
   `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 2.
+
+## 2026-12-09 — SPEC-003 amendment 1 step 3: re-check rows of older rules
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 3 of SPEC-003 amendment 1 (AC16); after an
+  interruption, finish it.
+- Produced: `c2pa_check_scan_rules_outdated()`, a fifth cron selection;
+  `tests/unit/RulesRecheckTest.php`; an AC16 section in
+  `tests/integration/privacy-metadata.sh`; three cron query counts
+  updated; README line. The amendment set to implemented.
+- Measured: red first (5 of 5); then green. Four unit mutations caught,
+  one integration mutation caught. An interrupted mutation run had left a
+  mutant (`<=`) in `include/library_scan.php`; it was found by comparing
+  with the backup, restored, and the runs repeated.
+  `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 3, and to finish it after the
+  interruption.
