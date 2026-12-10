@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -76,7 +76,7 @@ report shapes taken from the Adobe test files, not with a fixture.
 - **Rules version 4**; SPEC-003 amendment 1's cron selection checks older
   rows once more, unchanged.
 - **Shown** as the other categories (panel for administrators, report, CSV,
-  English and Dutch); `file_name` with wording to be approved (open
+  English and Dutch); `file_name` with the approved wording (open
   questions).
 - **Fixture I:** made by `make-fixtures.sh`: a signed parent whose manifest
   title is a fictitious personal file name, used as `--parent` of a new
@@ -87,7 +87,8 @@ report shapes taken from the Adobe test files, not with a fixture.
 
 **Out of scope** (each needs its own spec before it may be built)
 
-- **The certificate subject:** see open questions; a decision by Maurice.
+- **The certificate subject:** option (b) under open questions, decided by
+  Maurice: its own spec, after this one.
 - **Actions:** the measured keys name no person. `description` (free text,
   Pixel 10) and `parameters` (free, namespaced) could hold anything; reading
   free text for names is detection, out of scope for version 1.
@@ -182,8 +183,8 @@ reference to one is stored, shown or logged.
 
 ## Open questions
 
-- **The certificate subject** (blocker for this part only; the rest of
-  the spec does not depend on it). The report gives the signer's
+- **The certificate subject** (resolved: option (b), as a separate spec
+  after this one, Maurice van Loon, 2026-12-10). The report gives the signer's
   organisation and common name for the active manifest. Whether a name is
   a person's cannot be told from the certificate: three options.
   - (a) A finding `signer` on every signed file ("Name of the signer in
@@ -197,10 +198,12 @@ reference to one is stored, shown or logged.
   - (c) Leave the signer out of version 1's findings.
   - Proposed: (b), as a separate spec after this one; SPEC-015 leaves the
     signer out.
-- **Wording of `file_name`** (to approve): "Name of an earlier file (may
+- **Wording of `file_name`** (resolved, approved as written by Maurice
+  van Loon, 2026-12-10): "Name of an earlier file (may
   contain a person's name)" / "Naam van een eerder bestand (kan een
   persoonsnaam bevatten)".
-- **The active manifest's title** (proposed: not a finding, see Scope).
+- **The active manifest's title** (resolved: not a finding, see Scope;
+  Maurice van Loon, 2026-12-10).
   Alternative: count it too; then nearly every signed file has a
   `file_name` finding.
 

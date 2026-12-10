@@ -1740,3 +1740,13 @@ README are where the disclosure lives.
   value and touches the verification row, so it is proposed as its own
   spec.
 - Decided by Maurice: asked for the draft; not yet approved.
+
+## 2026-12-10 — Approve SPEC-015
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval of SPEC-015.
+- Produced: status approved; open questions marked resolved.
+- Decided by Maurice: approved SPEC-015 with option (b) for the
+  certificate subject (showing the signer to administrators, as a
+  separate spec after this one), the wording of `file_name`, and the
+  active manifest's own title not counted.
