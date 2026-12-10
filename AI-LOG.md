@@ -1695,3 +1695,21 @@ README are where the disclosure lives.
   characters (phpcs); that run had already been committed, and the commit
   was amended once the lines were wrapped and the full check passed.
 - Decided by Maurice: akkoord on step 2.
+
+## 2026-12-10 — SPEC-006 fix: report column headings ran together
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: propose, then build, a fix for column headings in the report that
+  ran together ("…BESTANDIN DE CONTENT CREDENTIALS"), seen in a screenshot
+  of the Dutch report.
+- Produced: one rule in `css/style.css` giving the report's header cells
+  the padding ResourceSpace gives its other cells, aligned left;
+  `tests/unit/ReportTest.php` :: `reportHeaderCellsArePaddedLikeTheOtherCells`;
+  a note in SPEC-006.
+- Measured: ResourceSpace 11.0 `css/global.css` has
+  `.InfoTable td {padding:10px;}` and no rule for `th`; `css/light.css`
+  styles `td` borders only. Red first (1 of 1); then green.
+  `tools/check.sh --integration` passed.
+- Reasoned: the change is layout only; what the report shows is unchanged,
+  so it is a fix under SPEC-006, not an amendment.
+- Decided by Maurice: build it under SPEC-006, without an amendment.

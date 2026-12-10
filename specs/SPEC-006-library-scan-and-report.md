@@ -268,3 +268,8 @@ Notes from implementation:
   `pages/setup.php` does; SPEC-001 amendment 3 added it to AC12.
 - A privacy row with status `error` (the scan failed and said so) is not
   "broken": the resource is listed only for its verdict or map position.
+- Fix (2026-12-10): ResourceSpace 11.0 pads `.InfoTable td`
+  (`css/global.css`) but not `th`, so adjacent column headings in the
+  report ran together (most visible in Dutch). `css/style.css` gives the
+  report's header cells the same padding;
+  `tests/unit/ReportTest.php` :: `reportHeaderCellsArePaddedLikeTheOtherCells`.

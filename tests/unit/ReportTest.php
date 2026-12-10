@@ -293,4 +293,31 @@ final class ReportTest extends TestCase
         self::assertStringContainsString('data-c2pa-not-checked="unknown"', $unknown);
         self::assertStringContainsString('href="/plugins/c2pa_check/pages/report.php"', $unknown);
     }
+
+    /**
+     * ResourceSpace 11.0 pads table cells (`.InfoTable td`) but not header
+     * cells, so adjacent column headings ran together in the report.
+     */
+    #[Test]
+    public function reportHeaderCellsArePaddedLikeTheOtherCells(): void
+    {
+        $css = (string) preg_replace(
+            '~/\*.*?\*/~s',
+            '',
+            (string) file_get_contents(__DIR__ . '/../../plugin/c2pa_check/css/style.css')
+        );
+        preg_match_all('/([^{}]+)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER);
+
+        foreach (['.c2pa-check-report-summary .InfoTable th', '.c2pa-check-report-list .InfoTable th'] as $target) {
+            $body = null;
+            foreach ($rules as [, $selectors, $declarations]) {
+                if (in_array($target, array_map('trim', explode(',', $selectors)), true)) {
+                    $body = $declarations;
+                }
+            }
+            self::assertNotNull($body, $target);
+            self::assertMatchesRegularExpression('/padding:\s*10px;/', $body, $target);
+            self::assertMatchesRegularExpression('/text-align:\s*left;/', $body, $target);
+        }
+    }
 }

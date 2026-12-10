@@ -118,6 +118,14 @@
     vertical-align: top;
 }
 
+/* ResourceSpace pads .InfoTable td but not th: give the report's header
+   cells the same room, so adjacent column headings do not run together. */
+.c2pa-check-report-summary .InfoTable th,
+.c2pa-check-report-list .InfoTable th {
+    padding: 10px;
+    text-align: left;
+}
+
 /* SPEC-005 AC9: the short line about downloads */
 .c2pa-check-panel .c2pa-check-download-line {
     clear: left;
