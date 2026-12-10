@@ -224,10 +224,13 @@ final class ReportTest extends TestCase
             $lines[] = $line;
         }
 
-        self::assertSame(['resource', 'verdict', 'personal_data', 'map_position_copied', 'checked_at'], $lines[0]);
+        self::assertSame(
+            ['resource', 'verdict', 'personal_data', 'map_position_copied', 'checked_at', 'level'],
+            $lines[0]
+        );
         self::assertSame(
             ['4', 'valid', 'location:file+manifest;device_serial:file+manifest;person_name:file', 'yes',
-            '2026-12-08 12:00:04'],
+            '2026-12-08 12:00:04', 'high'],
             $lines[2]
         );
         self::assertCount(5, $lines);

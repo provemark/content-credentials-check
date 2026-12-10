@@ -207,3 +207,7 @@ $lang['c2pa_check_advice_maker_note'] = 'De plugin kan dit niet volledig lezen. 
 $lang['c2pa_check_advice_embedded_image'] = 'Vergelijk deze met de foto: er kan op staan wat is weggesneden.';
 $lang['c2pa_check_advice_file_name'] = 'Controleer of de naam een persoon of onderwerp verraadt.';
 $lang['c2pa_check_advice_identity'] = 'Controleer of de ondertekenaar met naam bekend mag zijn.';
+$lang['c2pa_check_report_col_level'] = 'Niveau';
+$lang['c2pa_check_report_levels'] = 'Niveaus (bronnen)';
+$lang['c2pa_check_report_all'] = 'Alles';
+$lang['c2pa_check_report_nothing_level'] = 'Geen enkele bron heeft dit niveau.';

@@ -2019,3 +2019,18 @@ README are where the disclosure lives.
   tests; 13 mutations, all caught.
 - Reasoned: nothing further. The panel was not looked at in a browser.
 - Decided by Maurice: approved step 1.
+
+## 2026-12-10 — SPEC-019 step 2: levels in the report
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-019.
+- Produced: in the report the number of resources per level, a column with
+  the level and a choice of one level; the CSV has a last column `level`
+  and follows the choice. Four strings SPEC-019 did not give, among them
+  "Level" and "No resource has this level.", are still to be approved.
+- Measured: 10 unit tests and 8 integration checks failed first; full check
+  exit 0, 525 unit tests; 12 mutations, all caught. The integration test
+  compares page and CSV per level with its own reading of the database.
+- Reasoned: memory stays within SPEC-010's bound, because no more rows are
+  kept than before; not measured again.
+- Decided by Maurice: approved step 2.

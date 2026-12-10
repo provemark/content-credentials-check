@@ -223,6 +223,6 @@ final class ExpiredDisplayTest extends TestCase
         self::assertStringContainsString($cell, $summary);
         self::assertSame('Certificate expired', $lang['c2pa_check_report_verdict_expired']);
 
-        self::assertSame("3,expired,,no,2026-12-09 12:00:00\r\n", c2pa_check_report_csv_line($report['list'][0]));
+        self::assertSame("3,expired,,no,2026-12-09 12:00:00,\r\n", c2pa_check_report_csv_line($report['list'][0]));
     }
 }

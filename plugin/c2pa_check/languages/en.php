@@ -197,3 +197,7 @@ $lang['c2pa_check_advice_maker_note'] = 'The plugin cannot read all of this. Loo
 $lang['c2pa_check_advice_embedded_image'] = 'Compare it with the photo: it can show what was cropped away.';
 $lang['c2pa_check_advice_file_name'] = 'Check whether the name gives away a person or a subject.';
 $lang['c2pa_check_advice_identity'] = 'Check whether the signer may be known by name.';
+$lang['c2pa_check_report_col_level'] = 'Level';
+$lang['c2pa_check_report_levels'] = 'Levels (resources)';
+$lang['c2pa_check_report_all'] = 'All';
+$lang['c2pa_check_report_nothing_level'] = 'No resource has this level.';

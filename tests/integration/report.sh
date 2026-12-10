@@ -82,7 +82,11 @@ places_order = ["file", "manifest", "ingredient_manifest"]
 verdicts = ["trusted", "valid", "expired", "invalid", "none", "unsupported", "error"]  # expired: SPEC-013
 out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
        "verdict": {v: 0 for v in verdicts}, "cat": {c: {"file": 0, "credentials": 0} for c in cats},
-       "map": 0, "list": []}
+       "map": 0, "level": {"high": 0, "medium": 0, "low": 0}, "list": []}
+# SPEC-019: profile General, highest first
+by_level = [("high", {"location", "depicted_person", "contact", "identity"}),
+            ("medium", {"place", "device_serial", "person_name", "embedded_image"}),
+            ("low", {"rights", "maker_note", "file_name"})]
 def num(s):
     try: float(s); return s.strip() != ""
     except ValueError: return False
@@ -112,9 +116,11 @@ for line in sys.stdin:
     mapped = "file" in where.get("location", set()) and num(lat) and num(lon)
     if mapped: out["map"] += 1
     shown = "error" if broken else verdict
+    level = next((n for n, c in by_level if c & set(where)), "")
+    if level: out["level"][level] += 1
     if shown in ("invalid", "expired", "error") or where or mapped:
         places = ";".join(c + ":" + "+".join(p for p in places_order if p in where[c]) for c in cats if c in where)
-        out["list"].append([ref, shown, places, "yes" if mapped else "no", at])
+        out["list"].append([ref, shown, places, "yes" if mapped else "no", at, level])
 print(json.dumps(out))
 ' "$deleted"
 }
@@ -149,8 +155,11 @@ r_inv="$(upload "$tmp/C-altered.jpg")"
 r_txt="$(upload "$tmp/T-text.txt")"
 r_badjson="$(upload "$images/C-signed.jpg")"
 r_badverdict="$(upload "$images/A-plain.jpg")"
+r_low="$(upload "$images/C-signed.jpg")"
 rs_sql "UPDATE c2pa_check_privacy SET findings = '{x' WHERE resource = $r_badjson;
-        UPDATE c2pa_check_verification SET status = 'maybe' WHERE resource = $r_badverdict"
+        UPDATE c2pa_check_verification SET status = 'maybe' WHERE resource = $r_badverdict;
+        UPDATE c2pa_check_privacy SET findings = '[{\"category\":\"rights\",\"where\":\"file\",\"item\":\"x\"}]'
+            WHERE resource = $r_low"
 # B's GPS became a map position on upload (SPEC-005); D's too
 check "B has a map position" not eq "$(rs_sql "SELECT IFNULL(geo_lat, '') FROM resource WHERE ref = $r_b")" ""
 check "the invalid file is invalid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $r_inv")" "invalid"
@@ -172,6 +181,7 @@ import sys, json
 e, p = json.loads(sys.argv[1]), json.loads(sys.argv[2])["counts"]
 want = {k: e[k] for k in ("in_scope", "checked", "not_checked", "without_file", "map")}
 for v, n in e["verdict"].items(): want["verdict-" + v] = n
+for v, n in e["level"].items(): want["level-" + v] = n
 for c, d in e["cat"].items():
     want[c + "-file"] = d["file"]; want[c + "-credentials"] = d["credentials"]
 bad = {k: (want[k], p.get(k)) for k in want if p.get(k) != want[k]}
@@ -231,7 +241,7 @@ exp = json.loads(sys.argv[2])["list"]
 lines = raw.split("\r\n")
 assert lines[-1] == "", "ends with CRLF"
 rows = list(csv.reader(lines[:-1], strict=True))
-assert rows[0] == ["resource", "verdict", "personal_data", "map_position_copied", "checked_at"], rows[0]
+assert rows[0] == ["resource", "verdict", "personal_data", "map_position_copied", "checked_at", "level"], rows[0]
 assert rows[1:] == exp, "rows differ from the expected list"
 for r in rows[1:]:
     assert re.fullmatch(r"\d+", r[0]) and r[3] in ("yes", "no"), r
@@ -240,6 +250,29 @@ for r in rows[1:]:
 EOF
 }
 check "AC6 CSV is valid, with a header, and holds exactly the expected rows" csv_ok
+
+# --- SPEC-019 AC6 to AC8: one level ---
+for level in high medium low bogus; do
+    get "$admin_jar" "$tmp/level.html" "$report_url?level=$level" >/dev/null
+    get "$admin_jar" "$tmp/level.csv" "$report_url?format=csv&level=$level" >/dev/null
+    level_ok() {
+        python3 -I - "$(parse_page "$tmp/level.html")" "$page" "$tmp/level.csv" "$exp" "$level" <<'EOF'
+import sys, csv, json
+got, full = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+want = [r for r in json.loads(sys.argv[4])["list"] if sys.argv[5] in (r[5], "bogus")]
+assert got["counts"] == full["counts"], "the summary changed"
+assert got["total"] == len(want), (got["total"], len(want))
+assert got["rows"] == [r[:4] for r in want[:1000]], "rows"
+assert list(csv.reader(open(sys.argv[3], newline="")))[1:] == want, "CSV"
+EOF
+    }
+    check "SPEC-019 AC7 level=$level: summary, list, total and CSV" level_ok
+done
+check "SPEC-019 AC6 each level occurs" \
+    python3 -I -c 'import sys, json; sys.exit(0 if all(json.loads(sys.argv[1])["level"].values()) else 1)' "$exp"
+check "SPEC-019 AC7 the page offers the levels" grep -q 'report.php?level=high"' "$tmp/report.html"
+get "$user_jar" "$tmp/level-user.html" "$report_url?level=high" >/dev/null
+check "SPEC-019 AC5 user: no report of a level" not grep -qE 'data-count=|data-resource=' "$tmp/level-user.html"
 
 # --- AC10: no values, names or paths in the report ---
 # The plugin's part of the page is one line; ResourceSpace's header has its own
