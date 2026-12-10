@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 include __DIR__ . '/../../../include/boot.php';
 include __DIR__ . '/../../../include/authenticate.php';
+require_once __DIR__ . '/../include/levels.php';
 require_once __DIR__ . '/../include/setup_page.php';
 require_once __DIR__ . '/../include/report.php';
 require_once __DIR__ . '/../include/report_data.php';
@@ -19,6 +20,9 @@ if (!checkperm('a')) {
 }
 
 $c2pa_check_base = is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/';
+
+// SPEC-019 AC9: the plugin's setting
+$c2pa_check_chosen = c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null);
 
 // SPEC-019 AC7: ?level=high, medium or low; anything else is no choice
 $c2pa_check_only = c2pa_check_report_chosen_level(getval('level', ''));
@@ -34,7 +38,7 @@ if (getval('format', '') === 'csv') {
             'c2pa_check_report_rows_page',
             1000,
             $c2pa_check_buffer,
-            'general',
+            $c2pa_check_chosen,
             $c2pa_check_only
         );
     header('Content-Type: text/csv; charset=UTF-8');
@@ -56,7 +60,7 @@ $c2pa_check_streamed = c2pa_check_report_stream(
     1000,
     1000,
     null,
-    'general',
+    $c2pa_check_chosen,
     $c2pa_check_only
 );
 $c2pa_check_report = $c2pa_check_streamed ?? c2pa_check_report_build([]);

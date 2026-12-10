@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
@@ -194,14 +194,18 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
-| AC11                 | —                           | —                    |
+| AC1 | `tests/unit/LevelsTest.php` :: `ac1*` | `include/levels.php` :: `C2PA_CHECK_PROFILES`, `c2pa_check_category_level()` |
+| AC2 | `tests/unit/LevelsTest.php` :: `ac2*` | `include/levels.php` :: `c2pa_check_level()` |
+| AC3 | `tests/unit/LevelsTest.php` :: `ac3*`; `tests/integration/people-places.sh` (AC3) | `include/panel.php` :: `c2pa_check_render_privacy()`; `languages/en.php`, `languages/nl.php` |
+| AC4 | `tests/unit/LevelsTest.php` :: `ac4*`; `tests/integration/people-places.sh` (AC4) | `include/panel.php` :: `c2pa_check_render_privacy()` |
+| AC5 | `tests/unit/LevelsTest.php` :: `ac5*`; `tests/integration/people-places.sh`, `tests/integration/report.sh`, `tests/integration/profile.sh` (AC5); `tests/integration/view-panel.sh` (share link: no panel) | `hooks/view.php`; `pages/report.php`; `pages/setup.php` |
+| AC6 | `tests/unit/ReportLevelsTest.php` :: `ac6*`; `tests/integration/report.sh` (AC5, AC6) | `include/report.php` :: `c2pa_check_report_build()`, `c2pa_check_report_summary()`, `c2pa_check_report_rows()` |
+| AC7 | `tests/unit/ReportLevelsTest.php` :: `ac7*`; `tests/integration/report.sh` (AC7) | `include/report.php` :: `c2pa_check_report_chosen_level()`, `c2pa_check_report_stream()`; `pages/report.php` |
+| AC8 | `tests/unit/ReportLevelsTest.php` :: `ac8*`; `tests/integration/report.sh` (AC6, AC7) | `include/report.php` :: `c2pa_check_report_csv_write()` |
+| AC9 | `tests/unit/ProfileTest.php` :: `ac9*`; `tests/integration/profile.sh` (AC9) | `include/levels.php` :: `c2pa_check_profile()`; `include/setup_page.php` :: `c2pa_check_render_profile()`; `pages/setup.php`, `pages/report.php`; `hooks/view.php` |
+| AC10 | `tests/unit/ProfileTest.php` :: `ac10*`; `tests/integration/profile.sh` (AC10) | `include/levels.php` :: `c2pa_check_profile_to_save()`; `pages/setup.php` |
+| AC11 | `tests/unit/LevelsTest.php` :: `ac11*`; `tests/integration/report.sh` (AC10: no values) | `include/panel.php`, `include/report.php` |
+
+Steps 1 to 3 built 2026-12-10. While the plugin is not active, ResourceSpace
+itself sends visitors of its pages to the start page (`include/authenticate.php`),
+so the choice is not shown then. The memory bound of AC7 was not measured again.

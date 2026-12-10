@@ -67,3 +67,23 @@ function c2pa_check_level(string $profile, array $categories): ?string
     }
     return null;
 }
+
+/**
+ * The profile to use, from the plugin's setting; General when it is not one
+ * of the profiles, for instance because it was never saved.
+ */
+function c2pa_check_profile(mixed $setting): string
+{
+    return is_string($setting) && isset(C2PA_CHECK_PROFILES[$setting]) ? $setting : 'general';
+}
+
+/**
+ * AC10: the profile that a request to the setup page asks to save; null when
+ * there is nothing to save. The caller has made sure that the user is an
+ * administrator, and ResourceSpace that a POST holds its CSRF token.
+ */
+function c2pa_check_profile_to_save(bool $active, mixed $method, mixed $posted): ?string
+{
+    return $active && $method === 'POST' && is_string($posted) && isset(C2PA_CHECK_PROFILES[$posted])
+        ? $posted : null;
+}

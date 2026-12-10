@@ -119,3 +119,24 @@ function get_resource_path(
     bool $includemodified = true
 ): string {
 }
+
+/**
+ * include/plugin_functions.php line 320: saves the settings of a plugin.
+ *
+ * @param string               $plugin_name
+ * @param array<string, mixed> $config
+ * @return bool
+ */
+function set_plugin_config($plugin_name, $config)
+{
+}
+
+/**
+ * include/general_functions.php line 3267: prints the hidden field with the
+ * CSRF token.
+ *
+ * @param string $form_id
+ */
+function generateFormToken($form_id): void
+{
+}

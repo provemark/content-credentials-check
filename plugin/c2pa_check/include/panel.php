@@ -20,6 +20,7 @@ declare(strict_types=1);
  *                                                downloads (administrators, verdict trusted, valid or expired
  *                                                (SPEC-013)); null: none
  * @param string                       $setupUrl  the plugin's setup page, linked from that line
+ * @param string                       $profile   SPEC-019: the profile that gives the levels
  */
 function c2pa_check_render_panel(
     ?array $row,
@@ -29,6 +30,7 @@ function c2pa_check_render_panel(
     ?array $resource = null,
     ?string $downloads = null,
     string $setupUrl = '',
+    string $profile = 'general',
 ): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e($lang[$key] ?? $key);
@@ -108,7 +110,7 @@ function c2pa_check_render_panel(
 
     if ($isAdmin && $privacy !== null) {
         $breaks = in_array($status, ['trusted', 'valid', 'expired'], true);
-        $html .= c2pa_check_render_privacy($privacy, $lang, $resource, $breaks);
+        $html .= c2pa_check_render_privacy($privacy, $lang, $resource, $breaks, $profile);
     }
 
     $html .= '<div class="clearerleft"></div></div>';
@@ -223,6 +225,7 @@ function c2pa_check_render_privacy(
     array $lang,
     ?array $resource = null,
     bool $breaks = false,
+    string $profile = 'general',
 ): string {
     require_once __DIR__ . '/levels.php';
 
@@ -260,7 +263,6 @@ function c2pa_check_render_privacy(
         return $html . '<p>' . $t('c2pa_check_privacy_none') . '</p></div>';
     }
 
-    $profile = 'general';
     $level = static fn (string $category): string => c2pa_check_category_level($profile, $category) ?? 'low';
     // usort() is stable, so within a level the order above stays
     usort($categories, static fn (string $a, string $b): int =>

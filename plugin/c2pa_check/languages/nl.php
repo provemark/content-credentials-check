@@ -211,3 +211,8 @@ $lang['c2pa_check_report_col_level'] = 'Niveau';
 $lang['c2pa_check_report_levels'] = 'Niveaus (bronnen)';
 $lang['c2pa_check_report_all'] = 'Alles';
 $lang['c2pa_check_report_nothing_level'] = 'Geen enkele bron heeft dit niveau.';
+
+// SPEC-019: the choice of the profile, on the setup page. Wording as approved.
+$lang['c2pa_check_profile'] = 'Profiel';
+$lang['c2pa_check_profile_general'] = 'Algemeen';
+$lang['c2pa_check_profile_source'] = 'Bronbescherming';

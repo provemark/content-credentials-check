@@ -201,3 +201,8 @@ $lang['c2pa_check_report_col_level'] = 'Level';
 $lang['c2pa_check_report_levels'] = 'Levels (resources)';
 $lang['c2pa_check_report_all'] = 'All';
 $lang['c2pa_check_report_nothing_level'] = 'No resource has this level.';
+
+// SPEC-019: the choice of the profile, on the setup page. Wording as approved.
+$lang['c2pa_check_profile'] = 'Profile';
+$lang['c2pa_check_profile_general'] = 'General';
+$lang['c2pa_check_profile_source'] = 'Source protection';

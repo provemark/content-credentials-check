@@ -157,3 +157,35 @@ function c2pa_check_render_scan_status(
         . '<p><a href="' . $e($reportUrl) . '">' . $t('c2pa_check_scan_report_link') . '</a></p>'
         . '</div>';
 }
+
+/**
+ * SPEC-019 AC9: the choice of the profile, as a form. $tokenHtml is the
+ * hidden field with ResourceSpace's CSRF token, as ResourceSpace made it.
+ *
+ * @param array<string, string> $lang
+ */
+function c2pa_check_render_profile(
+    string $profile,
+    array $lang,
+    string $action,
+    string $tokenHtml,
+    bool $saved,
+): string {
+    require_once __DIR__ . '/levels.php';
+
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e($lang[$key] ?? $key);
+
+    $options = '';
+    foreach (array_keys(C2PA_CHECK_PROFILES) as $name) {
+        $options .= '<option value="' . $name . '"' . ($name === $profile ? ' selected' : '') . '>'
+            . $t('c2pa_check_profile_' . $name) . '</option>';
+    }
+    return '<form method="post" action="' . $e($action) . '" class="c2pa-check-profile">' . $tokenHtml
+        . '<div class="Question"><label for="c2pa_check_profile">' . $t('c2pa_check_profile') . '</label>'
+        . '<select class="stdwidth" id="c2pa_check_profile" name="c2pa_check_profile">' . $options . '</select>'
+        . '<div class="clearerleft"></div></div>'
+        . '<div class="Question"><input type="submit" value="' . $t('save') . '">'
+        . ($saved ? ' <span role="status">' . $t('saved') . '</span>' : '')
+        . '<div class="clearerleft"></div></div></form>';
+}

@@ -5,7 +5,8 @@ verifies the Content Credentials (C2PA) of uploaded files and tells
 administrators where files and their credentials hold personal data.
 
 The plugin is **read-only**: it never changes a resource file, a field, a
-map position or a setting. It stores its findings in two tables of its own.
+map position or a setting of ResourceSpace. It stores its findings in two
+tables of its own, and one setting of its own: the profile.
 
 **Status:** version 0.1, in development, not yet released. Tested with
 ResourceSpace 11.0 (SVN r30336) on Linux.
@@ -31,6 +32,10 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     Content Credentials (also in the metadata assertions that replace
     `stds.exif`), or in those of an ingredient. Only the kind and the place are stored and
     shown, never the value;
+  - a level for each of those (high, medium or low) with a sentence of
+    advice, and a line when removing the data would break the file's Content
+    Credentials. The level says what to look at first; it is this plugin's
+    own choice, not a legal assessment;
   - a warning when the file's GPS location became the resource's map
     position, which every viewer can see;
   - who signed the file according to the certificate (organisation and
@@ -47,10 +52,14 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
 - **The setup page** (opened from the plugin's entry on the Plugins page) shows
   whether the plugin can work here, whether downloads can break Content
   Credentials and why, how many resources are not yet checked, and how
-  many are checked or read again after a verifier or ExifTool update.
+  many are checked or read again after a verifier or ExifTool update. An
+  administrator chooses the profile there: "General", or "Source protection",
+  which gives a higher level to what can lead to the maker of a photo. The
+  choice takes effect at once; nothing has to be checked again.
 - **The report** (linked from the setup page) counts resources per verdict
-  and per kind of personal data, lists the resources that need attention,
-  and offers the list as CSV. It contains resource numbers, fixed words and
+  per kind of personal data and per level, lists the resources that need
+  attention, all of them or those of one level, and offers the list as CSV
+  (the last column is the level). It contains resource numbers, fixed words and
   dates only.
 - When a resource is deleted, its rows are deleted too.
 

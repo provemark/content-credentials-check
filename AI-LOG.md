@@ -2034,3 +2034,19 @@ README are where the disclosure lives.
 - Reasoned: memory stays within SPEC-010's bound, because no more rows are
   kept than before; not measured again.
 - Decided by Maurice: approved step 2.
+
+## 2026-12-10 — SPEC-019 step 3: the choice of the profile
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 3 of SPEC-019; the four strings of step 2 are approved.
+- Produced: a form on the setup page that saves the profile as the plugin's
+  setting; the panel, the report and the CSV use it. New test
+  `tests/integration/profile.sh`. README and SPEC-019's Traceability filled;
+  SPEC-019 implemented.
+- Measured: the new tests failed first (11 unit, 14 integration checks; some
+  of the latter through faults in the test itself, corrected). Full check
+  exit 0, 536 unit tests; 18 mutations, all caught.
+- Reasoned: ResourceSpace refuses a form without its CSRF token and sends
+  visitors away from an inactive plugin's pages; the plugin relies on the
+  first and the test covers both.
+- Decided by Maurice: approved step 3 and the four strings.

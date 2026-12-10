@@ -22,6 +22,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
     }
 
     require_once __DIR__ . '/../include/database.php';
+    require_once __DIR__ . '/../include/levels.php';
     require_once __DIR__ . '/../include/panel.php';
     require_once __DIR__ . '/../include/setup_page.php';
 
@@ -66,7 +67,8 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
             $resource,
             $downloads,
             (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
-                . 'plugins/c2pa_check/pages/setup.php'
+                . 'plugins/c2pa_check/pages/setup.php',
+            c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null) // SPEC-019 AC9
         );
     } catch (Throwable) {
         $html = '';
