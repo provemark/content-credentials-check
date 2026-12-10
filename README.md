@@ -32,6 +32,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     shown, never the value;
   - a warning when the file's GPS location became the resource's map
     position, which every viewer can see;
+  - who signed the file according to the certificate (organisation and
+    name), with the note that this has not been confirmed;
   - a line when the installation's download settings can break the
     Content Credentials of the downloaded original.
 - **Existing resources** are checked in the background by ResourceSpace's
@@ -105,7 +107,9 @@ operational. The plugin is active for all user groups or none.
 
 - **No trust list is configured.** The verdict "intact" means that the file
   has not changed since it was signed and that the signature is correct; it
-  says nothing about who the signer is. "Trusted" does not occur yet.
+  says nothing about who the signer is: the name that administrators see is
+  the one in the certificate, and anyone can make a certificate with any
+  name. "Trusted" does not occur yet.
   Without a trust list, time-stamps are not trusted either: once a signer
   certificate has expired (production certificates are often short-lived),
   the verdict is "certificate expired", even when the file carries a
@@ -126,7 +130,11 @@ operational. The plugin is active for all user groups or none.
 
 Findings store a category and a place (for example "GPS location, in the
 file metadata"), never the value itself, and are shown to administrators
-only. Nothing is written to logs. The plugin reads files as they are stored
+only. There is one exception: the organisation and name of the signer are
+copied from the certificate into the database, for as long as the resource
+exists, and shown to administrators only. That can be a person's name.
+Deactivating the plugin leaves its tables in place. Nothing is written to
+logs. The plugin reads files as they are stored
 and sends nothing anywhere.
 
 ## Development

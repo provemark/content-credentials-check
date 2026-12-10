@@ -1839,3 +1839,19 @@ README are where the disclosure lives.
   Then `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 1; adapt the tests to the limit of
   1000 instead of deleting test resources.
+
+## 2026-12-10 — SPEC-016 step 2: show the signer's name to administrators
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-016 (AC2, AC3, AC6).
+- Produced: `c2pa_check_render_signer()` in the panel's administrator
+  part, the two columns queried for administrators only, the approved
+  English and Dutch wording, CSS, README;
+  `tests/unit/SignerNameDisplayTest.php`;
+  `tests/integration/signer-name.sh` extended to the pages, the share
+  link, the report, the CSV, the privacy row and the log. SPEC-016 set to
+  implemented.
+- Measured: red first (8 of 11 unit tests and 8 integration checks; the
+  others test that nothing is shown), then green. Seven mutations, all
+  caught. `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 2.

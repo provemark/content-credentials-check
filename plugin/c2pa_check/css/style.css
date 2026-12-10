@@ -131,3 +131,13 @@
     clear: left;
     margin-top: 0.5em;
 }
+
+/* SPEC-016: the signer, for administrators */
+.c2pa-check-panel .c2pa-check-signer {
+    clear: left;
+}
+
+.c2pa-check-panel .c2pa-check-signer .c2pa-check-signer-note {
+    font-size: 0.8em;
+    color: #767676;
+}

@@ -168,3 +168,7 @@ $lang['c2pa_check_scan_exiftool_outdated'] = 'The metadata of %n resources was r
     . 'the cron job reads it again.';
 $lang['c2pa_check_scan_exiftool_outdated_unknown'] = 'The number of resources read with another ExifTool version '
     . 'could not be read.';
+
+// SPEC-016: the signer, for administrators.
+$lang['c2pa_check_panel_signer'] = 'Signed by (according to the certificate)';
+$lang['c2pa_check_panel_signer_note'] = "This name has not been confirmed. It may be a person's name.";

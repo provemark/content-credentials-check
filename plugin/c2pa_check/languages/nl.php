@@ -178,3 +178,7 @@ $lang['c2pa_check_scan_exiftool_outdated'] = 'De metadata van %n bronnen is gele
     . 'ExifTool; de cron-taak leest die opnieuw.';
 $lang['c2pa_check_scan_exiftool_outdated_unknown'] = 'Het aantal bronnen dat met een andere versie van ExifTool is '
     . 'gelezen, kon niet worden gelezen.';
+
+// SPEC-016: the signer, for administrators.
+$lang['c2pa_check_panel_signer'] = 'Ondertekend door (volgens het certificaat)';
+$lang['c2pa_check_panel_signer_note'] = 'Deze naam is niet bevestigd. Het kan de naam van een persoon zijn.';

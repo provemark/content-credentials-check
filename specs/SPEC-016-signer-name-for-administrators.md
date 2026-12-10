@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
@@ -153,11 +153,11 @@ Filled when status becomes `implemented`.
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
 | AC1 | `tests/unit/SignerNameTest.php` :: `ac1*`; `tests/integration/signer-name.sh` (AC1) | `include/verification.php` :: `c2pa_check_verify_stream()`, `c2pa_check_verify_resource()`; `dbstruct/table_c2pa_check_verification.txt` |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4 | `tests/unit/SignerNameTest.php` :: `ac4NamesAreCleanedAndTheVerdictIsStored`, `ac4ANameTheDatabaseRefusesDoesNotCostTheVerdict`, `ac4WithoutANameAFailedWriteIsNotTriedAgain`; escaping: step 2 | `c2pa_check_clean_name()`; `include/upload_hook.php` :: `c2pa_check_store_row()` |
+| AC2 | `tests/unit/SignerNameDisplayTest.php` :: `ac2*`; `tests/integration/signer-name.sh` (AC2) | `include/panel.php` :: `c2pa_check_render_signer()`; `languages/en.php`, `languages/nl.php` |
+| AC3 | `tests/unit/SignerNameDisplayTest.php` :: `ac3*`; `tests/integration/signer-name.sh` (AC3) | `hooks/view.php` :: `HookC2pa_checkViewCustompanels()` |
+| AC4 | `tests/unit/SignerNameTest.php` :: `ac4NamesAreCleanedAndTheVerdictIsStored`, `ac4ANameTheDatabaseRefusesDoesNotCostTheVerdict`, `ac4WithoutANameAFailedWriteIsNotTriedAgain`; `tests/unit/SignerNameDisplayTest.php` :: `ac4HtmlIsEscapedAndOtherCharactersSurvive` | `c2pa_check_clean_name()`; `include/upload_hook.php` :: `c2pa_check_store_row()` |
 | AC5 | `tests/unit/SignerNameTest.php` :: `ac5*`; `tests/integration/signer-name.sh` (AC5) | `include/library_scan.php` :: `c2pa_check_scan_signer_missing()`, `c2pa_check_cron_scan()`, `c2pa_check_cron_checks()` |
-| AC6                  | —                           | —                    |
+| AC6 | `tests/integration/signer-name.sh` (AC6) | nothing reads the columns but `hooks/view.php` |
 | AC7 | `tests/integration/signer-name.sh` (AC7) | `c2pa_check_store_row()`; `include/delete_hook.php` |
 
-Step 1 (read, clean, store, cron) built 2026-12-10.
+Step 1 (read, clean, store, cron) and step 2 (show) built 2026-12-10.

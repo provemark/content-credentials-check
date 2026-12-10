@@ -28,14 +28,15 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true; // a failed query throws instead of exit()
     try {
+        $isAdmin = checkperm('a');
         $rows = ps_query(
             'SELECT status, format, failure_codes, error, file_sha256, verifier_version, verified_at,'
                 . ' timestamp_status, signed_at'
+                . ($isAdmin ? ', signer_organization, signer_name' : '') // SPEC-016 AC3: administrators only
                 . ' FROM c2pa_check_verification WHERE resource = ?',
             ['i', (int) $ref]
         );
         $row = $rows[0] ?? null;
-        $isAdmin = checkperm('a');
         $privacy = null;
         $resource = null;
         $downloads = null;

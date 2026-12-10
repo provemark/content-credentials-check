@@ -93,7 +93,7 @@ function c2pa_check_render_panel(
             if ($status === 'error' && ($row['status'] ?? null) === 'error') {
                 $html .= $field('item', 'c2pa_check_panel_reason', $codeHtml($row['error'] ?? null));
             }
-            $html .= '</div>';
+            $html .= c2pa_check_render_signer($row, $lang) . '</div>';
         }
     }
 
@@ -113,6 +113,35 @@ function c2pa_check_render_panel(
     $html .= '<div class="clearerleft"></div></div>';
 
     return $html . '</div></div>';
+}
+
+/**
+ * SPEC-016 AC2: the organisation and name in the signer's certificate, with
+ * the sentence that they are not confirmed; nothing when there is neither.
+ * For administrators only: the caller sees to that.
+ *
+ * @param array<array-key, mixed> $row
+ * @param array<string, string>   $lang
+ */
+function c2pa_check_render_signer(array $row, array $lang): string
+{
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e($lang[$key] ?? $key);
+    $parts = [];
+    foreach (['organization', 'name'] as $part) {
+        $value = $row['signer_' . $part] ?? null;
+        if (is_string($value) && $value !== '') {
+            // bdi: a name written from right to left does not turn the text around it
+            $parts[] = '<bdi data-c2pa-signer-' . $part . '>' . $e($value) . '</bdi>';
+        }
+    }
+    if ($parts === []) {
+        return '';
+    }
+    return '<div class="item c2pa-check-signer"><h3>' . $t('c2pa_check_panel_signer') . '</h3>'
+        . '<p>' . implode('<br>', $parts) . '</p>'
+        . '<p class="c2pa-check-signer-note" data-c2pa-signer-note>' . $t('c2pa_check_panel_signer_note') . '</p>'
+        . '</div>';
 }
 
 /**
