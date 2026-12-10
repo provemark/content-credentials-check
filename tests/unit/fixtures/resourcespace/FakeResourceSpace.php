@@ -29,12 +29,26 @@ final class FakeResourceSpace
     public static array $permissions = [];
     /** SPEC-005 AC9: what ps_value() returns for the count of writable mapped fields */
     public static string $writableFields = '0';
-    /** @var list<array{sql: string, exceptionMode: mixed}> ps_value() calls, apart from $queries */
+    /** @var list<array{sql: string, exceptionMode: mixed}> queries of resource_type_field, apart from $queries */
     public static array $valueQueries = [];
-    /** @var list<array{sql: string, parameters: array<int, mixed>, exceptionMode: mixed}> */
+    /** @var list<array{sql: string, parameters: array<int, mixed>, exceptionMode: mixed, dbstruct: mixed}> */
     public static array $queries = [];
     /** @var list<array{int, bool, string|null, bool, string|null}> */
     public static array $paths = [];
+
+    /** @var list<array{sql: string, exceptionMode: mixed, dbstruct: mixed}> queries of information_schema and of the
+     *     file extension, apart from $queries */
+    public static array $otherQueries = [];
+    /** @var list<string> SPEC-018: the plugin's columns ("table.column") that are not in the database */
+    public static array $missing = [];
+    /** SPEC-018: whether CheckDBStruct() fails */
+    public static bool $structThrows = false;
+    /** SPEC-018: whether the missing columns are there after CheckDBStruct(), also when it fails */
+    public static bool $structAdds = true;
+    /** @var list<array{path: string, exceptionMode: mixed}> CheckDBStruct() calls */
+    public static array $structCalls = [];
+    /** @var list<string> db_rollback_transaction() calls */
+    public static array $rollbacks = [];
 
     public static function reset(string $path): void
     {
@@ -52,5 +66,11 @@ final class FakeResourceSpace
         self::$paths = [];
         self::$writableFields = '0';
         self::$valueQueries = [];
+        self::$otherQueries = [];
+        self::$missing = [];
+        self::$structThrows = false;
+        self::$structAdds = true;
+        self::$structCalls = [];
+        self::$rollbacks = [];
     }
 }

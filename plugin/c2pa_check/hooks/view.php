@@ -21,6 +21,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
         return false;
     }
 
+    require_once __DIR__ . '/../include/database.php';
     require_once __DIR__ . '/../include/panel.php';
     require_once __DIR__ . '/../include/setup_page.php';
 
@@ -29,7 +30,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
     $GLOBALS['use_error_exception'] = true; // a failed query throws instead of exit()
     try {
         $isAdmin = checkperm('a');
-        $rows = ps_query(
+        $rows = c2pa_check_query(
             'SELECT status, format, failure_codes, error, file_sha256, verifier_version, verified_at,'
                 . ' timestamp_status, signed_at'
                 . ($isAdmin ? ', signer_organization, signer_name' : '') // SPEC-016 AC3: administrators only
@@ -41,13 +42,13 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
         $resource = null;
         $downloads = null;
         if ($isAdmin) { // SPEC-003 AC9: administrators only, so others cause no query
-            $privacyRows = ps_query(
+            $privacyRows = c2pa_check_query(
                 'SELECT status, findings FROM c2pa_check_privacy WHERE resource = ?',
                 ['i', (int) $ref]
             );
             $privacy = is_array($privacyRows[0] ?? null) ? $privacyRows[0] : null;
             try { // SPEC-005 AC8: without the map position the panel still renders
-                $resourceRows = ps_query(
+                $resourceRows = c2pa_check_query(
                     'SELECT geo_lat, geo_long, file_extension FROM resource WHERE ref = ?',
                     ['i', (int) $ref]
                 );

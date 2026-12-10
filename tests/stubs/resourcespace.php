@@ -81,16 +81,24 @@ function ps_query(
 }
 
 /**
- * include/database_functions.php line 732. Documented as returning a string;
- * returns the "value" column of the first row as the driver gives it.
+ * include/database_functions.php. Adds the tables and columns of the files
+ * in $path that are missing; a failing query goes to errorhandler().
  *
- * @param string            $query
- * @param array<int, mixed> $parameters
- * @param mixed             $default
- * @param string            $cache
- * @return mixed
+ * @param string $path
+ * @param bool   $verbose
+ * @return false|void
  */
-function ps_value($query, $parameters, $default, $cache = "")
+function CheckDBStruct($path, $verbose = false)
+{
+}
+
+/**
+ * include/database_functions.php line 358.
+ *
+ * @param string $name
+ * @return bool
+ */
+function db_rollback_transaction($name)
 {
 }
 

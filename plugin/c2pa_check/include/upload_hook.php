@@ -16,6 +16,7 @@ declare(strict_types=1);
  */
 function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): void
 {
+    require_once __DIR__ . '/database.php';
     require_once __DIR__ . '/environment.php';
     require_once __DIR__ . '/verification.php';
     require_once __DIR__ . '/privacy.php';
@@ -27,6 +28,9 @@ function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): vo
         $ref = is_numeric($resourceRef) ? (int) $resourceRef : 0;
         $env = $environment !== null ? $environment() : c2pa_check_environment();
         $once = static fn (): array => $env; // the check runs once per upload
+        if ($env['operational'] !== true || !c2pa_check_tables_ready()) {
+            return; // SPEC-018 AC1: without its tables the plugin does nothing
+        }
 
         try {
             $summary = c2pa_check_verify_resource(
@@ -76,12 +80,16 @@ function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): vo
  */
 function c2pa_check_rescan_resource(int $ref, callable $environment): void
 {
+    require_once __DIR__ . '/database.php';
     require_once __DIR__ . '/privacy.php';
 
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true;
     try {
+        if (!c2pa_check_tables_ready()) {
+            return; // SPEC-018 AC1
+        }
         $command = get_utility_path('exiftool');
         $done = c2pa_check_rescan_file(
             $ref,
@@ -91,7 +99,7 @@ function c2pa_check_rescan_resource(int $ref, callable $environment): void
                 ? c2pa_check_run_exiftool($command, $path)
                 : null,
             static function (int $ref): ?array {
-                $rows = ps_query(
+                $rows = c2pa_check_query(
                     'SELECT status, findings, manifest_scanned, rules_version'
                         . ' FROM c2pa_check_privacy WHERE resource = ?',
                     ['i', $ref]
@@ -121,10 +129,13 @@ function c2pa_check_rescan_resource(int $ref, callable $environment): void
  */
 function c2pa_check_original_path(int $ref): string|false
 {
+    require_once __DIR__ . '/database.php';
+
     if ($ref <= 0) {
         return false;
     }
-    $extension = ps_value('SELECT file_extension value FROM resource WHERE ref = ?', ['i', $ref], '');
+    $rows = c2pa_check_query('SELECT file_extension value FROM resource WHERE ref = ?', ['i', $ref]);
+    $extension = is_array($rows[0] ?? null) ? ($rows[0]['value'] ?? null) : null;
     if (!is_string($extension) || $extension === '') {
         return false;
     }
@@ -134,7 +145,7 @@ function c2pa_check_original_path(int $ref): string|false
 
 /**
  * Replaces the resource's row in c2pa_check_verification (SPEC-002).
- * ResourceSpace creates the table from dbstruct/ on first use.
+ * c2pa_check_tables_ready() creates the table from dbstruct/ (SPEC-018).
  *
  * SPEC-016 AC4: the signer's names come from the certificate, so from whoever
  * made the file, and must never cost the verdict. When the database refuses
@@ -159,8 +170,10 @@ function c2pa_check_store_row(int $ref, array $row): void
 /** @param array<string, string|int|null> $row */
 function c2pa_check_replace_verification_row(int $ref, array $row): void
 {
+    require_once __DIR__ . '/database.php';
+
     [$columns, $placeholders, $parameters] = c2pa_check_replace_parts($ref, $row);
-    ps_query("REPLACE INTO c2pa_check_verification ($columns) VALUES ($placeholders)", $parameters);
+    c2pa_check_query("REPLACE INTO c2pa_check_verification ($columns) VALUES ($placeholders)", $parameters);
 }
 
 /**
@@ -171,12 +184,14 @@ function c2pa_check_replace_verification_row(int $ref, array $row): void
  */
 function c2pa_check_store_privacy_row(int $ref, array $row): void
 {
+    require_once __DIR__ . '/database.php';
+
     [$columns, $placeholders, $parameters] = c2pa_check_replace_parts($ref, $row);
-    ps_query("REPLACE INTO c2pa_check_privacy ($columns) VALUES ($placeholders)", $parameters);
+    c2pa_check_query("REPLACE INTO c2pa_check_privacy ($columns) VALUES ($placeholders)", $parameters);
 }
 
 /**
- * Column list, placeholders and ps_query() parameters for one row. Column
+ * Column list, placeholders and c2pa_check_query() parameters for one row. Column
  * names are the plugin's own row keys, never input.
  *
  * @param array<string, string|int|null> $row

@@ -20,10 +20,31 @@ function ps_query(
     $reconnect = true,
     $fetch_specific_columns = false
 ): array {
+    $mode = $GLOBALS['use_error_exception'] ?? null;
+    if (str_contains($sql, 'resource_type_field')) {
+        FakeResourceSpace::$valueQueries[] = ['sql' => $sql, 'exceptionMode' => $mode];
+        if (
+            FakeResourceSpace::$queryThrows
+            || (FakeResourceSpace::$queryThrowsFor !== null && str_contains($sql, FakeResourceSpace::$queryThrowsFor))
+        ) {
+            throw new ErrorException('fake database failure');
+        }
+        return [['value' => FakeResourceSpace::$writableFields]];
+    }
+    if (str_contains($sql, 'information_schema') || str_starts_with($sql, 'SELECT file_extension value')) {
+        FakeResourceSpace::$otherQueries[] = ['sql' => $sql, 'exceptionMode' => $mode, 'dbstruct' => $dbstruct];
+        if (FakeResourceSpace::$queryThrowsFor !== null && str_contains($sql, FakeResourceSpace::$queryThrowsFor)) {
+            throw new ErrorException('fake database failure');
+        }
+        return str_contains($sql, 'information_schema')
+            ? c2pa_fake_columns()
+            : [['value' => FakeResourceSpace::$extension]];
+    }
     FakeResourceSpace::$queries[] = [
         'sql' => $sql,
         'parameters' => $parameters,
-        'exceptionMode' => $GLOBALS['use_error_exception'] ?? null,
+        'exceptionMode' => $mode,
+        'dbstruct' => $dbstruct,
     ];
     if (
         FakeResourceSpace::$queryThrows
@@ -50,22 +71,37 @@ function checkperm($perm): bool
     return in_array($perm, FakeResourceSpace::$permissions, true);
 }
 
-function ps_value($query, $parameters, $default, $cache = "")
+/** The plugin's columns as information_schema gives them, without FakeResourceSpace::$missing. */
+function c2pa_fake_columns(): array
 {
-    if (str_contains($query, 'resource_type_field')) {
-        FakeResourceSpace::$valueQueries[] = [
-            'sql' => $query,
-            'exceptionMode' => $GLOBALS['use_error_exception'] ?? null,
-        ];
-        if (
-            FakeResourceSpace::$queryThrows
-            || (FakeResourceSpace::$queryThrowsFor !== null && str_contains($query, FakeResourceSpace::$queryThrowsFor))
-        ) {
-            throw new ErrorException('fake database failure');
+    $rows = [];
+    foreach (glob(__DIR__ . '/../../../../plugin/c2pa_check/dbstruct/table_*.txt') ?: [] as $file) {
+        $table = substr(basename($file, '.txt'), strlen('table_'));
+        foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+            $column = explode(',', $line)[0];
+            if (!in_array($table . '.' . $column, FakeResourceSpace::$missing, true)) {
+                $rows[] = ['t' => $table, 'c' => $column];
+            }
         }
-        return FakeResourceSpace::$writableFields;
     }
-    return FakeResourceSpace::$extension;
+    return $rows;
+}
+
+function CheckDBStruct($path, $verbose = false)
+{
+    FakeResourceSpace::$structCalls[] = ['path' => $path, 'exceptionMode' => $GLOBALS['use_error_exception'] ?? null];
+    if (FakeResourceSpace::$structAdds) {
+        FakeResourceSpace::$missing = [];
+    }
+    if (FakeResourceSpace::$structThrows) {
+        throw new ErrorException('fake: Duplicate column name');
+    }
+}
+
+function db_rollback_transaction($name)
+{
+    FakeResourceSpace::$rollbacks[] = $name;
+    return true;
 }
 
 function get_resource_path(

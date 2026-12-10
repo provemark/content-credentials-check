@@ -14,6 +14,8 @@ declare(strict_types=1);
  */
 function c2pa_check_delete_hook(mixed $resourceRef): void
 {
+    require_once __DIR__ . '/database.php';
+
     $ref = match (true) {
         is_int($resourceRef) => $resourceRef,
         is_string($resourceRef) && ctype_digit($resourceRef) => (int) $resourceRef,
@@ -34,7 +36,7 @@ function c2pa_check_delete_hook(mixed $resourceRef): void
             ] as $sql
         ) {
             try {
-                ps_query($sql, ['i', $ref]);
+                c2pa_check_query($sql, ['i', $ref]);
             } catch (Throwable) {
                 // The row stays; the resource is deleted all the same.
             }

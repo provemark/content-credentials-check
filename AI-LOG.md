@@ -1935,3 +1935,22 @@ README are where the disclosure lives.
 - Asked: record the approval of SPEC-018.
 - Produced: status approved; the blocking open question resolved.
 - Decided by Maurice: approved SPEC-018 with the proposed wording.
+
+## 2026-12-10 — SPEC-018 step 1: uploads survive a database error
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-018, with leave to take the ALTER right from
+  the development database user for the length of a test.
+- Produced: `include/database.php` (the one query function, and the plugin's
+  own check of its tables); every query of the plugin goes through it;
+  uploads and cron skip the plugin's work when its tables are not complete.
+  Tests `DatabaseTest.php` and `database-errors.sh`.
+- Measured: before, 8 unit tests and 13 integration checks failed, among
+  them the upload and cron with a column missing. After: all pass; full
+  check exit 0, 499 unit tests; 13 mutations, all caught (two survived at
+  first and got a test). The database user has all its rights again.
+- Reasoned: `CheckDBStruct()` changes the type of an existing column with a
+  query that can still start ResourceSpace's structure check. It is only
+  reached when a column is missing and another column's type was changed in
+  the same update; the plugin has never changed a type.
+- Decided by Maurice: approved step 1, including taking away that right.

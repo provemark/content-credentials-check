@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace C2paCheck\Tests\Unit;
+
+use C2paCheck\Tests\Unit\Fixtures\FakeResourceSpace;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * SPEC-018 at unit level: no query of the plugin starts ResourceSpace's
+ * structure check, and the plugin adds its own tables and columns, with
+ * ResourceSpace's functions replaced by fakes. The real failure is tested
+ * by tests/integration/database-errors.sh.
+ */
+#[Group('SPEC-018')]
+#[RunTestsInSeparateProcesses]
+final class DatabaseTest extends TestCase
+{
+    private const PLUGIN = __DIR__ . '/../../plugin/c2pa_check';
+    private const IMAGES = __DIR__ . '/../fixtures/images';
+
+    protected function setUp(): void
+    {
+        require_once __DIR__ . '/fixtures/resourcespace/FakeResourceSpace.php';
+        require_once __DIR__ . '/fixtures/resourcespace/fakes.php';
+        require_once self::PLUGIN . '/include/database.php';
+        require_once self::PLUGIN . '/include/upload_hook.php';
+        require_once self::PLUGIN . '/include/library_scan.php';
+        FakeResourceSpace::reset(self::IMAGES . '/C-signed.jpg');
+    }
+
+    /** @return array{operational: true, checks: list<array{id: string, ok: true, reason: string, value: string}>} */
+    private static function environment(): array
+    {
+        return ['operational' => true, 'checks' => [
+            ['id' => 'verifier', 'ok' => true, 'reason' => 'ok', 'value' => '0.13.0'],
+            ['id' => 'exiftool', 'ok' => true, 'reason' => 'ok', 'value' => '13.55'],
+        ]];
+    }
+
+    private static function columnCannotBeAdded(): void
+    {
+        FakeResourceSpace::$missing = ['c2pa_check_verification.signed_at'];
+        FakeResourceSpace::$structThrows = true;
+        FakeResourceSpace::$structAdds = false;
+    }
+
+    // --- AC6: every query ---
+
+    #[Test]
+    public function ac6OnlyOneFunctionQueriesTheDatabase(): void
+    {
+        $calls = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(
+            self::PLUGIN,
+            \FilesystemIterator::SKIP_DOTS
+        ));
+        foreach ($files as $file) {
+            self::assertInstanceOf(\SplFileInfo::class, $file);
+            $path = $file->getPathname();
+            if ($file->getExtension() !== 'php' || str_contains($path, '/vendor/')) {
+                continue;
+            }
+            foreach (\PhpToken::tokenize((string) file_get_contents($path)) as $token) {
+                // also as a string, the way a function is passed as a callable
+                if (preg_match('/^[\'"\\\\]*(ps_(query|value|array)|sql_\w+)[\'"]?$/', $token->text) === 1) {
+                    $calls[] = basename($path) . ': ' . $token->text;
+                }
+            }
+        }
+        self::assertSame(['database.php: ps_query'], $calls);
+    }
+
+    #[Test]
+    public function ac6NoQueryStartsTheStructureCheck(): void
+    {
+        c2pa_check_upload_hook(42, self::environment(...));
+        c2pa_check_cron_scan(self::environment(...));
+        require_once self::PLUGIN . '/include/delete_hook.php';
+        c2pa_check_delete_hook(42);
+
+        $all = [...FakeResourceSpace::$queries, ...FakeResourceSpace::$otherQueries];
+        self::assertGreaterThan(10, count($all));
+        foreach ($all as $query) {
+            self::assertFalse($query['dbstruct'], $query['sql']);
+            self::assertTrue($query['exceptionMode'], $query['sql']);
+        }
+    }
+
+    // --- AC9: cost ---
+
+    #[Test]
+    public function ac9WithNothingMissingOneQueryMorePerRequest(): void
+    {
+        c2pa_check_upload_hook(42, self::environment(...));
+        c2pa_check_upload_hook(43, self::environment(...));
+
+        self::assertCount(4, FakeResourceSpace::$queries);
+        $schema = array_filter(
+            FakeResourceSpace::$otherQueries,
+            static fn (array $q): bool => str_contains($q['sql'], 'information_schema')
+        );
+        self::assertCount(1, $schema);
+        self::assertSame([], FakeResourceSpace::$structCalls);
+    }
+
+    // --- AC3: missing parts are added ---
+
+    #[Test]
+    public function ac3AMissingColumnIsAddedAndTheRowsAreStored(): void
+    {
+        FakeResourceSpace::$missing = ['c2pa_check_verification.signed_at'];
+
+        c2pa_check_upload_hook(42, self::environment(...));
+
+        self::assertCount(1, FakeResourceSpace::$structCalls);
+        self::assertSame(
+            realpath(self::PLUGIN . '/dbstruct'),
+            realpath(FakeResourceSpace::$structCalls[0]['path']),
+            'the plugin\'s own folder only'
+        );
+        self::assertTrue(FakeResourceSpace::$structCalls[0]['exceptionMode'], 'errors throw instead of exit()');
+        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertSame([], FakeResourceSpace::$rollbacks);
+    }
+
+    #[Test]
+    public function ac3AMissingTableIsAdded(): void
+    {
+        $table = 'c2pa_check_privacy';
+        $lines = file(self::PLUGIN . "/dbstruct/table_$table.txt", FILE_IGNORE_NEW_LINES);
+        self::assertIsArray($lines);
+        FakeResourceSpace::$missing = array_map(
+            static fn (string $line): string => $table . '.' . explode(',', $line)[0],
+            $lines
+        );
+
+        c2pa_check_upload_hook(42, self::environment(...));
+
+        self::assertCount(1, FakeResourceSpace::$structCalls);
+        self::assertCount(2, FakeResourceSpace::$queries);
+    }
+
+    // --- AC1: what cannot be added ---
+
+    #[Test]
+    public function ac1WhenItCannotBeAddedAnUploadStoresNothing(): void
+    {
+        self::columnCannotBeAdded();
+
+        c2pa_check_upload_hook(42, self::environment(...));
+        c2pa_check_upload_hook(43, self::environment(...));
+
+        self::assertSame([], FakeResourceSpace::$queries);
+        self::assertCount(1, FakeResourceSpace::$structCalls, 'once per request');
+        self::assertSame(['CheckDBStruct'], FakeResourceSpace::$rollbacks, 'the open transaction');
+        self::assertArrayNotHasKey('use_error_exception', $GLOBALS, 'the mode is as it was');
+    }
+
+    #[Test]
+    public function ac1WhenItSilentlyFailsAnUploadStoresNothing(): void
+    {
+        self::columnCannotBeAdded();
+        FakeResourceSpace::$structThrows = false;
+
+        c2pa_check_upload_hook(42, self::environment(...));
+
+        self::assertSame([], FakeResourceSpace::$queries);
+    }
+
+    #[Test]
+    public function ac1ARescanAndCronDoNothingEither(): void
+    {
+        self::columnCannotBeAdded();
+
+        self::assertSame(0, c2pa_check_cron_scan(self::environment(...)));
+        c2pa_check_rescan_resource(42, self::environment(...));
+
+        self::assertSame([], FakeResourceSpace::$queries);
+        self::assertCount(1, FakeResourceSpace::$structCalls);
+    }
+
+    #[Test]
+    public function ac1WhenTheTablesCannotBeReadAnUploadStoresNothing(): void
+    {
+        FakeResourceSpace::$queryThrowsFor = 'information_schema';
+
+        c2pa_check_upload_hook(42, self::environment(...));
+
+        self::assertSame([], FakeResourceSpace::$queries);
+    }
+
+    #[Test]
+    public function ac1TheErrorModeIsPutBack(): void
+    {
+        self::assertTrue(c2pa_check_tables_ready());
+        self::assertArrayNotHasKey('use_error_exception', $GLOBALS);
+    }
+
+    // --- AC4: two at once ---
+
+    #[Test]
+    public function ac4AnotherRequestWasFirst(): void
+    {
+        self::columnCannotBeAdded();
+        FakeResourceSpace::$structAdds = true; // adding fails, but the column is there afterwards
+
+        c2pa_check_upload_hook(42, self::environment(...));
+
+        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertSame(['CheckDBStruct'], FakeResourceSpace::$rollbacks);
+    }
+
+    // --- AC7: readers only read ---
+
+    #[Test]
+    public function ac7TheResourcePageAndTheReportAddNothing(): void
+    {
+        self::columnCannotBeAdded();
+        FakeResourceSpace::$queryThrows = true;
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['ref'] = '42';
+        $GLOBALS['k'] = '';
+        $GLOBALS['lang'] = [];
+        require_once self::PLUGIN . '/hooks/view.php';
+        require_once self::PLUGIN . '/include/report_data.php';
+
+        ob_start();
+        try {
+            HookC2pa_checkViewCustompanels();
+        } finally {
+            $html = ob_get_clean();
+        }
+
+        self::assertSame('', $html);
+        self::assertNull(c2pa_check_report_scope());
+        self::assertNull(c2pa_check_report_rows_page(0, 10));
+        self::assertSame([], FakeResourceSpace::$structCalls);
+    }
+}

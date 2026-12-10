@@ -329,11 +329,13 @@ function c2pa_check_scan_count(string $join, string $condition, string $version)
  */
 function c2pa_check_scan_query(string $sql, array $parameters): ?array
 {
+    require_once __DIR__ . '/database.php';
+
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true;
     try {
-        return ps_query($sql, $parameters);
+        return c2pa_check_query($sql, $parameters);
     } catch (Throwable) {
         return null;
     } finally {
@@ -354,6 +356,7 @@ function c2pa_check_scan_query(string $sql, array $parameters): ?array
  */
 function c2pa_check_cron_scan(?callable $environment = null): int
 {
+    require_once __DIR__ . '/database.php';
     require_once __DIR__ . '/environment.php';
     require_once __DIR__ . '/upload_hook.php';
     require_once __DIR__ . '/verification.php';
@@ -363,6 +366,9 @@ function c2pa_check_cron_scan(?callable $environment = null): int
     $version = c2pa_check_installed_verifier_version($env);
     if ($env['operational'] !== true || $version === null) {
         return 0;
+    }
+    if (!c2pa_check_tables_ready()) {
+        return 0; // SPEC-018 AC1
     }
     $once = static fn (): array => $env;
 

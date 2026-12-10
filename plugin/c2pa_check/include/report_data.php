@@ -15,6 +15,8 @@ declare(strict_types=1);
  */
 function c2pa_check_report_query(callable $query): mixed
 {
+    require_once __DIR__ . '/database.php';
+
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true;
@@ -64,7 +66,7 @@ function c2pa_check_report_scope(): ?array
         . ' LEFT JOIN c2pa_check_privacy p ON p.resource = r.ref'
         . ' WHERE ' . $where;
 
-    $rows = c2pa_check_report_query(static fn (): mixed => ps_query($sql, $parameters));
+    $rows = c2pa_check_report_query(static fn (): mixed => c2pa_check_query($sql, $parameters));
     $row = is_array($rows) ? ($rows[0] ?? null) : null;
     if (!is_array($row)) {
         return null;
@@ -98,7 +100,7 @@ function c2pa_check_report_rows_data(): ?array
         . ' WHERE ' . $where . " AND TRIM(IFNULL(r.file_extension, '')) <> ''"
         . ' ORDER BY r.ref';
 
-    $rows = c2pa_check_report_query(static fn (): mixed => ps_query($sql, $parameters));
+    $rows = c2pa_check_report_query(static fn (): mixed => c2pa_check_query($sql, $parameters));
     return is_array($rows) ? array_values($rows) : null;
 }
 
@@ -121,6 +123,6 @@ function c2pa_check_report_rows_page(int $afterRef, int $limit): ?array
         . ' ORDER BY r.ref LIMIT ?';
     array_push($parameters, 'i', max($afterRef, 0), 'i', max($limit, 1));
 
-    $rows = c2pa_check_report_query(static fn (): mixed => ps_query($sql, $parameters));
+    $rows = c2pa_check_report_query(static fn (): mixed => c2pa_check_query($sql, $parameters));
     return is_array($rows) ? $rows : null;
 }

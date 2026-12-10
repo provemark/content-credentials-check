@@ -87,16 +87,17 @@ function c2pa_check_download_settings(): array
  */
 function c2pa_check_writable_mapped_fields(): ?int
 {
+    require_once __DIR__ . '/database.php';
+
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true;
     try {
-        $count = ps_value(
+        $rows = c2pa_check_query(
             'SELECT COUNT(*) value FROM resource_type_field'
-                . " WHERE TRIM(IFNULL(exiftool_field, '')) <> '' AND read_only = 0",
-            [],
-            null
+                . " WHERE TRIM(IFNULL(exiftool_field, '')) <> '' AND read_only = 0"
         );
+        $count = is_array($rows[0] ?? null) ? ($rows[0]['value'] ?? null) : null;
         return is_numeric($count) ? (int) $count : null;
     } catch (Throwable) {
         return null;
