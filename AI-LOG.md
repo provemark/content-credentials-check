@@ -2050,3 +2050,15 @@ README are where the disclosure lives.
   visitors away from an inactive plugin's pages; the plugin relies on the
   first and the test covers both.
 - Decided by Maurice: approved step 3 and the four strings.
+
+## 2026-12-10 — Draft SPEC-020: report per collection
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a draft of SPEC-020.
+- Produced: `specs/SPEC-020-report-per-collection.md`, status draft, AC1 to
+  AC10, five blocking open questions.
+- Measured: nothing; how ResourceSpace stores collections, decides who may
+  open one and builds the menu of actions was read in its source.
+- Reasoned: a wrong collection number must not silently give the report of
+  the whole library.
+- Decided by Maurice: asked for the draft, not yet approved.
