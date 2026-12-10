@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -158,14 +158,15 @@ who wants to judge a finding has to look in the file.
 
 ## Open questions
 
-1. **A third profile, "strict"?** (blocker). The first plan named one as an
+1. **A third profile, "strict"?** (resolved by Maurice van Loon, 2026-12-10: no). The first plan named one as an
    example. Proposed: no. It would make everything high, and then the level
    no longer says where to start.
-2. **Own levels per category?** (blocker). Proposed: no, not in version 1.
+2. **Own levels per category?** (resolved by Maurice van Loon, 2026-12-10: no). Proposed: no, not in version 1.
    Eleven settings are a lot to choose and to explain; the two profiles can
    show first whether anybody needs it.
-3. **The levels in the table** (blocker). Proposed as above.
-4. **Wording** (blocker). Proposed:
+3. **The levels in the table** (resolved by Maurice van Loon, 2026-12-10:
+   as proposed). Proposed as above.
+4. **Wording** (resolved by Maurice van Loon, 2026-12-10: as proposed). Proposed:
 
    | What | English | Dutch |
    |---|---|---|

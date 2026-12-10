@@ -1998,3 +1998,11 @@ README are where the disclosure lives.
   profile would make everything high and order nothing.
 - Decided by Maurice: finish version 1 before publishing; asked for the
   draft, not yet approved.
+
+## 2026-12-10 — Approve SPEC-019
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval of SPEC-019.
+- Produced: status approved; the four blocking open questions resolved.
+- Decided by Maurice: approved SPEC-019 with the four proposals: no
+  profile "strict", no levels of one's own, the table and the wording.
