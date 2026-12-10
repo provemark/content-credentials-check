@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
@@ -216,9 +216,9 @@ Filled when status becomes `implemented`.
 | AC1 | `tests/unit/EarlierVersionsTest.php` :: `ac1IngredientsOfTheActiveManifest` | `include/privacy.php` :: `c2pa_check_earlier_versions()`, `c2pa_check_manifest_findings()` |
 | AC2 | `tests/unit/EarlierVersionsTest.php` :: `ac2ManifestsOfIngredients`, `ac2AManifestOfAnIngredientWithOnlyATitle` | `c2pa_check_earlier_versions()` |
 | AC3 | `tests/unit/EarlierVersionsTest.php` :: `ac3TheActiveManifestsOwnTitleAndThumbnailGiveNothing`, `ac3TheSignedFixturesGiveNothingNew`; `tests/unit/MakerNoteTest.php` (A to G, H); `tests/integration/privacy-on-upload.sh`, `tests/integration/privacy-metadata.sh` | `c2pa_check_earlier_versions()` (`$isActive`) |
-| AC4 | `tests/unit/EarlierVersionsTest.php` :: `ac4FixtureI`; `tests/integration/earlier-versions.sh` (AC4: the row). Panel, report and CSV: step 2 | `tests/fixtures/make-fixtures.sh` (I) |
+| AC4 | `tests/unit/EarlierVersionsTest.php` :: `ac4FixtureI`; `tests/integration/earlier-versions.sh` (AC4: the row, the pages, the report and CSV); `tests/unit/FileNameDisplayTest.php` :: `ac4TheApprovedWording`, `ac4PanelListsFileNameAfterEmbeddedImageWithItsPlaces`, `ac4UsersWithoutPermissionASeeNothingOfIt`, `ac4ReportCountsListsAndNamesFileName`; `tests/integration/report.sh` (oracle) | `tests/fixtures/make-fixtures.sh` (I); `include/panel.php` :: `c2pa_check_render_privacy()`; `include/report.php` :: `C2PA_CHECK_REPORT_CATEGORIES`; `languages/en.php`, `languages/nl.php` |
 | AC5 | `tests/unit/EarlierVersionsTest.php` :: `ac5OddShapesGiveNothingUnexpectedAndNoWarning` | `c2pa_check_earlier_versions()` |
 | AC6 | `tests/integration/privacy-metadata.sh` (AC16: D at version 3 gets 4); `tests/unit/EarlierVersionsTest.php` :: `ac6TheRulesAreVersionFour`; `tests/unit/RulesRecheckTest.php` | `C2PA_CHECK_PRIVACY_RULES` = 4 |
-| AC7 | `tests/unit/EarlierVersionsTest.php` :: `ac7NoTitleOrReferenceIsStored`; `tests/integration/earlier-versions.sh` (AC7: database, log, original). The page: step 2 | `c2pa_check_earlier_versions()` |
+| AC7 | `tests/unit/EarlierVersionsTest.php` :: `ac7NoTitleOrReferenceIsStored`; `tests/integration/earlier-versions.sh` (AC7: database, pages, log, original); `tests/unit/FileNameDisplayTest.php` :: `ac4PanelListsFileNameAfterEmbeddedImageWithItsPlaces` | `c2pa_check_earlier_versions()` |
 
-Step 1 (rules) built 2026-12-10; step 2 (panel, report, CSV) follows.
+Step 1 (rules) and step 2 (panel, report, CSV) built 2026-12-10.

@@ -1774,3 +1774,18 @@ README are where the disclosure lives.
   string or a number without a warning) and is kept because PHPStan
   needs it. `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 1.
+
+## 2026-12-10 — SPEC-015 step 2: show the name of an earlier file
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-015 (the pages of AC4 and AC7).
+- Produced: the category `file_name` in the panel, the report and the
+  CSV, after `embedded_image`, with the approved English and Dutch
+  wording; README; `tests/unit/FileNameDisplayTest.php`;
+  `tests/integration/earlier-versions.sh` extended to the pages, the
+  report and the CSV; the oracle of `tests/integration/report.sh`.
+  SPEC-015 set to implemented.
+- Measured: red first (4 of 4 unit tests; the integration test against
+  the previous panel, report and language files: 5 of 22). Then green.
+  `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 2.

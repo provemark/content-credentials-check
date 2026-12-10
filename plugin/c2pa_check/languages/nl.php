@@ -87,6 +87,7 @@ $lang['c2pa_check_category_rights'] = 'Rechthebbende of naamsvermelding (vaak ee
 $lang['c2pa_check_category_maker_note'] = 'Gegevens van de cameramaker (kan serienummers of namen bevatten)';
 $lang['c2pa_check_category_embedded_image'] =
     'Ingesloten afbeelding (kan de foto tonen van vóór bijsnijden of bewerken)';
+$lang['c2pa_check_category_file_name'] = 'Naam van een eerder bestand (kan een persoonsnaam bevatten)';
 $lang['c2pa_check_category_identity'] = 'Identiteitsverklaring';
 $lang['c2pa_check_where_file'] = 'in de metadata van het bestand';
 $lang['c2pa_check_where_manifest'] = 'in de Content Credentials';

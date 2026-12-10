@@ -80,6 +80,7 @@ $lang['c2pa_check_category_contact'] = 'Contact details';
 $lang['c2pa_check_category_rights'] = "Rights or credit holder (often a person's name)";
 $lang['c2pa_check_category_maker_note'] = "Camera maker's data (may hold serial numbers or names)";
 $lang['c2pa_check_category_embedded_image'] = 'Embedded image (may show the picture before it was cropped or edited)';
+$lang['c2pa_check_category_file_name'] = "Name of an earlier file (may contain a person's name)";
 $lang['c2pa_check_category_identity'] = 'Identity assertion';
 $lang['c2pa_check_where_file'] = 'in the file metadata';
 $lang['c2pa_check_where_manifest'] = 'in the Content Credentials';

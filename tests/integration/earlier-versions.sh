@@ -2,7 +2,9 @@
 # SPEC-015, AC4 (the row), AC6 and AC7, against the development
 # ResourceSpace in docker/: fixture I (Content Credentials with a signed
 # parent as ingredient) gives exactly the expected findings with rules
-# version 4; no title, file name or thumbnail reference is stored or
+# version 4; I's page lists them for an administrator (English and Dutch)
+# and nothing of them for a user, and the report and CSV count and name
+# them; no title, file name or thumbnail reference is stored, shown or
 # logged; the stored original is unchanged.
 #
 # Usage: tests/integration/earlier-versions.sh
@@ -20,6 +22,7 @@ plugin=c2pa_check
 images="$root/tests/fixtures/images"
 tmp="$(mktemp -d)"
 admin_jar="$tmp/admin.txt"
+user_jar="$tmp/user.txt"
 fails=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
@@ -65,6 +68,7 @@ no_values() {
 }
 
 rs_login "$admin_jar" "$username" "$password"
+rs_test_user_login "$user_jar"
 rs_set_plugin "$admin_jar" activate "$plugin"
 log_start="$(log_lines)"
 
@@ -78,6 +82,34 @@ i_expected='[
  {"category":"file_name","where":"ingredient_manifest","item":"claim.title"},
  {"category":"embedded_image","where":"ingredient_manifest","item":"claim.thumbnail"}]'
 check "AC4 I findings exactly as expected" same_findings "$(pcol "$i" findings)" "$i_expected"
+
+# --- AC4: shown ---
+page() { curl -s -b "$1" -o "$tmp/$2.html" "$rs_url/pages/view.php?ref=$i&language=$3"; echo "$tmp/$2.html"; }
+has() { grep -qF -- "$2" "$1"; }
+hasnt() { ! grep -qF -- "$2" "$1"; }
+hasnt_re() { ! grep -qE -- "$2" "$1"; }
+p="$(page "$admin_jar" admin-en en)"
+check "AC4 admin: file_name in the credentials of an ingredient" \
+    has "$p" '<li data-category="file_name"><strong>Name of an earlier file (may contain a person&#039;s name)</strong>: in the Content Credentials of an ingredient</li>'
+check "AC4 admin: embedded_image in both credentials" \
+    has "$p" '<li data-category="embedded_image"><strong>Embedded image (may show the picture before it was cropped or edited)</strong>: in the Content Credentials; in the Content Credentials of an ingredient</li>'
+p="$(page "$admin_jar" admin-nl nl)"
+check "AC4 admin: the Dutch wording of file_name" \
+    has "$p" 'Naam van een eerder bestand (kan een persoonsnaam bevatten)'
+p="$(page "$user_jar" user-en en)"
+check "AC4 user: the verdict panel" has "$p" 'data-c2pa-status="valid"'
+check "AC4 user: nothing of the findings" hasnt "$p" 'data-category'
+for f in admin-en admin-nl user-en; do
+    check "AC4 $f page shows no error" hasnt_re "$tmp/$f.html" "Sorry, an error has occurred|Fatal error|Warning:|Notice:"
+    check "AC7 $f page shows no title, item or reference" \
+        hasnt_re "$tmp/$f.html" 'portrait|fictitious|claim\.title|ingredient\.thumbnail|claim\.thumbnail|jumbf'
+done
+curl -s -b "$admin_jar" -o "$tmp/report.html" "$rs_url/plugins/c2pa_check/pages/report.php?language=en"
+curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/report.php?format=csv"
+check "AC4 report: a file_name row" has "$tmp/report.html" 'data-count="file_name-credentials"'
+check "AC4 report: the English wording" has "$tmp/report.html" 'Name of an earlier file'
+check "AC4 CSV: I with both categories" \
+    grep -q "^$i,valid,embedded_image:manifest+ingredient_manifest;file_name:ingredient_manifest," "$tmp/report.csv"
 
 # --- AC7: no values ---
 check "AC7 no title, file name or reference stored" no_values "$(row_text "$i")"
