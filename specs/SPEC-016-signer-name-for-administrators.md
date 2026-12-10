@@ -152,10 +152,12 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
+| AC1 | `tests/unit/SignerNameTest.php` :: `ac1*`; `tests/integration/signer-name.sh` (AC1) | `include/verification.php` :: `c2pa_check_verify_stream()`, `c2pa_check_verify_resource()`; `dbstruct/table_c2pa_check_verification.txt` |
 | AC2                  | —                           | —                    |
 | AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
+| AC4 | `tests/unit/SignerNameTest.php` :: `ac4NamesAreCleanedAndTheVerdictIsStored`, `ac4ANameTheDatabaseRefusesDoesNotCostTheVerdict`, `ac4WithoutANameAFailedWriteIsNotTriedAgain`; escaping: step 2 | `c2pa_check_clean_name()`; `include/upload_hook.php` :: `c2pa_check_store_row()` |
+| AC5 | `tests/unit/SignerNameTest.php` :: `ac5*`; `tests/integration/signer-name.sh` (AC5) | `include/library_scan.php` :: `c2pa_check_scan_signer_missing()`, `c2pa_check_cron_scan()`, `c2pa_check_cron_checks()` |
 | AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
+| AC7 | `tests/integration/signer-name.sh` (AC7) | `c2pa_check_store_row()`; `include/delete_hook.php` |
+
+Step 1 (read, clean, store, cron) built 2026-12-10.

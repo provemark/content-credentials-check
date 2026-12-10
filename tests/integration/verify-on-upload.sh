@@ -164,7 +164,11 @@ check "AC10 stored original unchanged (replacement)" eq "$(stored_sha "$r")" "$(
 # --- AC11: no personal data stored ---
 r="$(upload "$tmp/D-signed-personal.jpg")"
 check "AC11 status valid" eq "$(col "$r" status)" "valid"
-row="$(rs_sql "SELECT * FROM c2pa_check_verification WHERE resource = $r")"
+# every column except the two that SPEC-016 stores the signer in
+columns="$(rs_sql "SELECT GROUP_CONCAT(column_name) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'c2pa_check_verification' AND column_name NOT IN ('signer_organization', 'signer_name')")"
+row="$(rs_sql "SELECT $columns FROM c2pa_check_verification WHERE resource = $r")"
+check "AC11 the row was read" contains "$row" "valid"
 signer_cn="$(openssl x509 -in "$root/tests/fixtures/certs/test-signer-chain.pem" -noout -subject -nameopt multiline \
     | sed -n 's/^ *commonName *= *//p')"
 for value in TEST-BODY-0001 TEST-LENS-0001 "Test Person" "52,24.0N" "52.4" "3,36.0E" "3.6" "$signer_cn"; do

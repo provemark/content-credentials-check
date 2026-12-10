@@ -23,6 +23,8 @@ final class FakeResourceSpace
     public static array $resourceRows = [];
     /** a query whose SQL contains this throws (null: none) */
     public static ?string $queryThrowsFor = null;
+    /** SPEC-016: a query with this parameter throws (null: none) */
+    public static ?string $queryThrowsForValue = null;
     /** @var list<string> permissions checkperm() grants */
     public static array $permissions = [];
     /** SPEC-005 AC9: what ps_value() returns for the count of writable mapped fields */
@@ -44,6 +46,7 @@ final class FakeResourceSpace
         self::$privacyRows = [];
         self::$resourceRows = [];
         self::$queryThrowsFor = null;
+        self::$queryThrowsForValue = null;
         self::$permissions = [];
         self::$queries = [];
         self::$paths = [];

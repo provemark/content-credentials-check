@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SPEC-003 amendment 1, AC16: privacy rows scanned with older rules are
- * checked once more by cron, after the other selections. The real cron run
+ * checked once more by cron, after the selections before it (SPEC-016 added one after it). The real cron run
  * is tested by tests/integration/privacy-metadata.sh.
  */
 #[Group('SPEC-003')]
@@ -70,11 +70,11 @@ final class RulesRecheckTest extends TestCase
     }
 
     #[Test]
-    public function ac16TheCronScanAsksForThemLastWithTheCurrentRules(): void
+    public function ac16TheCronScanAsksForThemFifthWithTheCurrentRules(): void
     {
         c2pa_check_cron_scan(static fn (): array => self::environment());
 
-        self::assertCount(5, FakeResourceSpace::$queries);
+        self::assertCount(6, FakeResourceSpace::$queries);
         self::assertStringContainsString('v.timestamp_status IS NULL', FakeResourceSpace::$queries[3]['sql']);
         self::assertStringContainsString('p.rules_version', FakeResourceSpace::$queries[4]['sql']);
         self::assertSame(4, FakeResourceSpace::$queries[4]['parameters'][3]); // SPEC-014, SPEC-015
@@ -85,7 +85,7 @@ final class RulesRecheckTest extends TestCase
     {
         c2pa_check_cron_scan(static fn (): array => self::environment(''));
 
-        self::assertCount(4, FakeResourceSpace::$queries);
+        self::assertCount(5, FakeResourceSpace::$queries);
         self::assertStringContainsString('p.rules_version', FakeResourceSpace::$queries[3]['sql']);
     }
 
@@ -94,7 +94,7 @@ final class RulesRecheckTest extends TestCase
     {
         $rescan = static function (int $ref): void {
         };
-        self::assertSame([null, null, $rescan, null, null], c2pa_check_cron_checks(true, $rescan));
-        self::assertSame([null, null, null, null], c2pa_check_cron_checks(false, $rescan));
+        self::assertSame([null, null, $rescan, null, null, null], c2pa_check_cron_checks(true, $rescan));
+        self::assertSame([null, null, null, null, null], c2pa_check_cron_checks(false, $rescan));
     }
 }

@@ -69,7 +69,7 @@ final class UploadHookTest extends TestCase
         $replace = static fn (string $table): string => '/^REPLACE INTO ' . $table . ' \(resource, status, /';
         self::assertMatchesRegularExpression($replace('c2pa_check_verification'), $verdict['sql']);
         self::assertSame(['i', 42, 's', 'valid'], array_slice($verdict['parameters'], 0, 4));
-        self::assertCount(24, $verdict['parameters'], 'twelve columns (SPEC-013: two more), a type and a value each');
+        self::assertCount(28, $verdict['parameters'], 'fourteen columns (SPEC-016: two more), a type and a value each');
         self::assertTrue($verdict['exceptionMode'], 'database errors throw instead of exit()');
 
         $privacy = FakeResourceSpace::$queries[1];
@@ -105,7 +105,7 @@ final class UploadHookTest extends TestCase
 
         c2pa_check_upload_hook(42, self::operational(...));
 
-        self::assertCount(2, FakeResourceSpace::$queries, 'both writes attempted, both caught');
+        self::assertCount(3, FakeResourceSpace::$queries, 'the verdict twice (SPEC-016 AC4) and the scan');
     }
 
     #[Test]
@@ -116,7 +116,7 @@ final class UploadHookTest extends TestCase
 
         c2pa_check_upload_hook(42, self::operational(...));
 
-        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertCount(3, FakeResourceSpace::$queries);
         self::assertSame('before', $GLOBALS['use_error_exception']);
     }
 

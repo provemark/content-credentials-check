@@ -122,6 +122,9 @@ final class VerificationTest extends TestCase
             // SPEC-013: a summary without time-stamp facts records none
             'timestamp_status' => 'none',
             'signed_at' => null,
+            // SPEC-016: a summary without a signer records that there is none
+            'signer_organization' => '',
+            'signer_name' => '',
         ], $this->onlyRow());
     }
 
@@ -319,7 +322,9 @@ final class VerificationTest extends TestCase
 
         $this->verifyResource(self::IMAGES . '/D-signed-personal.jpg', c2pa_check_verify_stream(...));
 
-        $row = (string) json_encode($this->onlyRow(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        // SPEC-016 stores the signer in its own two columns, and nowhere else
+        $columns = array_diff_key($this->onlyRow(), ['signer_organization' => 0, 'signer_name' => 0]);
+        $row = (string) json_encode($columns, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         self::assertStringContainsString('"status":"valid"', $row);
         $fictitious = ['TEST-BODY-0001', 'TEST-LENS-0001', 'Test Person', '52,24.0N', '52.4', '3,36.0E', '3.6'];
         foreach ([...$fictitious, 'TEST Signer'] as $value) {

@@ -7,7 +7,10 @@
 # opening the pages changes nothing.
 #
 # The library also holds resources from earlier tests, so every expected
-# number comes from the database, not from the fixtures uploaded here.
+# number comes from the database, not from the fixtures uploaded here. The
+# page lists at most 1000 resources, lowest number first (SPEC-006), so in a
+# library with more than that the newest ones, uploaded here, are in the CSV
+# only: the page must hold exactly the first 1000, the CSV all of them.
 #
 # Usage: tests/integration/report.sh
 # Leaves behind: the uploaded test resources and their rows. The plugin ends
@@ -182,17 +185,23 @@ check "AC5 at least one resource not yet checked (r_new)" \
 
 # --- AC6: list ---
 listed() { python3 -I -c 'import sys, json; print(json.dumps(json.loads(sys.argv[1])[sys.argv[2]]))' "$1" "$2"; }
-exp_rows="$(python3 -I -c 'import sys, json; print(json.dumps([r[:4] for r in json.loads(sys.argv[1])["list"]]))' "$exp")"
-check "AC6 the list equals the expected resources" eq "$(listed "$page" rows)" "$exp_rows"
+exp_rows="$(python3 -I -c 'import sys, json; print(json.dumps([r[:4] for r in json.loads(sys.argv[1])["list"][:1000]]))' "$exp")"
+csv_code="$(curl -s -b "$admin_jar" -D "$tmp/csv.headers" -o "$tmp/report.csv" -w '%{http_code}' "$report_url?format=csv")"
+check "AC6 the list equals the (first 1000) expected resources" eq "$(listed "$page" rows)" "$exp_rows"
 check "AC6 the total equals the expected number" eq "$(listed "$page" total)" \
     "$(python3 -I -c 'import sys, json; print(len(json.loads(sys.argv[1])["list"]))' "$exp")"
+# has_row <resource> <verdict> <places> <map>: in the CSV, and on the page if it is among the first 1000
 has_row() { python3 -I -c '
-import sys, json
-rows = json.loads(sys.argv[1])["rows"]
-sys.exit(0 if [sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]] in rows else 1)' "$page" "$@"; }
+import sys, csv, json
+row = sys.argv[3:7]
+rows = [r[:4] for r in csv.reader(open(sys.argv[2], newline=""))][1:]
+on_page = row in json.loads(sys.argv[1])["rows"]
+sys.exit(0 if row in rows and on_page == (rows.index(row) < 1000) else 1)' "$page" "$tmp/report.csv" "$@"; }
+# not_listed <resource>: neither on the page nor in the CSV
 not_listed() { python3 -I -c '
-import sys, json
-sys.exit(1 if any(r[0] == sys.argv[2] for r in json.loads(sys.argv[1])["rows"]) else 0)' "$page" "$1"; }
+import sys, csv, json
+rows = json.loads(sys.argv[1])["rows"] + list(csv.reader(open(sys.argv[2], newline="")))
+sys.exit(1 if any(r[0] == sys.argv[3] for r in rows) else 0)' "$page" "$tmp/report.csv" "$1"; }
 check "AC6 B listed: findings in the file, map position copied" \
     has_row "$r_b" none "location:file;device_serial:file;person_name:file" yes
 check "AC6 D listed: findings in file and Content Credentials" \
@@ -202,7 +211,8 @@ check "AC6 A not listed" not_listed "$r_a"
 check "AC6 C not listed" not_listed "$r_c"
 check "AC6 the text file not listed" not_listed "$r_txt"
 check "AC6 the unchecked resource not listed" not_listed "$r_new"
-check "AC6 each row links to its resource" grep -q "href=\"[^\"]*pages/view.php?ref=$r_d\"" "$tmp/report.html"
+first="$(python3 -I -c 'import sys, json; print(json.loads(sys.argv[1])["list"][0][0])' "$exp")"
+check "AC6 each row links to its resource" grep -q "href=\"[^\"]*pages/view.php?ref=$first\"" "$tmp/report.html"
 check "AC6 the page links to the CSV" grep -q 'report.php?format=csv' "$tmp/report.html"
 
 # --- AC7: broken stored rows ---
@@ -210,8 +220,7 @@ check "AC7 findings that are not JSON: listed as error" has_row "$r_badjson" err
 check "AC7 unknown verdict: listed as error" has_row "$r_badverdict" error "" no
 
 # --- AC6: CSV ---
-code="$(curl -s -b "$admin_jar" -D "$tmp/csv.headers" -o "$tmp/report.csv" -w '%{http_code}' "$report_url?format=csv")"
-check "AC6 CSV returns 200" eq "$code" "200"
+check "AC6 CSV returns 200" eq "$csv_code" "200"
 check "AC6 CSV is served as text/csv" grep -qi '^content-type: text/csv' "$tmp/csv.headers"
 check "AC6 CSV is a download" grep -qi '^content-disposition: attachment' "$tmp/csv.headers"
 csv_ok() {

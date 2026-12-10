@@ -1811,3 +1811,31 @@ README are where the disclosure lives.
 - Produced: status approved; open questions marked resolved.
 - Decided by Maurice: approved SPEC-016 with the proposed wording, no
   switch, and the name also shown with the verdict invalid.
+
+## 2026-12-10 — SPEC-016 step 1: read and store the signer's name
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-016 (AC1, AC4, AC5, AC7).
+- Produced: the columns `signer_organization` and `signer_name`;
+  `c2pa_check_clean_name()`; `c2pa_check_scan_signer_missing()`, the sixth
+  cron selection; `c2pa_check_store_row()` stores the verdict without the
+  names when the database refuses the row;
+  `tests/unit/SignerNameTest.php`; `tests/integration/signer-name.sh`;
+  expectations in existing unit tests updated (two more columns, one more
+  selection). One test of SPEC-014 renamed, its traceability with it.
+  The SPEC-002 AC11 test, which said that the signer's common name is not
+  stored, now leaves out the two new columns: SPEC-016 replaces that part.
+- Measured: red first (27 of 27 unit tests; 5 checks of the integration
+  test), then green. Ten mutations: nine caught; the tenth (white space
+  before a long name) got a test and is now caught. With ResourceSpace's
+  `$mysql_charset` set to `utf8`, a name with a four-byte character made
+  the write fail, so the verdict was lost; the database accepted it with
+  the default. After the change the verdict is stored in both.
+  The first full check failed: the same SPEC-002 AC11 check in
+  `verify-on-upload.sh`, and `report.sh` and `expired-upload.sh`, because
+  test uploads had taken the report's list to 1029, past the 1000 that
+  the page shows (SPEC-006). Those tests now expect the first 1000 on the
+  page and all in the CSV; with the page cut to 999, `report.sh` fails.
+  Then `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 1; adapt the tests to the limit of
+  1000 instead of deleting test resources.

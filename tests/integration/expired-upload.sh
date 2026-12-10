@@ -91,7 +91,11 @@ curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/r
 expired_count="$(rs_sql "SELECT COUNT(*) FROM c2pa_check_verification v JOIN resource r ON r.ref = v.resource WHERE v.status = 'expired' AND r.archive <> 3")"
 check "AC5 report: the expired count is the database's ($expired_count)" \
     has "$tmp/report.html" "<th>Certificate expired</th><td data-count=\"verdict-expired\">$expired_count</td>"
-check "AC5 report: F listed as expired" has "$tmp/report.html" "ref=$f"
+# the page lists at most 1000 resources, lowest number first (SPEC-006): F
+# itself may be in the CSV only, the first expired resource is on the page
+first_expired="$(rs_sql "SELECT MIN(v.resource) FROM c2pa_check_verification v JOIN resource r ON r.ref = v.resource WHERE v.status = 'expired' AND r.archive <> 3")"
+check "AC5 report: an expired resource listed as expired" \
+    has "$tmp/report.html" "<tr data-resource=\"$first_expired\" data-verdict=\"expired\""
 check "AC5 CSV: F with verdict expired" grep -q "^$f,expired," "$tmp/report.csv"
 
 # --- AC3: the signed fixture C keeps valid and records none ---

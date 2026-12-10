@@ -240,17 +240,35 @@ function c2pa_check_scan_rules_outdated(int $afterRef, int $limit, int $rules): 
 }
 
 /**
+ * SPEC-016 AC5: refs of resources with Content Credentials whose row was
+ * stored before SPEC-016, without the signer. A check stores an empty name
+ * when there is none, so a row is selected once.
+ *
+ * @return list<int>|null
+ */
+function c2pa_check_scan_signer_missing(int $afterRef, int $limit): ?array
+{
+    return c2pa_check_scan_select(
+        ' JOIN c2pa_check_verification v ON v.resource = r.ref',
+        ' AND v.has_manifest = 1 AND v.signer_name IS NULL',
+        [],
+        $afterRef,
+        $limit
+    );
+}
+
+/**
  * The check per cron selection for c2pa_check_scan_in_order(): null is the
  * whole check. With an ExifTool version the third selection (SPEC-011) reads
- * the file again; the last two (SPEC-013, SPEC-003 amendment 1) are always a
- * whole check.
+ * the file again; the last three (SPEC-013, SPEC-003 amendment 1, SPEC-016)
+ * are always a whole check.
  *
  * @param callable(int): void $rescan
  * @return list<(callable(int): void)|null>
  */
 function c2pa_check_cron_checks(bool $exiftool, callable $rescan): array
 {
-    return $exiftool ? [null, null, $rescan, null, null] : [null, null, null, null];
+    return $exiftool ? [null, null, $rescan, null, null, null] : [null, null, null, null, null];
 }
 
 /**
@@ -360,6 +378,7 @@ function c2pa_check_cron_scan(?callable $environment = null): int
     $selections[] = 'c2pa_check_scan_expired_before'; // SPEC-013 AC6
     $selections[] = static fn (int $after, int $limit): ?array // SPEC-003 amendment 1, AC16
         => c2pa_check_scan_rules_outdated($after, $limit, C2PA_CHECK_PRIVACY_RULES);
+    $selections[] = 'c2pa_check_scan_signer_missing'; // SPEC-016 AC5
     $checks = c2pa_check_cron_checks($exiftool !== null, static function (int $ref) use ($once): void {
         c2pa_check_rescan_resource($ref, $once);
     });

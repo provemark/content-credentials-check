@@ -136,9 +136,28 @@ function c2pa_check_original_path(int $ref): string|false
  * Replaces the resource's row in c2pa_check_verification (SPEC-002).
  * ResourceSpace creates the table from dbstruct/ on first use.
  *
+ * SPEC-016 AC4: the signer's names come from the certificate, so from whoever
+ * made the file, and must never cost the verdict. When the database refuses
+ * the row (a connection that is not utf8mb4 refuses a four-byte character),
+ * it is stored without the names.
+ *
  * @param array<string, string|int|null> $row
  */
 function c2pa_check_store_row(int $ref, array $row): void
+{
+    try {
+        c2pa_check_replace_verification_row($ref, $row);
+    } catch (Throwable $e) {
+        if (($row['signer_organization'] ?? '') === '' && ($row['signer_name'] ?? '') === '') {
+            throw $e;
+        }
+        $row = array_replace($row, ['signer_organization' => '', 'signer_name' => '']);
+        c2pa_check_replace_verification_row($ref, $row);
+    }
+}
+
+/** @param array<string, string|int|null> $row */
+function c2pa_check_replace_verification_row(int $ref, array $row): void
 {
     [$columns, $placeholders, $parameters] = c2pa_check_replace_parts($ref, $row);
     ps_query("REPLACE INTO c2pa_check_verification ($columns) VALUES ($placeholders)", $parameters);

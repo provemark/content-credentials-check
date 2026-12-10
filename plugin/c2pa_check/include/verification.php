@@ -7,22 +7,28 @@ declare(strict_types=1);
  *
  * c2pa_check_verify_resource() is the decision logic; everything it touches
  * (environment check, file lookup, verifier, database) is passed in, so it
- * is tested without ResourceSpace. It stores no value from the file or the
- * manifest: only a status, the format, failure codes with their JUMBF URIs,
- * a fixed error key, the file's hash and size, the verifier version and a
- * time. Exception messages are never stored (they can quote file content).
+ * is tested without ResourceSpace. It stores a status, the format, failure
+ * codes with their JUMBF URIs, a fixed error key, the file's hash and size,
+ * the verifier version and a time, and one value from the file: the signer's
+ * organisation and name (SPEC-016). Exception messages are never stored
+ * (they can quote file content).
  *
  * SPEC-013: the verdict `expired` (the only failure is an expired signer
  * certificate) and, with every check, whether a time-stamp shows when the
  * file was signed (`timestamp_status`) and that time (`signed_at`).
  *
+ * SPEC-016: the organisation and name in the signer's certificate, for
+ * administrators. Nothing confirms them: the verifier has no trust settings.
+ *
  * @phpstan-type Summary array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
- *     timestamp_status?: string, signed_at?: string|null}
+ *     timestamp_status?: string, signed_at?: string|null,
+ *     signer_organization?: string, signer_name?: string}
  * @phpstan-type Row array{status: string, has_manifest: int, format: string|null,
  *     failure_codes: string|null, error: string|null, file_sha256: string|null,
  *     file_size: int|null, verifier_version: string|null, verified_at: string,
- *     timestamp_status: string|null, signed_at: string|null}
+ *     timestamp_status: string|null, signed_at: string|null,
+ *     signer_organization: string|null, signer_name: string|null}
  */
 
 /**
@@ -31,12 +37,14 @@ declare(strict_types=1);
  * @param callable(resource): array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
+ *     signer_organization?: mixed, signer_name?: mixed,
  *     manifest_findings?: list<array{category: string, where: string, item: string}>} $verify
  * @param callable(int, array<string, string|int|null>): void $store      replace the row for this resource
  * @param callable(): string|null                           $now          'Y-m-d H:i:s'
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
+ *     signer_organization?: mixed, signer_name?: mixed,
  *     manifest_findings?: list<array{category: string, where: string, item: string}>}|null
  *     the summary when the file was verified (trusted, valid, expired, invalid, none), for
  *     the SPEC-003 privacy scan; otherwise null
@@ -72,6 +80,9 @@ function c2pa_check_verify_resource(
         // SPEC-013: not recorded on an error row
         'timestamp_status' => null,
         'signed_at' => null,
+        // SPEC-016: null is not read yet; '' is read, and there is none
+        'signer_organization' => null,
+        'signer_name' => null,
     ];
 
     $path = $originalPath($ref);
@@ -127,9 +138,33 @@ function c2pa_check_verify_resource(
         'verifier_version' => $summary['version'],
         'timestamp_status' => $timestampStatus,
         'signed_at' => $timestampStatus === 'none' ? null : ($summary['signed_at'] ?? null),
+        'signer_organization' => c2pa_check_clean_name($summary['signer_organization'] ?? null),
+        'signer_name' => c2pa_check_clean_name($summary['signer_name'] ?? null),
     ]));
 
     return in_array($status, ['trusted', 'valid', 'expired', 'invalid', 'none'], true) ? $summary : null;
+}
+
+/** SPEC-016: the most characters of a signer's name that are stored (the columns' length). */
+const C2PA_CHECK_NAME_LENGTH = 200;
+
+/**
+ * SPEC-016: a name from a certificate, safe to store: without control and
+ * invisible formatting characters (Unicode category C) and without white
+ * space around it, at most C2PA_CHECK_NAME_LENGTH characters. Empty when
+ * there is none: not a string, not UTF-8, or the verifier's text for a
+ * missing common name. The database is in strict mode, so a longer value
+ * would fail the write and lose the verdict.
+ */
+function c2pa_check_clean_name(mixed $value): string
+{
+    if (!is_string($value) || $value === '(no CN)') {
+        return '';
+    }
+    // preg_replace() gives null for invalid UTF-8
+    $trim = static fn (string $name): string => (string) preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/Du', '', $name);
+    $name = $trim((string) preg_replace('/\p{C}+/u', '', $value));
+    return $trim((string) preg_replace('/^(.{' . C2PA_CHECK_NAME_LENGTH . '}).*$/Dsu', '$1', $name));
 }
 
 /**
@@ -234,13 +269,15 @@ function c2pa_check_signed_at(string $timestampStatus, mixed $time): ?string
 /**
  * Verifies a stream with the installed verifier, without trust settings, and
  * keeps only what SPEC-002 stores: format, manifest presence, state, and the
- * active manifest's failure codes with their URIs (no explanations).
+ * active manifest's failure codes with their URIs (no explanations); and
+ * the signer's organisation and name (SPEC-016).
  * The verifier must be loadable: call only when the environment check passed.
  *
  * @param resource $stream
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status: string, signed_at: string|null,
+ *     signer_organization: string, signer_name: string,
  *     manifest_findings: list<array{category: string, where: string, item: string}>}
  */
 function c2pa_check_verify_stream($stream): array
@@ -281,6 +318,9 @@ function c2pa_check_verify_stream($stream): array
         // SPEC-013: whether a time-stamp shows when the file was signed
         'timestamp_status' => $timestampStatus,
         'signed_at' => c2pa_check_signed_at($timestampStatus, $report->signatureInfo['time'] ?? null),
+        // SPEC-016: what the verifier calls "issuer" is the organisation in the signer's certificate
+        'signer_organization' => c2pa_check_clean_name($report->signatureInfo['issuer'] ?? null),
+        'signer_name' => c2pa_check_clean_name($report->signatureInfo['common_name'] ?? null),
         // SPEC-003: from the same report, so the file is verified once
         'manifest_findings' => c2pa_check_manifest_findings($report->toArray()),
     ];

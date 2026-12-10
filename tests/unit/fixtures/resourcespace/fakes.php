@@ -28,6 +28,8 @@ function ps_query(
     if (
         FakeResourceSpace::$queryThrows
         || (FakeResourceSpace::$queryThrowsFor !== null && str_contains($sql, FakeResourceSpace::$queryThrowsFor))
+        || (FakeResourceSpace::$queryThrowsForValue !== null
+            && in_array(FakeResourceSpace::$queryThrowsForValue, $parameters, true))
     ) {
         throw new ErrorException('fake database failure');
     }
