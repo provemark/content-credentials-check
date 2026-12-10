@@ -1979,5 +1979,7 @@ README are where the disclosure lives.
 - Measured: a search of all files and the whole history for private keys,
   passwords, tokens, local paths and business terms; the business terms
   are in the proposal and, as a licence option, in SPEC-001.
+  `tools/check.sh` in the copy failed on ShellCheck, because
+  `consequences.sh` reads two files that are not in the repository; corrected.
 - Reasoned: deleting the file would leave it in the history.
 - Decided by Maurice: publish without `PROPOSAL.md`; not yet when or where.

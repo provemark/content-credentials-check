@@ -17,6 +17,9 @@
 
 # shellcheck disable=SC2016 # single-quoted '$exiftool_...' strings are PHP code for config.php
 
+# The credentials come from two files that are not in the repository.
+# shellcheck disable=SC1091,SC2154
+
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
