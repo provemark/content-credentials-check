@@ -1967,3 +1967,17 @@ README are where the disclosure lives.
   database user has all its rights again.
 - Reasoned: nothing further.
 - Decided by Maurice: approved step 2.
+
+## 2026-12-10 — Prepare the publication without the proposal
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: prepare the publication, without `PROPOSAL.md`.
+- Produced: a README note that the proposal is not published; a wrong
+  limitation about TIFF removed from the README (a verifier update has
+  every resource checked again since SPEC-009). A copy of the repository
+  whose history does not hold the proposal; nothing is published.
+- Measured: a search of all files and the whole history for private keys,
+  passwords, tokens, local paths and business terms; the business terms
+  are in the proposal and, as a licence option, in SPEC-001.
+- Reasoned: deleting the file would leave it in the history.
+- Decided by Maurice: publish without `PROPOSAL.md`; not yet when or where.

@@ -115,10 +115,7 @@ operational. The plugin is active for all user groups or none.
   certificate has expired (production certificates are often short-lived),
   the verdict is "certificate expired", even when the file carries a
   time-stamp from the moment it was signed.
-- **TIFF** is checked since verifier 0.13.0. TIFFs checked before the
-  update still show "format not checked" until they are checked again,
-  which the plugin does not do yet. **DNG** is read as TIFF but has not
-  been tested (see
+- **DNG** is read as TIFF but has not been tested (see
   [`docs/measurements/2026-12-08-verifier-0.13.0.md`](docs/measurements/2026-12-08-verifier-0.13.0.md)).
 - Only the original file is checked; alternative files and previews are
   not.
@@ -149,6 +146,8 @@ and sends nothing anywhere.
   ResourceSpace in Docker ([`docker/README.md`](docker/README.md));
   `tools/check.sh --release` builds the release archive and installs it in
   a fresh ResourceSpace.
+- Specifications, measurements and the log refer to `PROPOSAL.md`, the first
+  plan. It is not part of the published repository.
 - Test files are synthetic and signed with throw-away test certificates
   ([`tests/fixtures/`](tests/fixtures/)); measurements are in
   [`docs/measurements/`](docs/measurements/).
