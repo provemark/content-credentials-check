@@ -78,7 +78,7 @@ h="$(upload "$images/H-maker-note.jpg")"
 check "AC5 H has no Content Credentials" \
     eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $h")" "none"
 check "AC5 H scanned" eq "$(pcol "$h" status)" "done"
-check "AC5 H rules_version 4 (SPEC-015)" eq "$(pcol "$h" rules_version)" "4"
+check "AC5 H rules_version 5 (SPEC-017)" eq "$(pcol "$h" rules_version)" "5"
 check "AC5 H read by the ExifTool in the container" eq "$(pcol "$h" exiftool_version)" \
     "$(docker exec "$rs_app" exiftool -ver)"
 h_expected='[

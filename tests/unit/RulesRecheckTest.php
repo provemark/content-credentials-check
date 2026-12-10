@@ -77,7 +77,7 @@ final class RulesRecheckTest extends TestCase
         self::assertCount(6, FakeResourceSpace::$queries);
         self::assertStringContainsString('v.timestamp_status IS NULL', FakeResourceSpace::$queries[3]['sql']);
         self::assertStringContainsString('p.rules_version', FakeResourceSpace::$queries[4]['sql']);
-        self::assertSame(4, FakeResourceSpace::$queries[4]['parameters'][3]); // SPEC-014, SPEC-015
+        self::assertSame(5, FakeResourceSpace::$queries[4]['parameters'][3]); // SPEC-014, SPEC-015, SPEC-017
     }
 
     #[Test]

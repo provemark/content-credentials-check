@@ -201,13 +201,15 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
+| AC1 | `tests/unit/PeopleAndPlacesTest.php` :: `ac1To3EachFileTagGivesItsCategoryOnce`, `ac1And3OtherTagsOfTheSameKindGiveNothing` | `include/privacy.php` :: `c2pa_check_file_rules()` (`depicted_person`) |
+| AC2 | `tests/unit/PeopleAndPlacesTest.php` :: `ac1To3EachFileTagGivesItsCategoryOnce` | `include/privacy.php` :: `c2pa_check_file_rules()` (`rights`) |
+| AC3 | `tests/unit/PeopleAndPlacesTest.php` :: `ac1To3EachFileTagGivesItsCategoryOnce`, `ac1And3OtherTagsOfTheSameKindGiveNothing` | `include/privacy.php` :: `c2pa_check_file_rules()` (`place`) |
+| AC4 | `tests/unit/PeopleAndPlacesTest.php` :: `ac4IptcCoordinatesArePlaceAndNotLocation`; panel and report: step 2 | `include/privacy.php` :: `c2pa_check_file_rules()` (`place`) |
+| AC5 | `tests/unit/PeopleAndPlacesTest.php` :: `ac5EachKeyByItsNamespace` | `include/privacy.php` :: `c2pa_check_manifest_namespaces()`, `c2pa_check_manifest_keys()` |
+| AC6 | `tests/unit/PeopleAndPlacesTest.php` :: `ac6FixtureJ`; `tests/integration/people-places.sh` (AC6, the row); pages: step 2 | `tests/fixtures/make-fixtures.sh` (J) |
+| AC7 | `tests/unit/PeopleAndPlacesTest.php` :: `ac7FixturesAToIGiveNothingNew`; the tests of SPEC-003, SPEC-014 and SPEC-015 (exact findings) | — |
+| AC8 | `tests/unit/PeopleAndPlacesTest.php` :: `ac8OddValuesGiveNoWarningAndNoValue` | `include/privacy.php` :: `c2pa_check_has_value()` (unchanged) |
+| AC9 | `tests/unit/PeopleAndPlacesTest.php` :: `ac9TheRulesAreVersionFive`; `tests/integration/privacy-metadata.sh` (AC16: D at version 4 gets 5); `tests/unit/RulesRecheckTest.php` | `C2PA_CHECK_PRIVACY_RULES` = 5 |
+| AC10 | `tests/integration/people-places.sh` (AC10); pages: step 2 | — |
+
+Step 1 (rules) built 2026-12-10.

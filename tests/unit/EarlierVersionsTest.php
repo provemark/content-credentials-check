@@ -224,8 +224,8 @@ final class EarlierVersionsTest extends TestCase
     // --- AC6 ---
 
     #[Test]
-    public function ac6TheRulesAreVersionFour(): void
+    public function ac6TheRulesAreAtLeastVersionFour(): void
     {
-        self::assertSame(4, C2PA_CHECK_PRIVACY_RULES);
+        self::assertGreaterThanOrEqual(4, C2PA_CHECK_PRIVACY_RULES); // 5 since SPEC-017
     }
 }

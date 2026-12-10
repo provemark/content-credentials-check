@@ -23,6 +23,7 @@ replaces all of them together.
 | `images/G-signed-metadata.jpg` | yes | copyright (`IFD0:Copyright`), credit (`IPTC:Credit`), rights (`XMP-dc:Rights`) | `stds.exif` with GPS under Truepic's upper-case prefix `EXIF` and namespace URI; `c2pa.metadata` with GPS and body serial number under the prefixes `ex` and `exx`; `cawg.metadata` with `dc:creator`, `dc:rights`, `photoshop:Credit`; `stds.schema-org.CreativeWork` with `CopyrightHolder` (SPEC-003 amendment 1) |
 | `images/H-maker-note.jpg` | no | camera make `Canon`, model `TestModel`; a maker note in Canon's form with one entry, `SerialNumber`; an EXIF thumbnail (`IFD1:ThumbnailImage`) and a Photoshop thumbnail (`Photoshop:PhotoshopThumbnail`), both the base image at 160×120 (SPEC-014) | — |
 | `images/I-signed-ingredient.jpg` | yes | nothing (the left half of the base image) | `c2pa.opened` with the parent as ingredient (no title; its thumbnail), and the parent's manifest: title `portrait-test-person-fictitious.jpg`, claim thumbnail, `c2pa.created` (SPEC-015) |
+| `images/J-signed-people-places.jpg` | yes | fictitious name of a person in the picture (also as a named area), rights owner, street, city, country, and coordinates in the IPTC location fields | `cawg.metadata` with the same kinds of data (SPEC-017) |
 
 Fictitious values:
 

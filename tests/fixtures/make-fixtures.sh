@@ -24,6 +24,9 @@
 #    the credentials carry the parent's thumbnail and the parent's manifest
 #    with its title and claim thumbnail (SPEC-015). c2patool writes the
 #    ingredient itself without a title.
+# J  Content Credentials with, in the file and in cawg.metadata, the fictitious
+#    name of a person in the picture, a rights owner and places by name
+#    (SPEC-017)
 #
 # All images are synthetic colour patterns; all values are fictitious; the
 # signer is a throw-away test CA created on every run. Its private keys live
@@ -247,6 +250,35 @@ cat > "$work/manifest-g.json" <<EOF
 }
 EOF
 
+# J (SPEC-017): a person in the picture, a rights owner and places, under
+# prefixes other than the usual ones for two of the namespaces. Fictitious.
+cat > "$work/manifest-j.json" <<EOF
+{
+    $common_head,
+    "title": "J-signed-people-places.jpg",
+    "assertions": [
+        $created_action,
+        {
+            "label": "cawg.metadata",
+            "data": {
+                "@context": {
+                    "ext": "http://iptc.org/std/Iptc4xmpExt/2008-02-29/",
+                    "r": "http://ns.adobe.com/xap/1.0/rights/",
+                    "Iptc4xmpCore": "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/",
+                    "photoshop": "http://ns.adobe.com/photoshop/1.0/"
+                },
+                "ext:PersonInImage": ["Test Person (fictitious)"],
+                "ext:LocationCreated": [{"ext:City": "Testcity (fictitious)"}],
+                "r:Owner": ["Test Owner (fictitious)"],
+                "Iptc4xmpCore:Location": "Test Street (fictitious)",
+                "photoshop:City": "Testcity (fictitious)",
+                "photoshop:Country": "Testland (fictitious)"
+            }
+        }
+    ]
+}
+EOF
+
 # --- Fixtures ---
 
 cp "$work/base.jpg" "$img/A-plain.jpg"
@@ -330,6 +362,18 @@ c2patool "$work/base.jpg" -m "$work/manifest-p.json" -o "$work/parent.jpg" -f >/
 magick "$work/base.jpg" -crop 320x480+0+0 +repage -strip -quality 90 "$work/i-in.jpg"
 c2patool "$work/i-in.jpg" -m "$work/manifest-i.json" -p "$work/parent.jpg" \
     -o "$img/I-signed-ingredient.jpg" -f >/dev/null
+
+cp "$work/base.jpg" "$work/j-in.jpg"
+exiftool -q -overwrite_original \
+    -XMP-iptcExt:PersonInImage='Test Person (fictitious)' \
+    '-XMP-mwg-rs:RegionInfo={AppliedToDimensions={W=640,H=480,Unit=pixel},RegionList=[{Area={W=0.1,H=0.1,X=0.5,Y=0.5,Unit=normalized},Name=Test Person (fictitious),Type=Face}]}' \
+    -XMP-xmpRights:Owner='Test Owner (fictitious)' \
+    -IPTC:City='Testcity (fictitious)' -IPTC:Country-PrimaryLocationName='Testland (fictitious)' \
+    -XMP-iptcCore:Location='Test Street (fictitious)' \
+    -XMP-iptcExt:LocationCreatedSublocation='Test Street (fictitious)' \
+    -XMP-iptcExt:LocationCreatedGPSLatitude='52.4' -XMP-iptcExt:LocationCreatedGPSLongitude='3.6' \
+    "$work/j-in.jpg"
+c2patool "$work/j-in.jpg" -m "$work/manifest-j.json" -o "$img/J-signed-people-places.jpg" -f >/dev/null
 
 # F: sign while the short-lived certificate is valid, then wait it out.
 c2patool "$work/base.jpg" -m "$work/manifest-f.json" -o "$img/F-signed-expired.jpg" -f >/dev/null

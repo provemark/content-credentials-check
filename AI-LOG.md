@@ -1879,3 +1879,20 @@ README are where the disclosure lives.
 - Produced: status approved; the two blocking open questions resolved.
 - Decided by Maurice: approved SPEC-017 with the proposed wording, and
   places from the city down.
+
+## 2026-12-10 — SPEC-017 step 1: people, rights owners and places, the rules
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-017 (AC1 to AC3, AC5, AC7 to AC9, the
+  findings of AC4, the row of AC6).
+- Produced: `place` and `depicted_person` in the file and manifest rules,
+  `xmpRights:Owner` under `rights`, two namespaces,
+  `C2PA_CHECK_PRIVACY_RULES` 5; fixture J in `make-fixtures.sh`, which
+  regenerated all signed fixtures and certificates;
+  `tests/unit/PeopleAndPlacesTest.php`;
+  `tests/integration/people-places.sh`; rules-version expectations in
+  existing tests updated; fixture README; traceability for step 1.
+- Measured: red first (30 of 32 new unit tests; the two others test that
+  nothing is added; 2 integration checks), then green. Twelve mutations,
+  all caught. `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 1.

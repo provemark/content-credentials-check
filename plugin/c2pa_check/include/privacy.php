@@ -29,6 +29,16 @@ function c2pa_check_file_rules(): array
 {
     return [
         'location' => ['GPS:GPSLatitude', 'GPS:GPSLongitude', 'XMP-exif:GPSLatitude', 'XMP-exif:GPSLongitude'],
+        // SPEC-017. The IPTC coordinates are not `location`: ResourceSpace does not make them the map position.
+        'place' => [
+            'IPTC:Sub-location', 'IPTC:City', 'XMP-iptcCore:Location', 'XMP-photoshop:City',
+            'XMP-iptcExt:LocationCreatedLocationName', 'XMP-iptcExt:LocationCreatedSublocation',
+            'XMP-iptcExt:LocationCreatedCity',
+            'XMP-iptcExt:LocationCreatedGPSLatitude', 'XMP-iptcExt:LocationCreatedGPSLongitude',
+            'XMP-iptcExt:LocationShownLocationName', 'XMP-iptcExt:LocationShownSublocation',
+            'XMP-iptcExt:LocationShownCity',
+            'XMP-iptcExt:LocationShownGPSLatitude', 'XMP-iptcExt:LocationShownGPSLongitude',
+        ],
         'device_serial' => [
             'ExifIFD:SerialNumber', 'ExifIFD:LensSerialNumber',
             'XMP-exifEX:SerialNumber', 'XMP-exifEX:LensSerialNumber',
@@ -40,12 +50,17 @@ function c2pa_check_file_rules(): array
             'ExifIFD:OwnerName', 'XMP-exifEX:OwnerName', 'XMP-aux:OwnerName',
             'MakerNotes:OwnerName', // SPEC-014
         ],
+        'depicted_person' => [ // SPEC-017; the last two: a named area in the picture, often a face
+            'XMP-iptcExt:PersonInImage', 'XMP-iptcExt:PersonInImageName',
+            'XMP-mwg-rs:RegionName', 'XMP-MP:RegionPersonDisplayName',
+        ],
         'contact' => [
             'XMP-iptcCore:CreatorWorkEmail', 'XMP-iptcCore:CreatorWorkTelephone', 'XMP-iptcCore:CreatorAddress',
             'XMP-iptcCore:CreatorWorkURL', // SPEC-003 amendment 1
         ],
         'rights' => [ // SPEC-003 amendment 1
             'IFD0:Copyright', 'IPTC:CopyrightNotice', 'IPTC:Credit', 'XMP-dc:Rights', 'XMP-photoshop:Credit',
+            'XMP-xmpRights:Owner', // SPEC-017
         ],
         'maker_note' => ['MakerNotes', 'XMP-GCamera:HdrPlusMakernote'], // SPEC-014
         'embedded_image' => [ // SPEC-014
@@ -59,9 +74,10 @@ function c2pa_check_file_rules(): array
 /**
  * SPEC-003 amendment 1: the version of the rules, stored with every privacy
  * row. 3: SPEC-014 (maker notes, embedded images). 4: SPEC-015 (earlier
- * versions in the credentials).
+ * versions in the credentials). 5: SPEC-017 (people in the picture, rights
+ * owners, places by name).
  */
-const C2PA_CHECK_PRIVACY_RULES = 4;
+const C2PA_CHECK_PRIVACY_RULES = 5;
 
 /**
  * SPEC-003 amendment 1: the namespaces whose keys count in stds.exif and the
@@ -80,6 +96,8 @@ function c2pa_check_manifest_namespaces(): array
         'dc' => ['http://purl.org/dc/elements/1.1/'],
         'photoshop' => ['http://ns.adobe.com/photoshop/1.0/'],
         'Iptc4xmpCore' => ['http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/'],
+        'Iptc4xmpExt' => ['http://iptc.org/std/Iptc4xmpExt/2008-02-29/'], // SPEC-017
+        'xmpRights' => ['http://ns.adobe.com/xap/1.0/rights/'], // SPEC-017
     ];
 }
 
@@ -96,6 +114,10 @@ function c2pa_check_manifest_keys(): array
     return [
         ['location', 'exif', 'GPSLatitude'],
         ['location', 'exif', 'GPSLongitude'],
+        ['place', 'Iptc4xmpCore', 'Location'], // SPEC-017, as the other places
+        ['place', 'photoshop', 'City'],
+        ['place', 'Iptc4xmpExt', 'LocationCreated'],
+        ['place', 'Iptc4xmpExt', 'LocationShown'],
         ['device_serial', 'exifEX', 'BodySerialNumber'],
         ['device_serial', 'exifEX', 'LensSerialNumber'],
         ['device_serial', 'aux', 'SerialNumber'],
@@ -103,8 +125,11 @@ function c2pa_check_manifest_keys(): array
         ['person_name', 'tiff', 'Artist'],
         ['person_name', 'dc', 'creator'],
         ['person_name', 'exifEX', 'CameraOwnerName'],
+        ['depicted_person', 'Iptc4xmpExt', 'PersonInImage'], // SPEC-017
+        ['depicted_person', 'Iptc4xmpExt', 'PersonInImageWDetails'], // SPEC-017
         ['rights', 'dc', 'rights'],
         ['rights', 'photoshop', 'Credit'],
+        ['rights', 'xmpRights', 'Owner'], // SPEC-017
         ['contact', 'Iptc4xmpCore', 'CreatorContactInfo'],
     ];
 }
