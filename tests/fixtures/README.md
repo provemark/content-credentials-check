@@ -22,6 +22,7 @@ replaces all of them together.
 | `images/F-signed-expired.jpg` | yes, signer certificate expired | nothing | `c2pa.created` action; signed with a test certificate valid for one minute around the moment of signing, no time-stamp (SPEC-013) |
 | `images/G-signed-metadata.jpg` | yes | copyright (`IFD0:Copyright`), credit (`IPTC:Credit`), rights (`XMP-dc:Rights`) | `stds.exif` with GPS under Truepic's upper-case prefix `EXIF` and namespace URI; `c2pa.metadata` with GPS and body serial number under the prefixes `ex` and `exx`; `cawg.metadata` with `dc:creator`, `dc:rights`, `photoshop:Credit`; `stds.schema-org.CreativeWork` with `CopyrightHolder` (SPEC-003 amendment 1) |
 | `images/H-maker-note.jpg` | no | camera make `Canon`, model `TestModel`; a maker note in Canon's form with one entry, `SerialNumber`; an EXIF thumbnail (`IFD1:ThumbnailImage`) and a Photoshop thumbnail (`Photoshop:PhotoshopThumbnail`), both the base image at 160×120 (SPEC-014) | — |
+| `images/I-signed-ingredient.jpg` | yes | nothing (the left half of the base image) | `c2pa.opened` with the parent as ingredient (no title; its thumbnail), and the parent's manifest: title `portrait-test-person-fictitious.jpg`, claim thumbnail, `c2pa.created` (SPEC-015) |
 
 Fictitious values:
 
@@ -58,6 +59,7 @@ Generated with ImageMagick 7.1.2-33, ExifTool 13.55, c2patool 0.29.0
 | E | `Valid`; failure `signingCredential.untrusted` | `Valid`, format `tiff`; failure `signingCredential.untrusted` (v0.12.1: format `unknown`, `general.error`) |
 | E-changed | `Invalid`; `assertion.dataHash.mismatch` | `Invalid`, format `tiff`; `assertion.dataHash.mismatch` |
 | G (2026-12-09) | `Valid`; failure `signingCredential.untrusted`; all five assertions present | `Valid`; failure `signingCredential.untrusted` |
+| I (2026-12-10) | `Valid`; failure `signingCredential.untrusted`; two manifests | `Valid`; failure `signingCredential.untrusted` |
 | H (2026-12-09) | `No claim found` | `has_manifest: false` |
 | F (2026-12-09) | `Invalid`; failure `signingCredential.expired`, `signingCredential.untrusted` | `Invalid`; the same two failures, `assertion.dataHash.match`, no time-stamp code |
 

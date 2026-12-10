@@ -19,6 +19,11 @@
 #    serial number, an EXIF thumbnail and a Photoshop thumbnail (SPEC-014).
 #    ExifTool cannot write a maker note, so the script writes that EXIF
 #    segment itself; ExifTool then adds the thumbnails.
+# I  Content Credentials of a crop of the base image, with as ingredient a
+#    signed parent whose manifest title is a fictitious personal file name;
+#    the credentials carry the parent's thumbnail and the parent's manifest
+#    with its title and claim thumbnail (SPEC-015). c2patool writes the
+#    ingredient itself without a title.
 #
 # All images are synthetic colour patterns; all values are fictitious; the
 # signer is a throw-away test CA created on every run. Its private keys live
@@ -140,6 +145,21 @@ cat > "$work/manifest-c.json" <<EOF
     $common_head,
     "title": "C-signed.jpg",
     "assertions": [$created_action]
+}
+EOF
+
+cat > "$work/manifest-p.json" <<EOF
+{
+    $common_head,
+    "title": "portrait-test-person-fictitious.jpg",
+    "assertions": [$created_action]
+}
+EOF
+
+cat > "$work/manifest-i.json" <<EOF
+{
+    $common_head,
+    "title": "I-signed-ingredient.jpg"
 }
 EOF
 
@@ -303,6 +323,13 @@ exiftool -q -overwrite_original \
     "-ThumbnailImage<=$work/thumb.jpg" "-PhotoshopThumbnail<=$work/thumb.jpg" \
     "$work/h-in.jpg"
 cp "$work/h-in.jpg" "$img/H-maker-note.jpg"
+
+# I: the parent is the whole base image, signed; I is its left half,
+# signed with the parent as ingredient.
+c2patool "$work/base.jpg" -m "$work/manifest-p.json" -o "$work/parent.jpg" -f >/dev/null
+magick "$work/base.jpg" -crop 320x480+0+0 +repage -strip -quality 90 "$work/i-in.jpg"
+c2patool "$work/i-in.jpg" -m "$work/manifest-i.json" -p "$work/parent.jpg" \
+    -o "$img/I-signed-ingredient.jpg" -f >/dev/null
 
 # F: sign while the short-lived certificate is valid, then wait it out.
 c2patool "$work/base.jpg" -m "$work/manifest-f.json" -o "$img/F-signed-expired.jpg" -f >/dev/null

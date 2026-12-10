@@ -2,7 +2,7 @@
 # SPEC-003 amendment 1, AC14 to AC17, against the development ResourceSpace
 # in docker/: fixture G (personal data written as real writers do) gives
 # exactly the expected findings and the current rules version (3 since
-# SPEC-014), and no value; fixture D
+# SPEC-014, 4 since SPEC-015), and no value; fixture D
 # gives the findings it gave before; G's page lists rights for an
 # administrator (English and Dutch) and not for a user, and the report and
 # CSV count and name it; a row of older rules is checked once more by
@@ -76,7 +76,7 @@ g="$(upload "$images/G-signed-metadata.jpg")"
 check "AC15 ResourceSpace added rules_version" has_column
 check "AC15 G is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $g")" "valid"
 check "AC15 G scanned" eq "$(pcol "$g" status)" "done"
-check "AC15 G rules_version 3" eq "$(pcol "$g" rules_version)" "3"
+check "AC15 G rules_version 4" eq "$(pcol "$g" rules_version)" "4"
 g_expected='[
  {"category":"rights","where":"file","item":"IFD0:Copyright"},
  {"category":"rights","where":"file","item":"IPTC:Credit"},
@@ -105,7 +105,7 @@ d_expected='[
  {"category":"location","where":"manifest","item":"stds.exif/exif:GPSLongitude"},
  {"category":"device_serial","where":"manifest","item":"stds.exif/exifEX:BodySerialNumber"}]'
 check "AC14 D findings as before" same_findings "$(pcol "$d" findings)" "$d_expected"
-check "AC14 D rules_version 3" eq "$(pcol "$d" rules_version)" "3"
+check "AC14 D rules_version 4" eq "$(pcol "$d" rules_version)" "4"
 
 # --- AC17: shown ---
 page() { curl -s -b "$1" -o "$tmp/$2.html" "$rs_url/pages/view.php?ref=$g&language=$3"; echo "$tmp/$2.html"; }
@@ -135,14 +135,14 @@ cron_run() {
 }
 cron_run settle # whatever earlier tests left for the other selections
 rs_sql "UPDATE c2pa_check_privacy SET rules_version = NULL, findings = '[]' WHERE resource = $g"
-rs_sql "UPDATE c2pa_check_privacy SET rules_version = 2 WHERE resource = $d" # SPEC-014 AC7
+rs_sql "UPDATE c2pa_check_privacy SET rules_version = 3 WHERE resource = $d" # SPEC-015 AC6
 sleep 1
 cron_run recheck
 check "AC16 cron completed" grep -q "All tasks complete" "$tmp/cron-recheck.out"
 check "AC16 no PHP error in the cron output" hasnt_re "$tmp/cron-recheck.out" "fatal|warning:|notice:|deprecated:"
-check "AC16 G has rules_version 3 again" eq "$(pcol "$g" rules_version)" "3"
+check "AC16 G has rules_version 4 again" eq "$(pcol "$g" rules_version)" "4"
 check "AC16 G has its findings again" same_findings "$(pcol "$g" findings)" "$g_expected"
-check "AC16 SPEC-014 AC7 D (version 2) has rules_version 3" eq "$(pcol "$d" rules_version)" "3"
+check "AC16 SPEC-015 AC6 D (version 3) has rules_version 4" eq "$(pcol "$d" rules_version)" "4"
 g_after="$(pcol "$g" scanned_at)"
 d_after="$(pcol "$d" scanned_at)"
 sleep 1

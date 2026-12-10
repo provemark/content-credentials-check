@@ -1750,3 +1750,27 @@ README are where the disclosure lives.
   certificate subject (showing the signer to administrators, as a
   separate spec after this one), the wording of `file_name`, and the
   active manifest's own title not counted.
+
+## 2026-12-10 — SPEC-015 step 1: earlier versions in the credentials, the rules
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-015 (AC1 to AC3, AC5, AC6, the row of AC4
+  and AC7).
+- Produced: `c2pa_check_earlier_versions()`: ingredient titles and
+  thumbnails in any manifest, and the title and claim thumbnail of
+  manifests of ingredients, as `file_name` and `embedded_image`;
+  `C2PA_CHECK_PRIVACY_RULES` 4; fixture I in `make-fixtures.sh`, which
+  regenerated all signed fixtures and certificates;
+  `tests/unit/EarlierVersionsTest.php`;
+  `tests/integration/earlier-versions.sh`; rules-version expectations in
+  existing unit and integration tests updated; fixture README;
+  traceability for step 1.
+- Measured: fixture I is `Valid` with two manifests (`c2patool` 0.29.0 and
+  the verifier). Red first (5 of 8 new unit tests; the three that passed
+  test that nothing is added; the integration test against the previous
+  `privacy.php`: 2 of 8). Then green. Eight mutations: seven caught; one
+  survived, dropping the check that an ingredient is a map, which is an
+  equivalent mutant at run time (`?? null` and `isset()` give null for a
+  string or a number without a warning) and is kept because PHPStan
+  needs it. `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 1.

@@ -2,7 +2,7 @@
 # SPEC-014, AC5 and AC8, against the development ResourceSpace in docker/:
 # fixture H (a self-made maker note in Canon's form, an EXIF thumbnail and
 # a Photoshop thumbnail) gives exactly the expected findings with rules
-# version 3, read by the ExifTool in the container; H's page lists both new
+# version 3 or later (4 since SPEC-015), read by the ExifTool in the container; H's page lists both new
 # categories for an administrator (English and Dutch) and nothing of them
 # for a user, and the report and CSV count and name them; no maker name,
 # value or image size is stored, shown or logged; the stored original is
@@ -78,7 +78,7 @@ h="$(upload "$images/H-maker-note.jpg")"
 check "AC5 H has no Content Credentials" \
     eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $h")" "none"
 check "AC5 H scanned" eq "$(pcol "$h" status)" "done"
-check "AC5 H rules_version 3" eq "$(pcol "$h" rules_version)" "3"
+check "AC5 H rules_version 4 (SPEC-015)" eq "$(pcol "$h" rules_version)" "4"
 check "AC5 H read by the ExifTool in the container" eq "$(pcol "$h" exiftool_version)" \
     "$(docker exec "$rs_app" exiftool -ver)"
 h_expected='[

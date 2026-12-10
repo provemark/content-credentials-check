@@ -301,7 +301,7 @@ final class MakerNoteTest extends TestCase
 
         self::assertCount(1, $rows);
         self::assertSame('done', $rows[0]['status']);
-        self::assertSame(3, $rows[0]['rules_version']);
+        self::assertSame(C2PA_CHECK_PRIVACY_RULES, $rows[0]['rules_version']);
         $stored = (string) $rows[0]['findings'];
         foreach (['TEST-BODY-0002', 'Nikon', '5000', 'nested'] as $value) {
             self::assertStringNotContainsString($value, $stored);
@@ -311,8 +311,8 @@ final class MakerNoteTest extends TestCase
     // --- AC7: rows from before ---
 
     #[Test]
-    public function ac7TheRulesAreVersionThree(): void
+    public function ac7TheRulesAreAtLeastVersionThree(): void
     {
-        self::assertSame(3, C2PA_CHECK_PRIVACY_RULES);
+        self::assertGreaterThanOrEqual(3, C2PA_CHECK_PRIVACY_RULES); // 4 since SPEC-015
     }
 }

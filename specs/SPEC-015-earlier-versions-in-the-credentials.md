@@ -213,10 +213,12 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
+| AC1 | `tests/unit/EarlierVersionsTest.php` :: `ac1IngredientsOfTheActiveManifest` | `include/privacy.php` :: `c2pa_check_earlier_versions()`, `c2pa_check_manifest_findings()` |
+| AC2 | `tests/unit/EarlierVersionsTest.php` :: `ac2ManifestsOfIngredients`, `ac2AManifestOfAnIngredientWithOnlyATitle` | `c2pa_check_earlier_versions()` |
+| AC3 | `tests/unit/EarlierVersionsTest.php` :: `ac3TheActiveManifestsOwnTitleAndThumbnailGiveNothing`, `ac3TheSignedFixturesGiveNothingNew`; `tests/unit/MakerNoteTest.php` (A to G, H); `tests/integration/privacy-on-upload.sh`, `tests/integration/privacy-metadata.sh` | `c2pa_check_earlier_versions()` (`$isActive`) |
+| AC4 | `tests/unit/EarlierVersionsTest.php` :: `ac4FixtureI`; `tests/integration/earlier-versions.sh` (AC4: the row). Panel, report and CSV: step 2 | `tests/fixtures/make-fixtures.sh` (I) |
+| AC5 | `tests/unit/EarlierVersionsTest.php` :: `ac5OddShapesGiveNothingUnexpectedAndNoWarning` | `c2pa_check_earlier_versions()` |
+| AC6 | `tests/integration/privacy-metadata.sh` (AC16: D at version 3 gets 4); `tests/unit/EarlierVersionsTest.php` :: `ac6TheRulesAreVersionFour`; `tests/unit/RulesRecheckTest.php` | `C2PA_CHECK_PRIVACY_RULES` = 4 |
+| AC7 | `tests/unit/EarlierVersionsTest.php` :: `ac7NoTitleOrReferenceIsStored`; `tests/integration/earlier-versions.sh` (AC7: database, log, original). The page: step 2 | `c2pa_check_earlier_versions()` |
+
+Step 1 (rules) built 2026-12-10; step 2 (panel, report, CSV) follows.

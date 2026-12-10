@@ -58,9 +58,10 @@ function c2pa_check_file_rules(): array
 
 /**
  * SPEC-003 amendment 1: the version of the rules, stored with every privacy
- * row. 3: SPEC-014 (maker notes, embedded images).
+ * row. 3: SPEC-014 (maker notes, embedded images). 4: SPEC-015 (earlier
+ * versions in the credentials).
  */
-const C2PA_CHECK_PRIVACY_RULES = 3;
+const C2PA_CHECK_PRIVACY_RULES = 4;
 
 /**
  * SPEC-003 amendment 1: the namespaces whose keys count in stds.exif and the
@@ -294,13 +295,13 @@ function c2pa_check_manifest_findings(array $report): array
     $findings = [];
     foreach ($manifests as $label => $manifest) {
         $where = (is_string($active) && (string) $label === $active) ? 'manifest' : 'ingredient_manifest';
-        $assertions = is_array($manifest) ? ($manifest['assertions'] ?? null) : null;
-        if (!is_array($assertions)) {
+        if (!is_array($manifest)) {
             continue;
         }
         // the plugin's items found in this manifest
-        $items = [];
-        foreach ($assertions as $assertion) {
+        $items = c2pa_check_earlier_versions($manifest, $where === 'manifest');
+        $assertions = $manifest['assertions'] ?? null;
+        foreach (is_array($assertions) ? $assertions : [] as $assertion) {
             if (!is_array($assertion) || !is_string($assertion['label'] ?? null)) {
                 continue;
             }
@@ -334,6 +335,11 @@ function c2pa_check_manifest_findings(array $report): array
             $order[] = [$category, 'stds.schema-org.CreativeWork/' . $key];
         }
         $order[] = ['identity', 'cawg.identity'];
+        // SPEC-015: earlier versions
+        $order[] = ['file_name', 'ingredient.title'];
+        $order[] = ['file_name', 'claim.title'];
+        $order[] = ['embedded_image', 'ingredient.thumbnail'];
+        $order[] = ['embedded_image', 'claim.thumbnail'];
         foreach ($order as [$category, $item]) {
             $finding = ['category' => $category, 'where' => $where, 'item' => $item];
             if (isset($items[$item]) && !in_array($finding, $findings, true)) {
@@ -342,6 +348,41 @@ function c2pa_check_manifest_findings(array $report): array
         }
     }
     return $findings;
+}
+
+/**
+ * SPEC-015: what one manifest of the report keeps of earlier versions, as
+ * the plugin's items: its ingredients' titles and thumbnails, and, for a
+ * manifest other than the active one, its own title and claim thumbnail.
+ * The active manifest's own title and thumbnail show the file itself and
+ * are not counted. No title or reference is kept.
+ *
+ * @param array<mixed> $manifest
+ * @return array<string, true>
+ */
+function c2pa_check_earlier_versions(array $manifest, bool $isActive): array
+{
+    $isTitle = static fn (mixed $title): bool => is_string($title) && trim($title) !== '';
+    $items = [];
+    $ingredients = $manifest['ingredients'] ?? null;
+    foreach (is_array($ingredients) ? $ingredients : [] as $ingredient) {
+        if (!is_array($ingredient)) {
+            continue;
+        }
+        if ($isTitle($ingredient['title'] ?? null)) {
+            $items['ingredient.title'] = true;
+        }
+        if (isset($ingredient['thumbnail'])) {
+            $items['ingredient.thumbnail'] = true;
+        }
+    }
+    if (!$isActive && $isTitle($manifest['title'] ?? null)) {
+        $items['claim.title'] = true;
+    }
+    if (!$isActive && isset($manifest['thumbnail'])) {
+        $items['claim.thumbnail'] = true;
+    }
+    return $items;
 }
 
 /**
