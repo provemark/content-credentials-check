@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -133,7 +133,7 @@ or whether it exists.
 
 ## Open questions
 
-All blocking; Maurice decides.
+All resolved by Maurice van Loon, 2026-12-10: as proposed.
 
 1. **The way to it.** Proposed: the menu with a collection's actions. The
    alternative, a list to choose from on the report page, would be long in

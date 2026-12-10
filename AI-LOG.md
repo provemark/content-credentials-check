@@ -2062,3 +2062,12 @@ README are where the disclosure lives.
 - Reasoned: a wrong collection number must not silently give the report of
   the whole library.
 - Decided by Maurice: asked for the draft, not yet approved.
+
+## 2026-12-10 — Approve SPEC-020
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval of SPEC-020.
+- Produced: status approved; the five blocking open questions resolved.
+- Decided by Maurice: approved SPEC-020 with the five proposals: the menu
+  of a collection, administrators only, no collections below it, the name on
+  the page only, and the wording.
