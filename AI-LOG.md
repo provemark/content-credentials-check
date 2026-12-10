@@ -1871,3 +1871,11 @@ README are where the disclosure lives.
   warning would be wrong; a person in the picture weighs more than the
   photographer's name, hence a category of its own.
 - Decided by Maurice: asked for the draft; not yet approved.
+
+## 2026-12-10 — Approve SPEC-017
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval of SPEC-017.
+- Produced: status approved; the two blocking open questions resolved.
+- Decided by Maurice: approved SPEC-017 with the proposed wording, and
+  places from the city down.

@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -102,7 +102,7 @@ container):
 
 **Out of scope** (each needs its own spec before it may be built)
 
-- Province, state and country (decision asked, open question 2).
+- Province, state and country (decided, open question 2).
 - Telling whether a named area is a face; whether a name is a person's;
   finding faces in the picture itself.
 - Names in free text: captions, titles, keywords.
@@ -179,12 +179,14 @@ Nothing is logged.
 
 ## Open questions
 
-1. **Wording** (blocker). Proposed:
+1. **Wording** (resolved, approved as written by Maurice van Loon,
+   2026-12-10):
    - `depicted_person`: "Name of a person in the picture" / "Naam van een
      persoon op de foto";
    - `place`: "Place name, address or coordinates" / "Plaatsnaam, adres of
      coördinaten".
-2. **How fine is a place?** (blocker). Proposed: from the city down. A
+2. **How fine is a place?** (resolved, Maurice van Loon, 2026-12-10): from
+   the city down. A
    country or state alone says little about a person, and stock and press
    photos often carry one, so counting it would fill the list with findings
    nobody acts on.
