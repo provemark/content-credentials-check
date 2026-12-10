@@ -1928,3 +1928,10 @@ README are where the disclosure lives.
 - Reasoned: `exit()` cannot be caught, so the plugin's safety net does not
   cover it; two uploads at once after a plugin update can hit it too.
 - Decided by Maurice: asked for the draft; not yet approved.
+
+## 2026-12-10 — Approve SPEC-018
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval of SPEC-018.
+- Produced: status approved; the blocking open question resolved.
+- Decided by Maurice: approved SPEC-018 with the proposed wording.

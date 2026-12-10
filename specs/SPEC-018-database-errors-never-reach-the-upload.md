@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -154,7 +154,8 @@ which can quote a value, are caught and not kept, as before.
 
 ## Open questions
 
-1. **Wording** (blocker). Proposed:
+1. **Wording** (resolved, approved as written by Maurice van Loon,
+   2026-12-10):
    - "Database tables" / "Databasetabellen";
    - reason: "A table or column is missing and could not be added" / "Een
      tabel of kolom ontbreekt en kon niet worden toegevoegd".
