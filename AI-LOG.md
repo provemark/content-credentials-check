@@ -1789,3 +1789,17 @@ README are where the disclosure lives.
   the previous panel, report and language files: 5 of 22). Then green.
   `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 2.
+
+## 2026-12-10 — Draft SPEC-016: the signer's name for administrators
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: continue with the spec for the signer, option (b) of SPEC-015.
+- Produced: `specs/SPEC-016-signer-name-for-administrators.md`, status
+  draft: the certificate's organisation and common name stored in the
+  verification row and shown to administrators; AC1 to AC7.
+- Measured: all 31 signed corpus files have both fields, at most 25 and 47
+  characters (counts and lengths only); the database is in strict mode.
+- Reasoned: without trust settings no signer is confirmed, so the panel
+  must say so; an over-long name would fail the write and lose the
+  verdict, so names are cut before storing.
+- Decided by Maurice: asked for the draft; not yet approved.
