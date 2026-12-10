@@ -1803,3 +1803,11 @@ README are where the disclosure lives.
   must say so; an over-long name would fail the write and lose the
   verdict, so names are cut before storing.
 - Decided by Maurice: asked for the draft; not yet approved.
+
+## 2026-12-10 — Approve SPEC-016
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval of SPEC-016.
+- Produced: status approved; open questions marked resolved.
+- Decided by Maurice: approved SPEC-016 with the proposed wording, no
+  switch, and the name also shown with the verdict invalid.

@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -71,7 +71,7 @@ signed files have an organisation and a common name; the longest are 25 and
 - The signers of ingredients (the report gives the active manifest's only),
   other certificate fields (e-mail, country, serial number) and the other
   certificates in the chain.
-- A setting to turn this off (open question 2).
+- A setting to turn this off (decided: none, open question 2).
 
 ## Behavior
 
@@ -136,14 +136,15 @@ state does too.
 
 ## Open questions
 
-1. **Wording** (blocker for step 2). Proposed:
+1. **Wording** (resolved, approved as written by Maurice van Loon,
+   2026-12-10):
    - "Signed by (according to the certificate)" / "Ondertekend door
      (volgens het certificaat)";
    - "This name has not been confirmed. It may be a person's name." /
      "Deze naam is niet bevestigd. Het kan de naam van een persoon zijn."
-2. **A switch to turn it off** (non-blocker). Proposed: none; one more
+2. **A switch to turn it off** (resolved, 2026-12-10): none; one more
    setting for a field only administrators see.
-3. **Show on `invalid`** (non-blocker). Proposed: yes, see Problem.
+3. **Show on `invalid`** (resolved, 2026-12-10): yes, see Problem.
 
 ## Traceability
 
