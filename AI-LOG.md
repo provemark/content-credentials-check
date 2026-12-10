@@ -1855,3 +1855,19 @@ README are where the disclosure lives.
   others test that nothing is shown), then green. Seven mutations, all
   caught. `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 2.
+
+## 2026-12-10 — Draft SPEC-017: people, rights owners and places
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a draft spec for the fields that SPEC-003 amendment 1 left open.
+- Produced: `specs/SPEC-017-people-owners-and-places.md`, status draft:
+  the categories `depicted_person` and `place`, `rights` extended; AC1 to
+  AC10; two blocking open questions (wording, how fine a place).
+- Measured: on a self-made file with these fields the plugin finds nothing;
+  ResourceSpace copies `PersonInImage` into its field "Named person(s)" and
+  does not turn IPTC location coordinates into a map position; none of the
+  37 corpus files has these fields in its file metadata.
+- Reasoned: those coordinates must not count as `location`, or the map
+  warning would be wrong; a person in the picture weighs more than the
+  photographer's name, hence a category of its own.
+- Decided by Maurice: asked for the draft; not yet approved.
