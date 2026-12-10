@@ -1983,3 +1983,18 @@ README are where the disclosure lives.
   `consequences.sh` reads two files that are not in the repository; corrected.
 - Reasoned: deleting the file would leave it in the history.
 - Decided by Maurice: publish without `PROPOSAL.md`; not yet when or where.
+
+## 2026-12-10 — Draft SPEC-019: levels, advice and profiles
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: whether the plugin was finished; then a draft of SPEC-019.
+- Produced: a comparison of the first plan with what is built: levels and
+  profiles, a report per collection, and data after the end of the image
+  are missing from version 1. `specs/SPEC-019-levels-advice-and-profiles.md`,
+  status draft, AC1 to AC11, four blocking open questions.
+- Measured: nothing new; how ResourceSpace saves plugin settings was read in
+  its source.
+- Reasoned: the levels are a proposal and rest on no standard; a "strict"
+  profile would make everything high and order nothing.
+- Decided by Maurice: finish version 1 before publishing; asked for the
+  draft, not yet approved.
