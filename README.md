@@ -22,8 +22,9 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   Content Credentials, format not checked, or could not be checked. Everyone who can see the resource sees the
   verdict; nobody sees it through an external share link.
 - **For administrators** (permission `a`) the panel also shows:
-  - which kinds of personal data were found (GPS location, camera or lens
-    serial number, name of a person, contact details, rights or credit
+  - which kinds of personal data were found (GPS location, a place by
+    name, address or coordinates, camera or lens serial number, name of a
+    person, name of a person in the picture, contact details, rights or credit
     holder, the camera maker's own data (maker notes), an embedded image
     such as a thumbnail, also of an earlier version in the Content
     Credentials, the name of an earlier file, identity assertion) and where: in the file metadata, in the

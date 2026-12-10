@@ -2,8 +2,10 @@
 # SPEC-017, AC6 and AC10, against the development ResourceSpace in docker/:
 # fixture J (a person in the picture, a rights owner and places, in the file
 # and in the Content Credentials) gives exactly the expected findings with
-# rules version 5; no name or place is in the plugin's tables or in the
-# log; the stored original is unchanged.
+# rules version 5; J's page lists them for an administrator (English and
+# Dutch) and not for a user, and the report and CSV count and name them; no
+# name or place is in the plugin's tables, on its pages or in the log; the
+# stored original is unchanged.
 #
 # Usage: tests/integration/people-places.sh
 # Leaves behind: the uploaded test resource and its rows. The plugin ends
@@ -20,11 +22,15 @@ plugin=c2pa_check
 images="$root/tests/fixtures/images"
 tmp="$(mktemp -d)"
 admin_jar="$tmp/admin.txt"
+user_jar="$tmp/user.txt"
 fails=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
 check() { local name="$1"; shift; if "$@"; then pass "$name"; else fail "$name"; fi; }
 eq() { [ "$1" = "$2" ]; }
+has() { grep -qF -- "$2" "$1"; }
+hasnt() { ! grep -qF -- "$2" "$1"; }
+hasnt_re() { ! grep -qE -- "$2" "$1"; }
 
 cleanup() {
     rs_set_plugin "$admin_jar" deactivate "$plugin"
@@ -64,6 +70,7 @@ no_values() {
 }
 
 rs_login "$admin_jar" "$username" "$password"
+rs_test_user_login "$user_jar"
 rs_set_plugin "$admin_jar" activate "$plugin"
 log_start="$(log_lines)"
 
@@ -88,7 +95,46 @@ j_expected='[
  {"category":"rights","where":"manifest","item":"cawg.metadata/xmpRights:Owner"}]'
 check "AC6 J findings exactly as expected" same_findings "$(pcol "$j" findings)" "$j_expected"
 
+# --- AC6: shown ---
+page() { curl -s -b "$1" -o "$tmp/$2.html" "$rs_url/pages/view.php?ref=$j&language=$3"; echo "$tmp/$2.html"; }
+p="$(page "$admin_jar" admin-en en)"
+check "AC6 admin: place in both places" \
+    has "$p" '<li data-category="place"><strong>Place name, address or coordinates</strong>: in the file metadata; in the Content Credentials</li>'
+check "AC6 admin: depicted_person in both places" \
+    has "$p" '<li data-category="depicted_person"><strong>Name of a person in the picture</strong>: in the file metadata; in the Content Credentials</li>'
+check "AC6 admin: rights in both places" \
+    grep -qE 'data-category="rights"><strong>[^<]*</strong>: in the file metadata; in the Content Credentials<' "$p"
+check "AC4 admin: no GPS location" hasnt "$p" 'data-category="location"'
+check "AC4 admin: no map warning" hasnt "$p" 'data-c2pa-map-warning'
+p="$(page "$admin_jar" admin-nl nl)"
+check "AC6 admin: the Dutch wording of place" has "$p" 'Plaatsnaam, adres of coördinaten'
+check "AC6 admin: the Dutch wording of depicted_person" has "$p" 'Naam van een persoon op de foto'
+p="$(page "$user_jar" user-en en)"
+check "AC6 user: the verdict panel" has "$p" 'data-c2pa-status="valid"'
+check "AC6 user: nothing of the findings" hasnt "$p" 'data-category'
+curl -s -b "$admin_jar" -o "$tmp/report.html" "$rs_url/plugins/c2pa_check/pages/report.php?language=en"
+curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/report.php?format=csv"
+check "AC6 report: a place row" has "$tmp/report.html" 'data-count="place-file"'
+check "AC6 report: a depicted_person row" has "$tmp/report.html" 'data-count="depicted_person-credentials"'
+check "AC6 report: the English wording" has "$tmp/report.html" 'Name of a person in the picture'
+check "AC6 CSV: J with its categories, no map position" \
+    grep -q "^$j,valid,place:file+manifest;depicted_person:file+manifest;rights:file+manifest,no," "$tmp/report.csv"
+for f in admin-en admin-nl user-en report; do
+    check "AC6 $f page shows no error" hasnt_re "$tmp/$f.html" "Sorry, an error has occurred|Fatal error|Warning:|Notice:"
+done
+
 # --- AC10: no values, nothing changed ---
+# the plugin's part of each page is one line; ResourceSpace shows J's
+# country and file name itself, elsewhere on the page
+for f in admin-en admin-nl user-en; do
+    part="$(grep 'c2pa-check-panel' "$tmp/$f.html")"
+    check "AC10 $f: the panel was found" test -n "$part"
+    check "AC10 $f: no name or place in the panel" no_values "$part"
+done
+part="$(grep 'BasicsBox c2pa-check-report' "$tmp/report.html")"
+check "AC10 report: the plugin's part was found" test -n "$part"
+check "AC10 report: no name or place" no_values "$part"
+check "AC10 CSV: no name or place" no_values "$(cat "$tmp/report.csv")"
 rows="$(rs_sql "SELECT * FROM c2pa_check_privacy WHERE resource = $j; SELECT * FROM c2pa_check_verification WHERE resource = $j")"
 check "AC10 the rows were read" eq "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" "2"
 check "AC10 no name or place in the plugin's tables" no_values "$rows"

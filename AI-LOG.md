@@ -1896,3 +1896,22 @@ README are where the disclosure lives.
   nothing is added; 2 integration checks), then green. Twelve mutations,
   all caught. `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 1.
+
+## 2026-12-10 — SPEC-017 step 2: show people and places
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-017 (AC10, the rest of AC4 and AC6).
+- Produced: the categories `place` and `depicted_person` in the panel, the
+  report and the CSV, with the approved English and Dutch wording; README;
+  `tests/unit/PeopleAndPlacesDisplayTest.php`;
+  `tests/integration/people-places.sh` extended to the pages; the oracle
+  of `tests/integration/report.sh`. SPEC-017 set to implemented.
+- Measured: red first (4 of 5 unit tests; 8 integration checks), then
+  green. Seven mutations, all caught. The first full check failed in 15
+  scripts at once: `expired-upload.sh` drops two columns on every run,
+  MariaDB only hides dropped columns, and the table had reached its
+  maximum row size; ResourceSpace could not add the columns and left its
+  update lock in place, which blocked every upload. The table was rebuilt,
+  the stale locks removed, and the two tests that drop columns now rebuild
+  the table. Then `tools/check.sh --integration` passed.
+- Decided by Maurice: akkoord on step 2.

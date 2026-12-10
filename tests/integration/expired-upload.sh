@@ -52,9 +52,11 @@ rs_set_plugin "$admin_jar" activate "$plugin"
 log_start="$(log_lines)"
 
 # A table from before SPEC-013: drop the two columns if an earlier run or
-# page load added them, so this run sees ResourceSpace add them.
+# page load added them, so this run sees ResourceSpace add them. COPY
+# rebuilds the table: by default MariaDB only hides a dropped column, and
+# after many runs of this test the table can take no new columns.
 for c in signed_at timestamp_status; do
-    if has_column "$c"; then rs_sql "ALTER TABLE c2pa_check_verification DROP COLUMN $c"; fi
+    if has_column "$c"; then rs_sql "ALTER TABLE c2pa_check_verification DROP COLUMN $c, ALGORITHM=COPY"; fi
 done
 neither_column() { ! has_column timestamp_status && ! has_column signed_at; }
 check "before: the table has neither new column" neither_column

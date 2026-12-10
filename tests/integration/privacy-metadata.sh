@@ -68,7 +68,8 @@ rs_test_user_login "$user_jar"
 rs_set_plugin "$admin_jar" activate "$plugin"
 log_start="$(log_lines)"
 
-if has_column; then rs_sql "ALTER TABLE c2pa_check_privacy DROP COLUMN rules_version"; fi
+# COPY rebuilds the table, so dropped columns do not pile up (see expired-upload.sh)
+if has_column; then rs_sql "ALTER TABLE c2pa_check_privacy DROP COLUMN rules_version, ALGORITHM=COPY"; fi
 check "before: the privacy table has no rules_version" no_column
 
 # --- AC15: fixture G ---
