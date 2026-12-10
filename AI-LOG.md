@@ -1915,3 +1915,16 @@ README are where the disclosure lives.
   the stale locks removed, and the two tests that drop columns now rebuild
   the table. Then `tools/check.sh --integration` passed.
 - Decided by Maurice: akkoord on step 2.
+
+## 2026-12-10 — Draft SPEC-018: database errors never reach the upload
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a draft spec for the failed uploads found while building SPEC-017.
+- Produced: `specs/SPEC-018-database-errors-never-reach-the-upload.md`,
+  status draft; AC1 to AC9; one blocking open question (wording).
+- Measured: with ResourceSpace's update lock left behind and a plugin
+  column missing, uploads returned HTTP 400; a failing `ps_query()` with
+  `$dbstruct` `false` throws an exception and sets no lock.
+- Reasoned: `exit()` cannot be caught, so the plugin's safety net does not
+  cover it; two uploads at once after a plugin update can hit it too.
+- Decided by Maurice: asked for the draft; not yet approved.
