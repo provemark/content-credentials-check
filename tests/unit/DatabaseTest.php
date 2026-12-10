@@ -28,6 +28,7 @@ final class DatabaseTest extends TestCase
         require_once __DIR__ . '/fixtures/resourcespace/FakeResourceSpace.php';
         require_once __DIR__ . '/fixtures/resourcespace/fakes.php';
         require_once self::PLUGIN . '/include/database.php';
+        require_once self::PLUGIN . '/include/environment.php';
         require_once self::PLUGIN . '/include/upload_hook.php';
         require_once self::PLUGIN . '/include/library_scan.php';
         FakeResourceSpace::reset(self::IMAGES . '/C-signed.jpg');
@@ -213,6 +214,87 @@ final class DatabaseTest extends TestCase
 
         self::assertCount(2, FakeResourceSpace::$queries);
         self::assertSame(['CheckDBStruct'], FakeResourceSpace::$rollbacks);
+    }
+
+    // --- AC5: the setup page says so ---
+
+    /** @return array<string, string> */
+    private static function lang(string $code): array
+    {
+        $lang = [];
+        require self::PLUGIN . "/languages/$code.php";
+        /** @var array<string, string> $lang */
+        return $lang;
+    }
+
+    /** The setup page's requirements, as HTML. */
+    private static function setupPage(string $code): string
+    {
+        require_once self::PLUGIN . '/include/setup_page.php';
+        return c2pa_check_render_environment(
+            c2pa_check_with_tables(self::environment(), c2pa_check_tables_ready()),
+            self::lang($code)
+        );
+    }
+
+    #[Test]
+    public function ac5TheSetupPageSaysThatTheTablesAreThere(): void
+    {
+        $html = self::setupPage('en');
+
+        self::assertStringContainsString(
+            '<tr data-check="tables" data-ok="yes"><td>Database tables</td><td>OK</td><td></td></tr>',
+            $html
+        );
+        self::assertStringContainsString('data-operational="yes"', $html);
+    }
+
+    #[Test]
+    public function ac5TheSetupPageAddsWhatIsMissing(): void
+    {
+        FakeResourceSpace::$missing = ['c2pa_check_verification.signed_at'];
+
+        self::assertStringContainsString('data-check="tables" data-ok="yes"', self::setupPage('en'));
+        self::assertCount(1, FakeResourceSpace::$structCalls);
+    }
+
+    #[Test]
+    public function ac5TheSetupPageSaysThatAPartIsMissingInEnglish(): void
+    {
+        self::columnCannotBeAdded();
+        $html = self::setupPage('en');
+
+        self::assertStringContainsString(
+            '<tr data-check="tables" data-ok="no"><td>Database tables</td>'
+                . '<td>A table or column is missing and could not be added</td><td></td></tr>',
+            $html
+        );
+        self::assertStringContainsString('data-operational="no"', $html);
+        self::assertStringNotContainsString('signed_at', $html);
+        self::assertStringNotContainsString('Duplicate', $html, 'no database error');
+    }
+
+    #[Test]
+    public function ac5TheSetupPageSaysThatAPartIsMissingInDutch(): void
+    {
+        self::columnCannotBeAdded();
+
+        self::assertStringContainsString(
+            '<tr data-check="tables" data-ok="no"><td>Databasetabellen</td>'
+                . '<td>Een tabel of kolom ontbreekt en kon niet worden toegevoegd</td><td></td></tr>',
+            self::setupPage('nl')
+        );
+    }
+
+    #[Test]
+    public function ac5ThePluginStaysNotOperationalWhenSomethingElseFails(): void
+    {
+        $environment = ['operational' => false, 'checks' => []];
+
+        $result = c2pa_check_with_tables($environment, true);
+
+        self::assertFalse($result['operational']);
+        self::assertSame(['tables'], array_column($result['checks'], 'id'));
     }
 
     // --- AC7: readers only read ---

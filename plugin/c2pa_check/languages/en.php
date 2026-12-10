@@ -20,6 +20,7 @@ $lang['c2pa_check_check_openssl'] = 'PHP extension openssl';
 $lang['c2pa_check_check_mbstring'] = 'PHP extension mbstring';
 $lang['c2pa_check_check_verifier'] = 'Bundled verifier (provemark/c2pa-verifier)';
 $lang['c2pa_check_check_exiftool'] = 'ExifTool';
+$lang['c2pa_check_check_tables'] = 'Database tables';
 
 $lang['c2pa_check_reason_ok'] = 'OK';
 $lang['c2pa_check_reason_too_old'] = 'Too old';
@@ -30,6 +31,7 @@ $lang['c2pa_check_reason_not_loadable'] = 'Could not be loaded';
 $lang['c2pa_check_reason_not_attempted'] = 'Not attempted';
 $lang['c2pa_check_reason_not_found'] = 'Not found';
 $lang['c2pa_check_reason_not_working'] = 'Does not run';
+$lang['c2pa_check_reason_tables_incomplete'] = 'A table or column is missing and could not be added';
 
 // SPEC-004: panel on the resource page. Status sentences as approved.
 $lang['c2pa_check_panel_title'] = 'Content Credentials';

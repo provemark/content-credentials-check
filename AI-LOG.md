@@ -1954,3 +1954,16 @@ README are where the disclosure lives.
   reached when a column is missing and another column's type was changed in
   the same update; the plugin has never changed a type.
 - Decided by Maurice: approved step 1, including taking away that right.
+
+## 2026-12-10 — SPEC-018 step 2: the setup page shows the tables
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-018, again with leave to take the ALTER right
+  from the development database user for the length of a test.
+- Produced: the sixth requirement "Database tables" on the setup page
+  (`c2pa_check_with_tables()`), in English and Dutch; SPEC-018 implemented.
+- Measured: before, 5 unit tests and 6 integration checks failed; after,
+  all pass. Full check exit 0, 504 unit tests; 4 mutations, all caught. The
+  database user has all its rights again.
+- Reasoned: nothing further.
+- Decided by Maurice: approved step 2.

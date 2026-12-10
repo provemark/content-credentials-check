@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
@@ -171,12 +171,15 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
+| AC1 | `tests/unit/DatabaseTest.php` :: `ac1*`; `tests/integration/database-errors.sh` (AC1) | `include/database.php` :: `c2pa_check_tables_ready()`; `include/upload_hook.php` :: `c2pa_check_upload_hook()`, `c2pa_check_rescan_resource()`; `include/library_scan.php` :: `c2pa_check_cron_scan()` |
+| AC2 | `tests/integration/database-errors.sh` (AC2) | `include/database.php` :: `c2pa_check_query()`, `c2pa_check_tables_ready()` |
+| AC3 | `tests/unit/DatabaseTest.php` :: `ac3*`; `tests/integration/database-errors.sh` (AC3) | `include/database.php` :: `c2pa_check_tables_ready()`, `c2pa_check_tables_complete()` |
+| AC4 | `tests/unit/DatabaseTest.php` :: `ac4AnotherRequestWasFirst` | `include/database.php` :: `c2pa_check_tables_ready()` |
+| AC5 | `tests/unit/DatabaseTest.php` :: `ac5*`; `tests/integration/database-errors.sh` (AC5) | `include/environment.php` :: `c2pa_check_with_tables()`; `pages/setup.php`; `languages/en.php`, `languages/nl.php` |
+| AC6 | `tests/unit/DatabaseTest.php` :: `ac6*` | `include/database.php` :: `c2pa_check_query()` |
+| AC7 | `tests/unit/DatabaseTest.php` :: `ac7TheResourcePageAndTheReportAddNothing`; `tests/integration/database-errors.sh` (AC7) | `hooks/view.php`; `include/report_data.php` |
+| AC8 | `tests/integration/database-errors.sh` (AC8) | `include/library_scan.php` :: `c2pa_check_cron_scan()` |
+| AC9 | `tests/unit/DatabaseTest.php` :: `ac9WithNothingMissingOneQueryMorePerRequest` | `include/database.php` :: `c2pa_check_tables_ready()` (compared once per request) |
+
+Step 1 (queries, upload, cron) and step 2 (setup page) built 2026-12-10. AC9
+is tested at unit level, by counting the queries.

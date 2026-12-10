@@ -57,6 +57,23 @@ function c2pa_check_environment(
     return ['operational' => $operational, 'checks' => $checks];
 }
 
+/**
+ * SPEC-018 AC5: the sixth requirement, for the setup page: the plugin's
+ * tables are complete ($ready, from c2pa_check_tables_ready()).
+ *
+ * @param array{
+ *     operational: bool,
+ *     checks: list<array{id: string, ok: bool|null, reason: string, value: string}>
+ * } $result
+ * @return array{operational: bool, checks: list<array{id: string, ok: bool|null, reason: string, value: string}>}
+ */
+function c2pa_check_with_tables(array $result, bool $ready): array
+{
+    $result['checks'][] = c2pa_check_result('tables', $ready, $ready ? 'ok' : 'tables_incomplete', '');
+    $result['operational'] = $result['operational'] && $ready;
+    return $result;
+}
+
 /** @return array{id: string, ok: bool|null, reason: string, value: string} */
 function c2pa_check_result(string $id, ?bool $ok, string $reason, string $value): array
 {

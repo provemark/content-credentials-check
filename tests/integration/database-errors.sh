@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPEC-018, AC1, AC2, AC3, AC7 and AC8, against the development
+# SPEC-018, AC1, AC2, AC3, AC5, AC7 and AC8, against the development
 # ResourceSpace in docker/: while a column of the plugin is missing and
 # cannot be added, uploads succeed, also with ResourceSpace's update lock in
 # place, and the plugin sets no such lock itself; once the column can be
@@ -152,7 +152,13 @@ check "AC2 no lock after the report" no_lock
 curl -s -b "$admin_jar" -o "$tmp/setup.html" "$rs_url/plugins/$plugin/pages/setup.php?language=en"
 check "AC2 no lock after the setup page" no_lock
 check "AC2 the setup page is whole" has "$tmp/setup.html" 'data-check="exiftool"'
-for f in view report setup; do
+curl -s -b "$admin_jar" -o "$tmp/setup-nl.html" "$rs_url/plugins/$plugin/pages/setup.php?language=nl"
+check "AC5 the setup page fails the requirement" has "$tmp/setup.html" 'data-check="tables" data-ok="no"'
+check "AC5 it is not operational" has "$tmp/setup.html" 'data-operational="no"'
+check "AC5 it says so in English" has "$tmp/setup.html" 'A table or column is missing and could not be added'
+check "AC5 it says so in Dutch" has "$tmp/setup-nl.html" 'Een tabel of kolom ontbreekt en kon niet worden toegevoegd'
+check "AC5 it shows no SQL or database error" hasnt_re "$tmp/setup.html" "alter table|alter command denied|signed_at|unknown column"
+for f in view report setup setup-nl; do
     check "AC7 $f page shows no error" hasnt_re "$tmp/$f.html" "Sorry, an error has occurred|Fatal error|Warning:|Notice:|Upgrade in progress"
 done
 cron_run blocked
@@ -169,6 +175,12 @@ check "AC8 cron completed" grep -q "All tasks complete" "$tmp/cron-again.out"
 check "AC8 cron added the column" has_column
 check "AC8 the skipped resources are checked" eq "$(rows "$r_lock")/$(rows "$r_nolock")" "2/2"
 check "AC8 no lock left" no_lock
+rs_sql "ALTER TABLE c2pa_check_verification DROP COLUMN signed_at, ALGORITHM=COPY"
+curl -s -b "$admin_jar" -o "$tmp/setup-again.html" "$rs_url/plugins/$plugin/pages/setup.php?language=en"
+check "AC5 the setup page passes the requirement" has "$tmp/setup-again.html" 'data-check="tables" data-ok="yes"'
+check "AC5 the setup page says the plugin is operational" has "$tmp/setup-again.html" 'data-operational="yes"'
+check "AC3 the setup page added the column" has_column
+check "AC5 no lock left" no_lock
 check "AC3 no other table changed in the end" eq "$(other_columns)" "$others"
 
 check "no PHP message in the error log" \

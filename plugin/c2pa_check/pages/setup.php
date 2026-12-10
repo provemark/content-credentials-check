@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-// SPEC-001: the plugin's setup page. Administrators only; read-only: shows
+// SPEC-001: the plugin's setup page. Administrators only; changes nothing but
+// the plugin's own tables when a part is missing (SPEC-018): shows
 // whether the plugin can work in this installation, and (SPEC-005) whether
 // downloads can break Content Credentials, and (SPEC-006) how many resources
 // are not yet checked, and (SPEC-009, SPEC-011) how many are checked or
@@ -10,6 +11,7 @@ declare(strict_types=1);
 
 include __DIR__ . '/../../../include/boot.php';
 include __DIR__ . '/../../../include/authenticate.php';
+require_once __DIR__ . '/../include/database.php';
 require_once __DIR__ . '/../include/environment.php';
 require_once __DIR__ . '/../include/setup_page.php';
 require_once __DIR__ . '/../include/download_risk.php';
@@ -32,7 +34,8 @@ if (!is_array($c2pa_check_plugins) || !in_array('c2pa_check', $c2pa_check_plugin
     $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 }
 
-$c2pa_check_result = c2pa_check_environment();
+// SPEC-018: before the counts below, which need the tables.
+$c2pa_check_result = c2pa_check_with_tables(c2pa_check_environment(), c2pa_check_tables_ready());
 $c2pa_check_downloads = c2pa_check_download_causes(
     c2pa_check_download_settings(),
     null,

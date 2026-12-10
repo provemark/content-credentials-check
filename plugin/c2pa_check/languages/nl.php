@@ -21,6 +21,7 @@ $lang['c2pa_check_check_openssl'] = 'PHP-extensie openssl';
 $lang['c2pa_check_check_mbstring'] = 'PHP-extensie mbstring';
 $lang['c2pa_check_check_verifier'] = 'Meegeleverde verifier (provemark/c2pa-verifier)';
 $lang['c2pa_check_check_exiftool'] = 'ExifTool';
+$lang['c2pa_check_check_tables'] = 'Databasetabellen';
 
 $lang['c2pa_check_reason_ok'] = 'OK';
 $lang['c2pa_check_reason_too_old'] = 'Te oud';
@@ -31,6 +32,7 @@ $lang['c2pa_check_reason_not_loadable'] = 'Kon niet worden geladen';
 $lang['c2pa_check_reason_not_attempted'] = 'Niet geprobeerd';
 $lang['c2pa_check_reason_not_found'] = 'Niet gevonden';
 $lang['c2pa_check_reason_not_working'] = 'Werkt niet';
+$lang['c2pa_check_reason_tables_incomplete'] = 'Een tabel of kolom ontbreekt en kon niet worden toegevoegd';
 
 // SPEC-004: panel on the resource page.
 $lang['c2pa_check_panel_title'] = 'Content Credentials';
