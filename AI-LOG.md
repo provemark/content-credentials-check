@@ -2006,3 +2006,16 @@ README are where the disclosure lives.
 - Produced: status approved; the four blocking open questions resolved.
 - Decided by Maurice: approved SPEC-019 with the four proposals: no
   profile "strict", no levels of one's own, the table and the wording.
+
+## 2026-12-10 — SPEC-019 step 1: levels and advice on the resource page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-019.
+- Produced: `include/levels.php` (the levels of both profiles); the panel
+  shows findings from high to low with their level and advice, and says
+  when removing data breaks the Content Credentials. Five older tests that
+  fixed the former order or markup now follow SPEC-019 AC3.
+- Measured: the new unit tests failed first; full check exit 0, 515 unit
+  tests; 13 mutations, all caught.
+- Reasoned: nothing further. The panel was not looked at in a browser.
+- Decided by Maurice: approved step 1.

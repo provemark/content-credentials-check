@@ -78,10 +78,12 @@ final class FileNameDisplayTest extends TestCase
             $e = static fn (string $key): string => htmlspecialchars($lang[$key], ENT_QUOTES);
             self::assertStringContainsString('<li data-category="file_name"><strong>'
                 . $e('c2pa_check_category_file_name') . '</strong>: '
-                . $e('c2pa_check_where_ingredient_manifest') . '</li>', $html);
+                . $e('c2pa_check_where_ingredient_manifest')
+                . ' <span class="c2pa-check-level"', $html);
             self::assertStringContainsString('<li data-category="embedded_image"><strong>'
                 . $e('c2pa_check_category_embedded_image') . '</strong>: '
-                . $e('c2pa_check_where_manifest') . '; ' . $e('c2pa_check_where_ingredient_manifest') . '</li>', $html);
+                . $e('c2pa_check_where_manifest') . '; ' . $e('c2pa_check_where_ingredient_manifest')
+                . ' <span class="c2pa-check-level"', $html);
             self::assertStringContainsString('c2pa-check-privacy-warning', $html);
             foreach (['claim.title', 'ingredient.thumbnail', 'claim.thumbnail'] as $item) {
                 self::assertStringNotContainsString($item, $html);

@@ -107,7 +107,8 @@ function c2pa_check_render_panel(
     }
 
     if ($isAdmin && $privacy !== null) {
-        $html .= c2pa_check_render_privacy($privacy, $lang, $resource);
+        $breaks = in_array($status, ['trusted', 'valid', 'expired'], true);
+        $html .= c2pa_check_render_privacy($privacy, $lang, $resource, $breaks);
     }
 
     $html .= '<div class="clearerleft"></div></div>';
@@ -210,12 +211,21 @@ function c2pa_check_failure_codes(mixed $json): ?array
  * SPEC-005 AC7: when the file had a location in its own metadata and the
  * resource has a map position, a warning that ResourceSpace copied it there.
  *
+ * SPEC-019: from high to low, each with its level and advice; $breaks: the
+ * file has Content Credentials that removing something from it would break.
+ *
  * @param array<array-key, mixed>      $privacy  as ps_query() returns it
  * @param array<string, string>        $lang
  * @param array<array-key, mixed>|null $resource geo_lat and geo_long as ps_query() returns them
  */
-function c2pa_check_render_privacy(array $privacy, array $lang, ?array $resource = null): string
-{
+function c2pa_check_render_privacy(
+    array $privacy,
+    array $lang,
+    ?array $resource = null,
+    bool $breaks = false,
+): string {
+    require_once __DIR__ . '/levels.php';
+
     $t = static fn (string $key): string => htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     // rights: SPEC-003 amendment 1; maker_note, embedded_image: SPEC-014; file_name: SPEC-015;
     // place, depicted_person: SPEC-017
@@ -250,8 +260,16 @@ function c2pa_check_render_privacy(array $privacy, array $lang, ?array $resource
         return $html . '<p>' . $t('c2pa_check_privacy_none') . '</p></div>';
     }
 
+    $profile = 'general';
+    $level = static fn (string $category): string => c2pa_check_category_level($profile, $category) ?? 'low';
+    // usort() is stable, so within a level the order above stays
+    usort($categories, static fn (string $a, string $b): int =>
+        array_search($level($a), C2PA_CHECK_LEVELS, true) <=> array_search($level($b), C2PA_CHECK_LEVELS, true));
+
     $inCredentials = false;
-    $html .= '<ul class="c2pa-check-privacy-list">';
+    $inFile = false;
+    $html .= '<p class="c2pa-check-privacy-note">' . $t('c2pa_check_level_note') . '</p>'
+        . '<ul class="c2pa-check-privacy-list">';
     foreach ($categories as $category) {
         if (!isset($where[$category])) {
             continue;
@@ -261,12 +279,19 @@ function c2pa_check_render_privacy(array $privacy, array $lang, ?array $resource
             if (isset($where[$category][$place])) {
                 $parts[] = $t('c2pa_check_where_' . $place);
                 $inCredentials = $inCredentials || $place !== 'file';
+                $inFile = $inFile || $place === 'file';
             }
         }
         $html .= '<li data-category="' . $category . '"><strong>' . $t('c2pa_check_category_' . $category)
-            . '</strong>: ' . implode('; ', $parts) . '</li>';
+            . '</strong>: ' . implode('; ', $parts)
+            . ' <span class="c2pa-check-level" data-c2pa-level="' . $level($category) . '">'
+            . $t('c2pa_check_level_' . $level($category)) . '</span>'
+            . '<span class="c2pa-check-advice">' . $t('c2pa_check_advice_' . $category) . '</span></li>';
     }
     $html .= '</ul>';
+    if ($breaks && $inFile) {
+        $html .= '<p class="c2pa-check-privacy-warning">' . $t('c2pa_check_removing_breaks') . '</p>';
+    }
     if ($inCredentials) {
         $html .= '<p class="c2pa-check-privacy-warning">' . $t('c2pa_check_privacy_warning') . '</p>';
     }

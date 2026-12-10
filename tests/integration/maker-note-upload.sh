@@ -95,9 +95,9 @@ hasnt() { ! grep -qF -- "$2" "$1"; }
 hasnt_re() { ! grep -qE -- "$2" "$1"; }
 p="$(page "$admin_jar" admin-en en)"
 check "AC5 admin: maker_note in the file" \
-    has "$p" '<li data-category="maker_note"><strong>Camera maker&#039;s data (may hold serial numbers or names)</strong>: in the file metadata</li>'
+    has "$p" '<li data-category="maker_note"><strong>Camera maker&#039;s data (may hold serial numbers or names)</strong>: in the file metadata <span'
 check "AC5 admin: embedded_image in the file" \
-    has "$p" '<li data-category="embedded_image"><strong>Embedded image (may show the picture before it was cropped or edited)</strong>: in the file metadata</li>'
+    has "$p" '<li data-category="embedded_image"><strong>Embedded image (may show the picture before it was cropped or edited)</strong>: in the file metadata <span'
 check "AC5 admin: the serial number in the maker note" has "$p" 'data-category="device_serial"'
 p="$(page "$admin_jar" admin-nl nl)"
 check "AC5 admin: the Dutch wording of maker_note" \

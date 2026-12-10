@@ -90,9 +90,9 @@ hasnt() { ! grep -qF -- "$2" "$1"; }
 hasnt_re() { ! grep -qE -- "$2" "$1"; }
 p="$(page "$admin_jar" admin-en en)"
 check "AC4 admin: file_name in the credentials of an ingredient" \
-    has "$p" '<li data-category="file_name"><strong>Name of an earlier file (may contain a person&#039;s name)</strong>: in the Content Credentials of an ingredient</li>'
+    has "$p" '<li data-category="file_name"><strong>Name of an earlier file (may contain a person&#039;s name)</strong>: in the Content Credentials of an ingredient <span'
 check "AC4 admin: embedded_image in both credentials" \
-    has "$p" '<li data-category="embedded_image"><strong>Embedded image (may show the picture before it was cropped or edited)</strong>: in the Content Credentials; in the Content Credentials of an ingredient</li>'
+    has "$p" '<li data-category="embedded_image"><strong>Embedded image (may show the picture before it was cropped or edited)</strong>: in the Content Credentials; in the Content Credentials of an ingredient <span'
 p="$(page "$admin_jar" admin-nl nl)"
 check "AC4 admin: the Dutch wording of file_name" \
     has "$p" 'Naam van een eerder bestand (kan een persoonsnaam bevatten)'

@@ -83,14 +83,15 @@ final class MakerNoteDisplayTest extends TestCase
             $html = c2pa_check_render_panel(self::noneRow(), $lang, true, self::hPrivacy());
 
             self::assertMatchesRegularExpression(
-                '/data-category="device_serial".*data-category="maker_note".*data-category="embedded_image"/s',
+                '/data-category="device_serial".*data-category="embedded_image".*data-category="maker_note"/s',
                 $html
             );
             $file = htmlspecialchars($lang['c2pa_check_where_file'], ENT_QUOTES);
             foreach (['maker_note', 'embedded_image'] as $category) {
                 $name = htmlspecialchars($lang['c2pa_check_category_' . $category], ENT_QUOTES);
                 self::assertStringContainsString(
-                    '<li data-category="' . $category . '"><strong>' . $name . '</strong>: ' . $file . '</li>',
+                    '<li data-category="' . $category . '"><strong>' . $name . '</strong>: ' . $file
+                        . ' <span class="c2pa-check-level"',
                     $html
                 );
             }

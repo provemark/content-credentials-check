@@ -99,19 +99,32 @@ check "AC6 J findings exactly as expected" same_findings "$(pcol "$j" findings)"
 page() { curl -s -b "$1" -o "$tmp/$2.html" "$rs_url/pages/view.php?ref=$j&language=$3"; echo "$tmp/$2.html"; }
 p="$(page "$admin_jar" admin-en en)"
 check "AC6 admin: place in both places" \
-    has "$p" '<li data-category="place"><strong>Place name, address or coordinates</strong>: in the file metadata; in the Content Credentials</li>'
+    has "$p" '<li data-category="place"><strong>Place name, address or coordinates</strong>: in the file metadata; in the Content Credentials <span'
 check "AC6 admin: depicted_person in both places" \
-    has "$p" '<li data-category="depicted_person"><strong>Name of a person in the picture</strong>: in the file metadata; in the Content Credentials</li>'
+    has "$p" '<li data-category="depicted_person"><strong>Name of a person in the picture</strong>: in the file metadata; in the Content Credentials <span'
 check "AC6 admin: rights in both places" \
-    grep -qE 'data-category="rights"><strong>[^<]*</strong>: in the file metadata; in the Content Credentials<' "$p"
+    grep -qE 'data-category="rights"><strong>[^<]*</strong>: in the file metadata; in the Content Credentials <' "$p"
+# SPEC-019, AC3 and AC4, in the real page
+check "SPEC-019 AC3 the order: depicted_person, place, rights" \
+    eq "$(grep -oE 'data-category="[a-z_]+"' "$p" | tr '\n' ' ')" 'data-category="depicted_person" data-category="place" data-category="rights" '
+check "SPEC-019 AC3 the levels" \
+    eq "$(grep -oE 'data-c2pa-level="[a-z]+">[A-Za-z]+' "$p" | tr '\n' ' ')" 'data-c2pa-level="high">High data-c2pa-level="medium">Medium data-c2pa-level="low">Low '
+check "SPEC-019 AC3 the advice" has "$p" 'Check whether the person in the picture may be named.'
+check "SPEC-019 AC3 the note" has "$p" 'It is not a legal assessment.'
+check "SPEC-019 AC4 removing breaks the credentials" has "$p" 'Removing personal data from it makes them invalid.'
 check "AC4 admin: no GPS location" hasnt "$p" 'data-category="location"'
 check "AC4 admin: no map warning" hasnt "$p" 'data-c2pa-map-warning'
 p="$(page "$admin_jar" admin-nl nl)"
 check "AC6 admin: the Dutch wording of place" has "$p" 'Plaatsnaam, adres of coördinaten'
+check "SPEC-019 AC3 the Dutch advice" has "$p" 'Controleer of de persoon op de foto genoemd mag worden.'
+check "SPEC-019 AC3 the Dutch level" has "$p" 'data-c2pa-level="medium">Middel'
 check "AC6 admin: the Dutch wording of depicted_person" has "$p" 'Naam van een persoon op de foto'
 p="$(page "$user_jar" user-en en)"
 check "AC6 user: the verdict panel" has "$p" 'data-c2pa-status="valid"'
 check "AC6 user: nothing of the findings" hasnt "$p" 'data-category'
+check "SPEC-019 AC5 user: no level" hasnt "$p" 'data-c2pa-level'
+check "SPEC-019 AC5 user: no advice" hasnt "$p" 'c2pa-check-advice'
+check "SPEC-019 AC5 user: no line about removing" hasnt "$p" 'Removing personal data'
 curl -s -b "$admin_jar" -o "$tmp/report.html" "$rs_url/plugins/c2pa_check/pages/report.php?language=en"
 curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/report.php?format=csv"
 check "AC6 report: a place row" has "$tmp/report.html" 'data-count="place-file"'

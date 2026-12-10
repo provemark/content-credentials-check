@@ -176,3 +176,24 @@ $lang['c2pa_check_scan_exiftool_outdated_unknown'] = 'The number of resources re
 // SPEC-016: the signer, for administrators.
 $lang['c2pa_check_panel_signer'] = 'Signed by (according to the certificate)';
 $lang['c2pa_check_panel_signer_note'] = "This name has not been confirmed. It may be a person's name.";
+
+// SPEC-019: levels and advice, for administrators. Wording as approved.
+$lang['c2pa_check_level_high'] = 'High';
+$lang['c2pa_check_level_medium'] = 'Medium';
+$lang['c2pa_check_level_low'] = 'Low';
+$lang['c2pa_check_level_note'] = 'The level says what to look at first. It is not a legal assessment.';
+$lang['c2pa_check_removing_breaks'] = 'This file has Content Credentials. Removing personal data '
+    . 'from it makes them invalid.';
+$lang['c2pa_check_advice_location'] = 'Check whether this position may be public, for instance '
+    . 'whether it is somebody\'s home.';
+$lang['c2pa_check_advice_place'] = 'Check whether this place or address may be public.';
+$lang['c2pa_check_advice_device_serial'] = 'This can link photos to one camera, and so to the maker.';
+$lang['c2pa_check_advice_person_name'] = 'Check whether this person may be named.';
+$lang['c2pa_check_advice_depicted_person'] = 'Check whether the person in the picture may be named.';
+$lang['c2pa_check_advice_contact'] = 'Check whether these contact details are meant for the public.';
+$lang['c2pa_check_advice_rights'] = 'Usually meant to be shown. Check whether it names a private person.';
+$lang['c2pa_check_advice_maker_note'] = 'The plugin cannot read all of this. Look at the file with a '
+    . 'metadata program.';
+$lang['c2pa_check_advice_embedded_image'] = 'Compare it with the photo: it can show what was cropped away.';
+$lang['c2pa_check_advice_file_name'] = 'Check whether the name gives away a person or a subject.';
+$lang['c2pa_check_advice_identity'] = 'Check whether the signer may be known by name.';

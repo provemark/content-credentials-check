@@ -186,3 +186,24 @@ $lang['c2pa_check_scan_exiftool_outdated_unknown'] = 'Het aantal bronnen dat met
 // SPEC-016: the signer, for administrators.
 $lang['c2pa_check_panel_signer'] = 'Ondertekend door (volgens het certificaat)';
 $lang['c2pa_check_panel_signer_note'] = 'Deze naam is niet bevestigd. Het kan de naam van een persoon zijn.';
+
+// SPEC-019: levels and advice, for administrators. Wording as approved.
+$lang['c2pa_check_level_high'] = 'Hoog';
+$lang['c2pa_check_level_medium'] = 'Middel';
+$lang['c2pa_check_level_low'] = 'Laag';
+$lang['c2pa_check_level_note'] = 'Het niveau geeft aan wat u het eerst moet bekijken. Het is geen juridisch oordeel.';
+$lang['c2pa_check_removing_breaks'] = 'Dit bestand heeft Content Credentials. Persoonsgegevens '
+    . 'eruit verwijderen maakt die ongeldig.';
+$lang['c2pa_check_advice_location'] = 'Controleer of deze plek openbaar mag zijn; het kan '
+    . 'bijvoorbeeld een woonadres zijn.';
+$lang['c2pa_check_advice_place'] = 'Controleer of deze plaats of dit adres openbaar mag zijn.';
+$lang['c2pa_check_advice_device_serial'] = 'Hiermee zijn foto\'s aan één camera te koppelen, en zo aan de maker.';
+$lang['c2pa_check_advice_person_name'] = 'Controleer of deze persoon genoemd mag worden.';
+$lang['c2pa_check_advice_depicted_person'] = 'Controleer of de persoon op de foto genoemd mag worden.';
+$lang['c2pa_check_advice_contact'] = 'Controleer of deze contactgegevens voor het publiek bedoeld zijn.';
+$lang['c2pa_check_advice_rights'] = 'Meestal bedoeld om te tonen. Controleer of er een privépersoon in staat.';
+$lang['c2pa_check_advice_maker_note'] = 'De plugin kan dit niet volledig lezen. Bekijk het bestand '
+    . 'met een metadataprogramma.';
+$lang['c2pa_check_advice_embedded_image'] = 'Vergelijk deze met de foto: er kan op staan wat is weggesneden.';
+$lang['c2pa_check_advice_file_name'] = 'Controleer of de naam een persoon of onderwerp verraadt.';
+$lang['c2pa_check_advice_identity'] = 'Controleer of de ondertekenaar met naam bekend mag zijn.';

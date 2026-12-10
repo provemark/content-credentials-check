@@ -79,14 +79,15 @@ final class RightsDisplayTest extends TestCase
             $html = c2pa_check_render_panel(self::validRow(), $lang, true, $privacy);
 
             self::assertMatchesRegularExpression(
-                '/data-category="contact".*data-category="rights".*data-category="identity"/s',
+                '/data-category="contact".*data-category="identity".*data-category="rights"/s',
                 $html
             );
             $rights = htmlspecialchars($lang['c2pa_check_category_rights'], ENT_QUOTES);
             self::assertStringContainsString('<li data-category="rights"><strong>' . $rights . '</strong>: '
                 . htmlspecialchars($lang['c2pa_check_where_file'], ENT_QUOTES) . '; '
-                . htmlspecialchars($lang['c2pa_check_where_manifest'], ENT_QUOTES) . '</li>', $html);
-            self::assertStringContainsString('c2pa-check-privacy-warning', $html);
+                . htmlspecialchars($lang['c2pa_check_where_manifest'], ENT_QUOTES)
+                . ' <span class="c2pa-check-level"', $html);
+            self::assertStringContainsString($lang['c2pa_check_privacy_warning'], $html);
         }
     }
 
@@ -101,7 +102,7 @@ final class RightsDisplayTest extends TestCase
         );
 
         self::assertStringContainsString('data-category="rights"', $html);
-        self::assertStringNotContainsString('c2pa-check-privacy-warning', $html);
+        self::assertStringNotContainsString(self::lang()['c2pa_check_privacy_warning'], $html);
     }
 
     #[Test]

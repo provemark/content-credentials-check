@@ -89,13 +89,14 @@ final class PeopleAndPlacesDisplayTest extends TestCase
 
             preg_match_all('/data-category="([a-z_]+)"/', $html, $matches);
             self::assertSame(
-                ['location', 'place', 'device_serial', 'person_name', 'depicted_person', 'contact'],
+                ['location', 'depicted_person', 'contact', 'place', 'device_serial', 'person_name'],
                 $matches[1]
             );
             foreach (['place', 'depicted_person'] as $category) {
                 self::assertStringContainsString('<li data-category="' . $category . '"><strong>'
                     . ($lang['c2pa_check_category_' . $category] ?? '?') . '</strong>: '
-                    . $lang['c2pa_check_where_file'] . '; ' . $lang['c2pa_check_where_manifest'] . '</li>', $html);
+                    . $lang['c2pa_check_where_file'] . '; ' . $lang['c2pa_check_where_manifest']
+                    . ' <span class="c2pa-check-level"', $html);
             }
             self::assertStringNotContainsString('XMP-', $html);
             self::assertStringNotContainsString('cawg', $html);
