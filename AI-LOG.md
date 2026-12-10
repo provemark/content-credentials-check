@@ -1713,3 +1713,30 @@ README are where the disclosure lives.
 - Reasoned: the change is layout only; what the report shows is unchanged,
   so it is a fix under SPEC-006, not an amendment.
 - Decided by Maurice: build it under SPEC-006, without an amendment.
+
+## 2026-12-10 — Draft SPEC-015: earlier versions in the Content Credentials
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-015 for the manifest side of `PROPOSAL.md` section 4
+  (certificate subject, actions, ingredient titles and thumbnails).
+- Produced: `specs/SPEC-015-earlier-versions-in-the-credentials.md`,
+  status draft: a category `file_name` (ingredient titles, titles of
+  ingredient manifests); `embedded_image` in the credentials (ingredient
+  thumbnails, claim thumbnails of ingredient manifests); rules version 4;
+  fixture I; AC1 to AC7. Actions out of scope; the certificate subject an
+  open question with three options.
+- Measured (verifier report `toArray()` at `v0.13.0` as bundled, on the 34
+  corpus files read from the verifier repository at `v0.13.0`, shape
+  only, no value printed, nothing kept): of 31 signed files, 28 have an
+  active-manifest title (27 shaped as a file name), 26 a claim thumbnail,
+  21 ingredient titles, 21 ingredient thumbnails, 11 more than one
+  manifest, 26 an actions assertion; action keys name no person;
+  `signature_info` only on the active manifest, organisation equal to
+  common name in 3. `c2patool` 0.29.0 with `--parent` or
+  `ingredient_paths` writes ingredients with a thumbnail and without a
+  title, and brings the parent's manifest along (`Valid`).
+- Reasoned: the active manifest's title and claim thumbnail show the file
+  itself, so only earlier versions count; showing the signer's name is a
+  value and touches the verification row, so it is proposed as its own
+  spec.
+- Decided by Maurice: asked for the draft; not yet approved.
