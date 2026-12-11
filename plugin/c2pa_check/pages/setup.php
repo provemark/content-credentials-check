@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // SPEC-001: the plugin's setup page. Administrators only; changes nothing but
 // the plugin's own tables when a part is missing (SPEC-018) and the plugin's
-// one setting, the profile (SPEC-019): shows
+// settings, the profile (SPEC-019) and unchanged downloads (SPEC-025): shows
 // whether the plugin can work in this installation, and (SPEC-005) whether
 // downloads can break Content Credentials, and (SPEC-006) how many resources
 // are not yet checked, and (SPEC-009, SPEC-011) how many are checked or
@@ -38,13 +38,18 @@ if (!$c2pa_check_active) {
 }
 
 // SPEC-019 AC9, AC10: ResourceSpace has already refused a POST without its CSRF token (include/authenticate.php).
-$c2pa_check_save = c2pa_check_profile_to_save(
+$c2pa_check_save = c2pa_check_settings_to_save(
     $c2pa_check_active,
     $_SERVER['REQUEST_METHOD'] ?? null,
-    $_POST['c2pa_check_profile'] ?? null
+    $_POST,
+    $GLOBALS['c2pa_check_profile'] ?? null,
+    $GLOBALS['c2pa_check_unchanged'] ?? null
 );
 if ($c2pa_check_save !== null) {
-    set_plugin_config('c2pa_check', ['c2pa_check_profile' => $c2pa_check_save]);
+    set_plugin_config('c2pa_check', $c2pa_check_save);
+    foreach ($c2pa_check_save as $c2pa_check_name => $c2pa_check_value) {
+        $GLOBALS[$c2pa_check_name] = $c2pa_check_value; // for this page
+    }
 }
 
 // SPEC-018: before the counts below, which need the tables.
@@ -69,11 +74,12 @@ if ($c2pa_check_active) {
     ob_start();
     generateFormToken('c2pa_check_profile');
     $c2pa_check_form = c2pa_check_render_profile(
-        $c2pa_check_save ?? c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null),
+        c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null),
         $c2pa_check_lang,
         $c2pa_check_base . 'plugins/c2pa_check/pages/setup.php',
         (string) ob_get_clean(),
-        $c2pa_check_save !== null
+        $c2pa_check_save !== null,
+        ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on'
     );
 }
 

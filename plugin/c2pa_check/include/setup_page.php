@@ -156,7 +156,9 @@ function c2pa_check_render_scan_status(
 }
 
 /**
- * SPEC-019 AC9: the choice of the profile, as a form. $tokenHtml is the
+ * SPEC-019 AC9: the choice of the profile, as a form, with the checkbox of
+ * SPEC-025 AC1 ($unchanged: checked). A checkbox that is not checked is not
+ * sent; the hidden field before it then says "off". $tokenHtml is the
  * hidden field with ResourceSpace's CSRF token, as ResourceSpace made it.
  *
  * @param array<string, string> $lang
@@ -167,6 +169,7 @@ function c2pa_check_render_profile(
     string $action,
     string $tokenHtml,
     bool $saved,
+    bool $unchanged = false,
 ): string {
     require_once __DIR__ . '/levels.php';
 
@@ -181,6 +184,11 @@ function c2pa_check_render_profile(
     return '<form method="post" action="' . $e($action) . '" class="c2pa-check-profile">' . $tokenHtml
         . '<div class="Question"><label for="c2pa_check_profile">' . $t('c2pa_check_profile') . '</label>'
         . '<select class="stdwidth" id="c2pa_check_profile" name="c2pa_check_profile">' . $options . '</select>'
+        . '<div class="clearerleft"></div></div>'
+        . '<div class="Question"><label for="c2pa_check_unchanged">' . $t('c2pa_check_unchanged') . '</label>'
+        . '<input type="hidden" name="c2pa_check_unchanged" value="off">'
+        . '<input type="checkbox" id="c2pa_check_unchanged" name="c2pa_check_unchanged" value="on"'
+        . ($unchanged ? ' checked' : '') . '>'
         . '<div class="clearerleft"></div></div>'
         . '<div class="Question"><input type="submit" value="' . $t('save') . '">'
         . ($saved ? ' <span role="status">' . $t('saved') . '</span>' : '')

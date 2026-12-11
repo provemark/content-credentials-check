@@ -105,6 +105,33 @@ function c2pa_check_profile_to_save(bool $active, mixed $method, mixed $posted):
 }
 
 /**
+ * SPEC-025 AC1: the plugin's settings after a request to the setup page, all
+ * of them, because ResourceSpace saves them as one; null when there is
+ * nothing to save. $profile and $unchanged are the settings now.
+ *
+ * @param array<mixed> $posted
+ * @return array{c2pa_check_profile: string, c2pa_check_unchanged: string}|null
+ */
+function c2pa_check_settings_to_save(
+    bool $active,
+    mixed $method,
+    array $posted,
+    mixed $profile,
+    mixed $unchanged,
+): ?array {
+    $newProfile = c2pa_check_profile_to_save($active, $method, $posted['c2pa_check_profile'] ?? null);
+    $asked = $posted['c2pa_check_unchanged'] ?? null;
+    $newUnchanged = $active && $method === 'POST' && in_array($asked, ['on', 'off'], true) ? $asked : null;
+    if ($newProfile === null && $newUnchanged === null) {
+        return null;
+    }
+    return [
+        'c2pa_check_profile' => $newProfile ?? c2pa_check_profile($profile),
+        'c2pa_check_unchanged' => $newUnchanged ?? ($unchanged === 'on' ? 'on' : 'off'),
+    ];
+}
+
+/**
  * SPEC-021 amendment 1: the language key of the place of a finding. Data
  * after the image are in the file, but not in its metadata.
  */

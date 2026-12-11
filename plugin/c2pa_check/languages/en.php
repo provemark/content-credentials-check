@@ -251,3 +251,6 @@ $lang['c2pa_check_search_link'] = 'Show in ResourceSpace';
 $lang['c2pa_check_search_note'] = 'Archived resources, and others that a normal search leaves out, are not shown.';
 $lang['c2pa_check_search_personal'] = 'Personal data: %s';
 $lang['c2pa_check_search_credentials'] = 'Content Credentials: %s';
+
+// SPEC-025: unchanged downloads, on the setup page. Wording as approved.
+$lang['c2pa_check_unchanged'] = 'Download files with Content Credentials unchanged';

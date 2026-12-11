@@ -127,3 +127,81 @@ function HookC2pa_checkAllAddspecialsearchtitle(): void // phpcs:ignore PSR1.Met
             . htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a></div></div> ';
     }
 }
+
+/**
+ * SPEC-025: whether files with intact Content Credentials are downloaded
+ * unchanged: the plugin's setting. Off unless it was saved as on.
+ */
+function c2pa_check_unchanged_on(): bool
+{
+    return ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on';
+}
+
+/**
+ * SPEC-025 AC3: fired by pages/download.php just before it decides whether
+ * to remove or write metadata, in the copy that it sends.
+ */
+function HookC2pa_checkAllModifydownloadpath(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    if (!c2pa_check_unchanged_on()) {
+        return;
+    }
+    require_once __DIR__ . '/../include/unchanged.php';
+    $ref = c2pa_check_download_original($GLOBALS);
+    if ($ref !== null && c2pa_check_credentials_intact($ref)) {
+        $GLOBALS['exiftool_write'] = false; // alone, this would switch removing on
+        $GLOBALS['exiftool_remove_existing'] = false;
+    }
+}
+
+/**
+ * SPEC-025 AC4: fired by process_collection_download()
+ * (include/collections_functions.php) for each file, before metadata is
+ * written. Returns nothing: the file is not replaced.
+ *
+ * @param mixed $resource
+ * @param mixed $size
+ * @param mixed $extension
+ * @param mixed $exists
+ */
+function HookC2pa_checkAllReplacedownloadfile( // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+    $resource,
+    $size = null,
+    $extension = null,
+    $exists = null
+): void {
+    if (!c2pa_check_unchanged_on()) {
+        return;
+    }
+    require_once __DIR__ . '/../include/unchanged.php';
+    c2pa_check_leave_extension(null);
+    if (!($GLOBALS['exiftool_write_option'] ?? false)) {
+        return; // nothing would be written
+    }
+    $original = c2pa_check_collection_original($resource, $size, $extension, $exists);
+    if ($original !== null && c2pa_check_credentials_intact($original[0])) {
+        c2pa_check_leave_extension($original[1]);
+    }
+}
+
+/**
+ * SPEC-025 AC7: fired after metadata was written into a file of a
+ * collection. Also fired by pages/download.php, where there is nothing to
+ * take back.
+ */
+function HookC2pa_checkAllModifydownloadfile(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    if (c2pa_check_unchanged_on()) {
+        require_once __DIR__ . '/../include/unchanged.php';
+        c2pa_check_leave_extension(null);
+    }
+}
+
+/**
+ * SPEC-025 AC7: fired once at the end of every collection, also when its
+ * last file was skipped. Returns nothing: the name stays ResourceSpace's.
+ */
+function HookC2pa_checkAllChangecollectiondownloadname(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    HookC2pa_checkAllModifydownloadfile();
+}

@@ -2470,3 +2470,18 @@ README are where the disclosure lives.
 - Reasoned: that AC7 cannot hold for the alternative files of files that
   the plugin does not touch, because of that fault of ResourceSpace.
 - Decided by Maurice: approved SPEC-025, and with it this step.
+
+## 2026-12-11 — SPEC-025 step 2: the setting and the hooks
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: amendment 1 of SPEC-025, and step 2.
+- Produced: amendment 1; `include/unchanged.php`, four hooks in
+  `hooks/all.php`, the checkbox on the setup page; `UnchangedTest.php` and
+  `tests/integration/original-unchanged.sh`.
+- Measured: red first: every unit test, and 17 checks of the integration
+  test with the verdict never found intact (4 of them by a fault in the
+  test itself, a share key that was too long). Then all passed, and the
+  full check. 34 mutations: 33 caught; a test was added for the other.
+- Reasoned: ResourceSpace's job queue was not run; the integration test
+  handles several collections in one process instead.
+- Decided by Maurice: approved amendment 1 and step 2.

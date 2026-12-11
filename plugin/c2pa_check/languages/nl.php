@@ -262,3 +262,6 @@ $lang['c2pa_check_search_note'] = 'Gearchiveerde bronnen, en andere die een gewo
     . 'worden niet getoond.';
 $lang['c2pa_check_search_personal'] = 'Persoonsgegevens: %s';
 $lang['c2pa_check_search_credentials'] = 'Content Credentials: %s';
+
+// SPEC-025: unchanged downloads, on the setup page. Wording as approved.
+$lang['c2pa_check_unchanged'] = 'Bestanden met Content Credentials ongewijzigd downloaden';

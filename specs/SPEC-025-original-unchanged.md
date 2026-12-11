@@ -142,4 +142,36 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1 to AC8           | —                           | —                    |
+| AC1 | `tests/unit/UnchangedTest.php` :: `ac1*`; `tests/integration/original-unchanged.sh` (AC1) | `include/levels.php` :: `c2pa_check_settings_to_save()`; `include/setup_page.php` :: `c2pa_check_render_profile()`; `pages/setup.php` |
+| AC2 | `tests/unit/UnchangedTest.php` :: `ac1AnythingThatIsNotOnIsOffAndAc2*`, `ac2*`; `tests/integration/original-unchanged.sh` (AC2) | `hooks/all.php` :: `c2pa_check_unchanged_on()` |
+| AC3 | `tests/unit/UnchangedTest.php` :: `ac3*`; `tests/integration/original-unchanged.sh` (AC3) | `include/unchanged.php` :: `c2pa_check_download_original()`, `c2pa_check_credentials_intact()`; `hooks/all.php` :: `HookC2pa_checkAllModifydownloadpath()` |
+| AC4 | `tests/unit/UnchangedTest.php` :: `ac4*`; `tests/integration/original-unchanged.sh` (AC4) | `include/unchanged.php` :: `c2pa_check_collection_original()`, `c2pa_check_leave_extension()`; `hooks/all.php` :: `HookC2pa_checkAllReplacedownloadfile()` |
+| AC5 | `tests/unit/UnchangedTest.php` :: `ac5*`, `ac3Ac4Ac5*`; `tests/integration/original-unchanged.sh` (AC5) | `include/unchanged.php` :: `c2pa_check_download_original()`, `c2pa_check_collection_original()` |
+| AC6 | `tests/unit/UnchangedTest.php` :: `ac6*`; `tests/integration/original-unchanged.sh` (AC6) | `include/unchanged.php` :: `c2pa_check_credentials_intact()` |
+| AC7 (amendment 1) | `tests/unit/UnchangedTest.php` :: `ac7*`, `ac4TheNextFile*`; `tests/integration/original-unchanged.sh` (AC7) | `include/unchanged.php` :: `c2pa_check_leave_extension()`; `hooks/all.php` :: `HookC2pa_checkAllModifydownloadfile()`, `HookC2pa_checkAllChangecollectiondownloadname()` |
+| AC8 | — (step 3) | — |
+
+Step 1 (measurement) and step 2 (AC1 to AC7) done 2026-12-11.
+
+## Amendment 1 — what AC7 says about the filestore
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-11                    |
+| Approved | Maurice van Loon, 2026-12-11  |
+
+### Problem
+
+Measured in step 1 (`docs/measurements/2026-12-11-original-unchanged.md`):
+without the zip extension, ResourceSpace itself can lose an alternative file
+from the filestore, without any plugin. AC7 promises that all files stay,
+which the plugin cannot do for files that it does not touch.
+
+### Change
+
+The last sentence of AC7 becomes:
+
+- The plugin never makes a file in the filestore change or disappear. For a
+  file that it leaves as it is, the original and its alternative files are
+  the same afterwards (SHA-256), with and without PHP's zip extension.
