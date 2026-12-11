@@ -2135,3 +2135,21 @@ README are where the disclosure lives.
   of the plugin's own, for JPEG, PNG and WebP; announced images and zeros
   do not count; level medium (General) and high (Source protection); and
   the wording.
+
+## 2026-12-11 — SPEC-021 step 1: find data after the image
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-021.
+- Produced: `include/after_image.php`, a reader that finds where a JPEG, PNG
+  or WebP ends; the scan stores the finding `after_image`. It is not shown
+  until step 2. New tests `AfterImageTest.php` and
+  `tests/integration/after-image.sh`; measurement script and
+  `docs/measurements/2026-12-11-after-image.md`.
+- Measured: the 45 unit tests and 7 integration checks failed first, one of
+  the latter because ResourceSpace's ImageMagick logs a broken JPEG (the
+  test now leaves that out). Full check exit 0, 598 unit tests. Of 32
+  mutations 28 were caught; for two a test was added, and for the other
+  two the code was not needed and was removed. A 100 megapixel JPEG:
+  0.017 s, 0.14 MiB.
+- Reasoned: nothing further.
+- Decided by Maurice: approved step 1.

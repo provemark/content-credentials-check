@@ -502,7 +502,15 @@ function c2pa_check_scan_resource(
         return;
     }
 
-    $findings = [...c2pa_check_file_findings($json), ...($manifestFindings ?? [])];
+    $findings = c2pa_check_file_findings($json);
+    try { // SPEC-021: without this one, the other findings stay
+        require_once __DIR__ . '/after_image.php';
+        if (c2pa_check_file_after_image($path, $json)) {
+            $findings[] = ['category' => 'after_image', 'where' => 'file', 'item' => 'after_image'];
+        }
+    } catch (Throwable) {
+    }
+    array_push($findings, ...($manifestFindings ?? []));
     $store($ref, array_replace($row, [
         'status' => 'done',
         'findings' => json_encode($findings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
