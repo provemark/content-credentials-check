@@ -52,6 +52,20 @@ function c2pa_check_category_level(string $profile, string $category): ?string
 }
 
 /**
+ * Every category, from high to low in $profile; within a level in the order above.
+ *
+ * @return list<string>
+ */
+function c2pa_check_categories_by_level(string $profile): array
+{
+    $categories = array_keys(C2PA_CHECK_PROFILES['general']);
+    $rank = static fn (string $category): int =>
+        (int) array_search(c2pa_check_category_level($profile, $category), C2PA_CHECK_LEVELS, true);
+    usort($categories, static fn (string $a, string $b): int => $rank($a) <=> $rank($b)); // usort() is stable
+    return $categories;
+}
+
+/**
  * The highest level of the categories; null when there is none.
  *
  * @param array<string> $categories

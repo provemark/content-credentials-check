@@ -234,3 +234,7 @@ $lang['c2pa_check_review_open'] = 'To review';
 $lang['c2pa_check_review_reviewed'] = 'Reviewed';
 $lang['c2pa_check_review_all'] = 'All';
 $lang['c2pa_check_review_unknown'] = 'It cannot be read which resources have been reviewed. All are shown.';
+
+// SPEC-023: the values of one resource. Wording as approved.
+$lang['c2pa_check_values_present'] = 'Present; not shown here.';
+$lang['c2pa_check_values_more'] = 'There are more; the first 100 are shown.';

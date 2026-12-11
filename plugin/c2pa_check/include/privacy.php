@@ -7,7 +7,9 @@ declare(strict_types=1);
  *
  * A finding is {category, where, item}. All three come from the fixed lists
  * below, never from the file: no value, manifest label or name is ever kept,
- * so nothing from the file can reach the database or the page.
+ * so nothing from the file can reach the database or the panel. SPEC-023: the
+ * functions named ..._found() also give the values, for the page that an
+ * administrator asks for; c2pa_check_without_values() takes them off.
  *
  * @phpstan-type Finding array{category: string, where: string, item: string}
  */
@@ -173,10 +175,11 @@ function c2pa_check_assertion_group(string $base): ?string
 
 /**
  * The plugin's prefix:name for each key of a stds.exif or metadata
- * assertion that is in c2pa_check_manifest_keys() and has a value.
+ * assertion that is in c2pa_check_manifest_keys() and has a value, with the
+ * values.
  *
  * @param array<mixed> $data
- * @return list<string>
+ * @return array<string, list<mixed>>
  */
 function c2pa_check_namespaced_keys(array $data): array
 {
@@ -202,7 +205,7 @@ function c2pa_check_namespaced_keys(array $data): array
                 ) !== []
                 : !array_key_exists($prefix, $bound) && $key === $plugin . ':' . $listed;
             if ($match) {
-                $found[] = $plugin . ':' . $listed;
+                $found[$plugin . ':' . $listed][] = $value;
             }
         }
     }
@@ -241,10 +244,11 @@ function c2pa_check_split_tag(string $key): ?array
 
 /**
  * SPEC-014: the items of c2pa_check_file_rules() that have a value in one
- * file's tags. Only fixed strings are kept: no maker's group name, no value.
+ * file's tags, with those values. An item is a fixed string, without the
+ * maker's group name.
  *
  * @param array<mixed> $tags
- * @return array<string, true>
+ * @return array<string, list<mixed>>
  */
 function c2pa_check_file_present(array $tags): array
 {
@@ -255,23 +259,39 @@ function c2pa_check_file_present(array $tags): array
             continue;
         }
         [$family0, $group, $name] = $split;
-        $present[$group . ':' . $name] = true;
+        $items = [$group . ':' . $name => true];
         if ($family0 === 'MakerNotes') {
-            $present['MakerNotes'] = true;
-            $present['MakerNotes:' . $name] = true;
+            $items['MakerNotes'] = true;
+            $items['MakerNotes:' . $name] = true;
         }
         if (strcasecmp($group . ':' . $name, 'XMP-GCamera:HdrPlusMakernote') === 0) {
-            $present['XMP-GCamera:HdrPlusMakernote'] = true;
+            $items['XMP-GCamera:HdrPlusMakernote'] = true;
         }
         // the first MPF image is the primary image itself
         if (
             $family0 === 'MPF' && preg_match('/^MPImage([0-9]+)$/D', $group, $m) === 1 && (int) $m[1] >= 2
             && ($name === 'PreviewImage' || preg_match('/^MPImage[0-9]+$/D', $name) === 1)
         ) {
-            $present['MPF:image'] = true;
+            $items['MPF:image'] = true;
+        }
+        foreach (array_keys($items) as $item) {
+            $present[$item][] = $value;
         }
     }
     return $present;
+}
+
+/**
+ * The findings without the values: what is stored.
+ *
+ * @param list<array{category: string, where: string, item: string, values: list<mixed>}> $found
+ * @return list<array{category: string, where: string, item: string}>
+ */
+function c2pa_check_without_values(array $found): array
+{
+    return array_map(static fn (array $entry): array => [
+        'category' => $entry['category'], 'where' => $entry['where'], 'item' => $entry['item'],
+    ], $found);
 }
 
 /**
@@ -282,6 +302,17 @@ function c2pa_check_file_present(array $tags): array
  */
 function c2pa_check_file_findings(array $exiftoolJson): array
 {
+    return c2pa_check_without_values(c2pa_check_file_found($exiftoolJson));
+}
+
+/**
+ * SPEC-023: the findings in ExifTool's output, each with its values.
+ *
+ * @param array<mixed> $exiftoolJson
+ * @return list<array{category: string, where: string, item: string, values: list<mixed>}>
+ */
+function c2pa_check_file_found(array $exiftoolJson): array
+{
     $tags = $exiftoolJson[0] ?? null;
     if (!is_array($tags)) {
         return [];
@@ -291,7 +322,9 @@ function c2pa_check_file_findings(array $exiftoolJson): array
     foreach (c2pa_check_file_rules() as $category => $items) {
         foreach ($items as $item) {
             if (isset($present[$item])) {
-                $findings[] = ['category' => $category, 'where' => 'file', 'item' => $item];
+                $findings[] = [
+                    'category' => $category, 'where' => 'file', 'item' => $item, 'values' => $present[$item],
+                ];
             }
         }
     }
@@ -307,6 +340,18 @@ function c2pa_check_file_findings(array $exiftoolJson): array
  * @return list<array{category: string, where: string, item: string}>
  */
 function c2pa_check_manifest_findings(array $report): array
+{
+    return c2pa_check_without_values(c2pa_check_manifest_found($report));
+}
+
+/**
+ * SPEC-023: the findings in the manifests of a verifier report, each with
+ * its values: those of all earlier versions together.
+ *
+ * @param array<mixed> $report
+ * @return list<array{category: string, where: string, item: string, values: list<mixed>}>
+ */
+function c2pa_check_manifest_found(array $report): array
 {
     $manifests = $report['manifests'] ?? null;
     if (!is_array($manifests)) {
@@ -333,18 +378,18 @@ function c2pa_check_manifest_findings(array $report): array
             $group = c2pa_check_assertion_group((string) preg_replace('/__\d+$/D', '', $assertion['label']));
             $data = $assertion['data'] ?? null;
             if ($group === 'cawg.identity') {
-                $items['cawg.identity'] = true;
+                $items['cawg.identity'][] = true;
             } elseif ($group === 'stds.schema-org.CreativeWork' && is_array($data)) {
                 foreach ($data as $key => $value) {
                     foreach (c2pa_check_creative_work_keys() as [, $listed]) {
                         if (is_string($key) && strcasecmp($key, $listed) === 0 && c2pa_check_has_value($value)) {
-                            $items[$group . '/' . $listed] = true;
+                            $items[$group . '/' . $listed][] = $value;
                         }
                     }
                 }
             } elseif ($group !== null && is_array($data)) {
-                foreach (c2pa_check_namespaced_keys($data) as $key) {
-                    $items[$group . '/' . $key] = true;
+                foreach (c2pa_check_namespaced_keys($data) as $key => $values) {
+                    $items[$group . '/' . $key] = [...$items[$group . '/' . $key] ?? [], ...$values];
                 }
             }
         }
@@ -366,13 +411,15 @@ function c2pa_check_manifest_findings(array $report): array
         $order[] = ['embedded_image', 'ingredient.thumbnail'];
         $order[] = ['embedded_image', 'claim.thumbnail'];
         foreach ($order as [$category, $item]) {
-            $finding = ['category' => $category, 'where' => $where, 'item' => $item];
-            if (isset($items[$item]) && !in_array($finding, $findings, true)) {
-                $findings[] = $finding;
+            if (isset($items[$item])) {
+                $finding = $findings["$where $item"]
+                    ?? ['category' => $category, 'where' => $where, 'item' => $item, 'values' => []];
+                array_push($finding['values'], ...$items[$item]);
+                $findings["$where $item"] = $finding;
             }
         }
     }
-    return $findings;
+    return array_values($findings);
 }
 
 /**
@@ -380,32 +427,34 @@ function c2pa_check_manifest_findings(array $report): array
  * the plugin's items: its ingredients' titles and thumbnails, and, for a
  * manifest other than the active one, its own title and claim thumbnail.
  * The active manifest's own title and thumbnail show the file itself and
- * are not counted. No title or reference is kept.
+ * are not counted.
  *
  * @param array<mixed> $manifest
- * @return array<string, true>
+ * @return array<string, list<mixed>> per item: the titles; true for a thumbnail
  */
 function c2pa_check_earlier_versions(array $manifest, bool $isActive): array
 {
     $isTitle = static fn (mixed $title): bool => is_string($title) && trim($title) !== '';
-    $items = [];
+    $titles = [];
+    $thumbnails = [];
     $ingredients = $manifest['ingredients'] ?? null;
     foreach (is_array($ingredients) ? $ingredients : [] as $ingredient) {
         if (!is_array($ingredient)) {
             continue;
         }
         if ($isTitle($ingredient['title'] ?? null)) {
-            $items['ingredient.title'] = true;
+            $titles[] = $ingredient['title'];
         }
         if (isset($ingredient['thumbnail'])) {
-            $items['ingredient.thumbnail'] = true;
+            $thumbnails[] = true;
         }
     }
+    $items = array_filter(['ingredient.title' => $titles, 'ingredient.thumbnail' => $thumbnails]);
     if (!$isActive && $isTitle($manifest['title'] ?? null)) {
-        $items['claim.title'] = true;
+        $items['claim.title'] = [$manifest['title']];
     }
     if (!$isActive && isset($manifest['thumbnail'])) {
-        $items['claim.thumbnail'] = true;
+        $items['claim.thumbnail'] = [true];
     }
     return $items;
 }

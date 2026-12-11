@@ -236,12 +236,7 @@ function c2pa_check_render_privacy(
     require_once __DIR__ . '/levels.php';
 
     $t = static fn (string $key): string => htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    // rights: SPEC-003 amendment 1; maker_note, embedded_image: SPEC-014; file_name: SPEC-015;
-    // place, depicted_person: SPEC-017; after_image: SPEC-021
-    $categories = [
-        'location', 'place', 'device_serial', 'person_name', 'depicted_person', 'contact', 'rights', 'maker_note',
-        'embedded_image', 'after_image', 'file_name', 'identity',
-    ];
+    $categories = c2pa_check_categories_by_level($profile);
     $places = ['file', 'manifest', 'ingredient_manifest'];
 
     $findings = null;
@@ -270,9 +265,6 @@ function c2pa_check_render_privacy(
     }
 
     $level = static fn (string $category): string => c2pa_check_category_level($profile, $category) ?? 'low';
-    // usort() is stable, so within a level the order above stays
-    usort($categories, static fn (string $a, string $b): int =>
-        array_search($level($a), C2PA_CHECK_LEVELS, true) <=> array_search($level($b), C2PA_CHECK_LEVELS, true));
 
     $inCredentials = false;
     $inFile = false;

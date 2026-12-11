@@ -244,3 +244,7 @@ $lang['c2pa_check_review_open'] = 'Te beoordelen';
 $lang['c2pa_check_review_reviewed'] = 'Beoordeeld';
 $lang['c2pa_check_review_all'] = 'Alles';
 $lang['c2pa_check_review_unknown'] = 'Niet te lezen welke bronnen zijn beoordeeld. Ze worden allemaal getoond.';
+
+// SPEC-023: the values of one resource. Wording as approved.
+$lang['c2pa_check_values_present'] = 'Aanwezig; wordt hier niet getoond.';
+$lang['c2pa_check_values_more'] = 'Er zijn er meer; de eerste 100 worden getoond.';

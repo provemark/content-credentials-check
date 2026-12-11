@@ -2279,3 +2279,19 @@ README are where the disclosure lives.
   run.
 - Decided by Maurice: approved looking at the screens. Approved
   SPEC-023 with its four proposals.
+
+## 2026-12-11 — SPEC-023 step 1: the values and how they are shown
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-023.
+- Produced: `include/values.php`. The functions that make the findings now
+  also give the values; what is stored is the same list without them. The
+  order of the kinds is now made in one place for the panel and the values.
+  No page or button yet.
+- Measured: 35 unit tests failed first. The full check passed. Of 29
+  mutations 27 were caught, a
+  test was added for one, and one changed only how soon a loop stops.
+- Reasoned: ExifTool gives the latitude and longitude of a photo's EXIF
+  without north/south and east/west; those are separate fields, which are
+  not findings, so the page would not show them. To be put to Maurice.
+- Decided by Maurice: approved step 1.
