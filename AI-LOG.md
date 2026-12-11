@@ -2265,3 +2265,17 @@ README are where the disclosure lives.
 - Reasoned: "No resource needs attention" is not shown when a choice is
   empty but the others are not. Not looked at in a browser.
 - Decided by Maurice: approved step 3.
+
+## 2026-12-11 — SPEC-022 in the browser; SPEC-023 drafted
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: look at SPEC-022's screens in the browser; draft SPEC-023.
+- Produced: `specs/SPEC-023-show-the-values.md`, status draft. No code.
+- Measured: in Chrome, in Dutch, one test resource was marked as reviewed and
+  the mark taken away again; the line with name and date, and the report's
+  choices with their numbers (2022/6, afterwards 2023/5), were right. Not
+  looked at: "needs review again" and the other messages.
+- Reasoned: ResourceSpace's own metadata report was read in its source, not
+  run.
+- Decided by Maurice: approved looking at the screens. SPEC-023 awaits a
+  decision.
