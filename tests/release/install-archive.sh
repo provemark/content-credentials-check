@@ -6,8 +6,9 @@
 # starts a fresh ResourceSpace from docker/ as a separate Compose project
 # ("c2pa-release", own containers and volumes, port 127.0.0.1:8081, no
 # plugin mount), installs it, unpacks the archive into plugins/, activates
-# the plugin, uploads fixture D and compares its stored rows with D's rows
-# in the development installation (which must be running and hold D, as
+# the plugin, uploads fixture D, opens the plugin's pages, and compares D's
+# stored rows with those in the development installation (which must be
+# running and hold D, as
 # tests/integration/verify-on-upload.sh leaves it).
 #
 # Usage: tests/release/install-archive.sh   (or: tools/check.sh --release)
@@ -161,10 +162,23 @@ ref="$(rs_api 'function=create_resource&param1=1&param2=0' | tr -d '"')"
 rs_api "function=upload_multipart&param1=$ref&param2=0&param3=0" -F "file=@$d" -o /dev/null
 actual="$(rs_sql "${row_sql/ORDER BY v.resource DESC LIMIT 1/AND v.resource = $ref}")"
 check "AC1 an upload of D gives the same stored rows as in the development installation" eq "$actual" "$expected"
+
+# --- the pages, with what the upload gave ---
+status="${actual%%$'\t'*}"
+curl -s -b "$jar" -o "$tmp/view.html" "$rs_url/pages/view.php?ref=$ref"
+check "the resource page shows the verdict ($status)" grep -qF "data-c2pa-status=\"$status\"" "$tmp/view.html"
+check "the resource page shows a finding and its level" \
+    grep -qE '<li data-category="location">.*data-c2pa-level="high"' "$tmp/view.html"
+report_url="$rs_url/plugins/c2pa_check/pages/report.php"
+curl -s -b "$jar" -o "$tmp/report.html" "$report_url"
+curl -s -b "$jar" -o "$tmp/report.csv" "$report_url?format=csv"
+check "the report lists the resource" grep -qF "data-resource=\"$ref\" data-verdict=\"$status\"" "$tmp/report.html"
+check "the CSV lists the resource" grep -qE "^$ref,$status,location:" "$tmp/report.csv"
+check "no page shows an error" \
+    bash -c "! grep -lE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' '$tmp'/{setup,view,report}.html '$tmp/report.csv'"
 check "AC1 no PHP message in the error log" \
     eq "$(docker exec "$rs_app" sh -c 'grep -cE "PHP|c2pa" /var/log/apache2/error.log')" 0
 
 if [ "$fails" -gt 0 ]; then
     echo "$fails failed"; exit 1
 fi
-echo "all passed"

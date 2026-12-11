@@ -2191,3 +2191,17 @@ README are where the disclosure lives.
   setup page's Save button until one scrolls; left as it is.
 - Decided by Maurice: approved the look in the browser, the three texts and
   the amendment.
+
+## 2026-12-11 — The release archive, built and tested locally
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: make the release archive and test it in a temporary ResourceSpace.
+- Produced: `tests/release/install-archive.sh` now also opens the resource
+  page, the report and the CSV in the fresh ResourceSpace. The archive of
+  version 0.1 was built from a tag in a temporary clone; this repository
+  has no tag and nothing was published.
+- Measured: the 13 checks of the release test passed in a fresh
+  ResourceSpace 11.0, removed afterwards; the archive tests passed. No code
+  of the plugin changed, so the full check was not run again.
+- Reasoned: nothing further.
+- Decided by Maurice: approved making and testing it.
