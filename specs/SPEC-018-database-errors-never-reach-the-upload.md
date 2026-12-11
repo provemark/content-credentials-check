@@ -180,6 +180,56 @@ Filled when status becomes `implemented`.
 | AC7 | `tests/unit/DatabaseTest.php` :: `ac7TheResourcePageAndTheReportAddNothing`; `tests/integration/database-errors.sh` (AC7) | `hooks/view.php`; `include/report_data.php` |
 | AC8 | `tests/integration/database-errors.sh` (AC8) | `include/library_scan.php` :: `c2pa_check_cron_scan()` |
 | AC9 | `tests/unit/DatabaseTest.php` :: `ac9WithNothingMissingOneQueryMorePerRequest` | `include/database.php` :: `c2pa_check_tables_ready()` (compared once per request) |
+| AC10 | `tests/unit/DatabaseTest.php` :: `ac10*`; `tests/integration/database-errors-debug-log.sh` (AC10) | `include/database.php` :: `c2pa_check_with_exceptions()`, `c2pa_check_query()`, `c2pa_check_tables_ready()` |
+| AC11 | `tests/integration/database-errors-debug-log.sh` (AC11) | `include/database.php` :: `c2pa_check_with_exceptions()` |
 
 Step 1 (queries, upload, cron) and step 2 (setup page) built 2026-12-10. AC9
 is tested at unit level, by counting the queries.
+
+## Amendment 1 — also while ResourceSpace's debug log is on
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | implemented                   |
+| Proposed | 2026-12-11                    |
+| Approved | Maurice van Loon, 2026-12-11  |
+
+The text above stays as the record of what was approved.
+
+### Problem
+
+Measured 2026-12-11: with ResourceSpace's debug log on, 10 checks of
+`tests/integration/database-errors.sh` failed, among them both uploads
+(AC1, AC2). The log is off by default, but an administrator switches it on
+when something is wrong.
+
+`debug()` (`include/general_functions.php`, ResourceSpace 11.0 r30336) ends
+with `unset($GLOBALS["use_error_exception"])`, and `ps_query()` calls it
+before the query. That undoes what the plugin set, so the error ends the
+request instead of being thrown.
+
+### Change
+
+- **AC10 — The debug log makes no difference** *(unit and integration)*
+  *(error path)*
+  - During every query of the plugin, and while it adds its own tables, the
+    debug log is off and errors throw. Afterwards all three settings are as
+    they were, also when the query fails.
+  - `tests/integration/database-errors.sh` also runs with the debug log on,
+    in every full check.
+- **AC11 — The plugin's own queries are not in the debug log**
+  *(integration)*. The other queries still are.
+
+### What follows from it
+
+- Who looks for a fault of the plugin in the debug log does not find its
+  queries there. The log no longer gets the findings the plugin stores
+  either.
+
+### Out of scope
+
+- The functions of ResourceSpace that the plugin calls between its queries:
+  with the debug log on they can still undo the setting for what is not a
+  query of the plugin.
+- Reporting the fault to ResourceSpace: public, so only on Maurice van
+  Loon's explicit word.

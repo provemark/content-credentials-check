@@ -10,6 +10,15 @@ declare(strict_types=1);
 
 use C2paCheck\Tests\Unit\Fixtures\FakeResourceSpace;
 
+/** debug() of ResourceSpace 11.0: when the log is on, it undoes the exception mode */
+function debug($text): void
+{
+    if (($GLOBALS['debug_log'] ?? false) || ($GLOBALS['debug_log_override'] ?? false)) {
+        FakeResourceSpace::$debugLines++;
+        unset($GLOBALS['use_error_exception']);
+    }
+}
+
 function ps_query(
     $sql,
     array $parameters = array(),
@@ -20,6 +29,10 @@ function ps_query(
     $reconnect = true,
     $fetch_specific_columns = false
 ): array {
+    if (!isset($GLOBALS['debug_log_override'])) {
+        $GLOBALS['debug_log_override'] = FakeResourceSpace::$debugLog; // check_debug_log_override()
+    }
+    debug($sql);
     $mode = $GLOBALS['use_error_exception'] ?? null;
     if (str_contains($sql, 'resource_type_field')) {
         FakeResourceSpace::$valueQueries[] = ['sql' => $sql, 'exceptionMode' => $mode];
@@ -105,6 +118,7 @@ function c2pa_fake_columns(): array
 
 function CheckDBStruct($path, $verbose = false)
 {
+    debug('begin transaction');
     FakeResourceSpace::$structCalls[] = ['path' => $path, 'exceptionMode' => $GLOBALS['use_error_exception'] ?? null];
     if (FakeResourceSpace::$structAdds) {
         FakeResourceSpace::$missing = [];
@@ -116,6 +130,7 @@ function CheckDBStruct($path, $verbose = false)
 
 function db_rollback_transaction($name)
 {
+    debug('rollback transaction');
     FakeResourceSpace::$rollbacks[] = $name;
     return true;
 }

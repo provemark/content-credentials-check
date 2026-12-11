@@ -8,16 +8,50 @@ declare(strict_types=1);
 // the same; that cannot be caught, so it would end an upload.
 
 /**
+ * Runs $work so that a database error in it throws instead of ending the
+ * request, and puts ResourceSpace's settings back as they were.
+ *
+ * The debug log is off meanwhile: debug() unsets $use_error_exception, and
+ * ps_query() calls it before the query. Override is set to false rather
+ * than unset, because ps_query() looks for itself when it is unset.
+ *
+ * @template T
+ * @param callable(): T $work
+ * @return T
+ */
+function c2pa_check_with_exceptions(callable $work): mixed
+{
+    $settings = ['debug_log' => false, 'debug_log_override' => false, 'use_error_exception' => true];
+    $before = [];
+    foreach ($settings as $name => $value) {
+        if (array_key_exists($name, $GLOBALS)) {
+            $before[$name] = $GLOBALS[$name];
+        }
+        $GLOBALS[$name] = $value;
+    }
+    try {
+        return $work();
+    } finally {
+        foreach (array_keys($settings) as $name) {
+            if (array_key_exists($name, $before)) {
+                $GLOBALS[$name] = $before[$name];
+            } else {
+                unset($GLOBALS[$name]);
+            }
+        }
+    }
+}
+
+/**
  * ps_query() without ResourceSpace's structure check: a failing query goes
- * straight to errorhandler(), which throws when $use_error_exception is set.
- * Every caller sets it, and catches.
+ * straight to errorhandler(), which throws. Every caller catches.
  *
  * @param list<int|string|null> $parameters type, value, type, value, ...
  * @return array<mixed>
  */
 function c2pa_check_query(string $sql, array $parameters = []): array
 {
-    return ps_query($sql, $parameters, '', -1, false);
+    return c2pa_check_with_exceptions(static fn (): array => ps_query($sql, $parameters, '', -1, false));
 }
 
 /**
@@ -35,28 +69,20 @@ function c2pa_check_tables_ready(): bool
         return $ready;
     }
 
-    $hadMode = array_key_exists('use_error_exception', $GLOBALS);
-    $previousMode = $GLOBALS['use_error_exception'] ?? null;
-    $GLOBALS['use_error_exception'] = true;
     try {
         $ready = c2pa_check_tables_complete();
         if (!$ready) {
-            try {
-                CheckDBStruct(dirname(__DIR__) . '/dbstruct');
-            } catch (Throwable) {
-                db_rollback_transaction('CheckDBStruct'); // it began one
-            }
-            $GLOBALS['use_error_exception'] = true;
+            c2pa_check_with_exceptions(static function (): void {
+                try {
+                    CheckDBStruct(dirname(__DIR__) . '/dbstruct');
+                } catch (Throwable) {
+                    db_rollback_transaction('CheckDBStruct'); // it began one
+                }
+            });
             $ready = c2pa_check_tables_complete();
         }
     } catch (Throwable) {
         $ready = false;
-    } finally {
-        if ($hadMode) {
-            $GLOBALS['use_error_exception'] = $previousMode;
-        } else {
-            unset($GLOBALS['use_error_exception']);
-        }
     }
     return $ready;
 }

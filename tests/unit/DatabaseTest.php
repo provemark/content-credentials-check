@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace C2paCheck\Tests\Unit;
 
 use C2paCheck\Tests\Unit\Fixtures\FakeResourceSpace;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
@@ -322,5 +323,102 @@ final class DatabaseTest extends TestCase
         self::assertNull(c2pa_check_report_scope());
         self::assertNull(c2pa_check_report_rows_page(0, 10));
         self::assertSame([], FakeResourceSpace::$structCalls);
+    }
+
+    // --- AC10: with ResourceSpace's debug log on ---
+
+    /** @return array<string, array{array<string, bool|null>, bool}> */
+    public static function debugLogs(): array
+    {
+        return [
+            'on in the configuration' => [['debug_log' => true], false],
+            'on for this user' => [['debug_log_override' => true], false],
+            'not looked yet, on for this user' => [[], true],
+            'both, and the mode set' => [
+                ['debug_log' => true, 'debug_log_override' => true, 'use_error_exception' => true],
+                false,
+            ],
+            'off' => [['debug_log' => false, 'debug_log_override' => false, 'use_error_exception' => false], false],
+            'empty' => [['debug_log' => null, 'debug_log_override' => null, 'use_error_exception' => null], false],
+        ];
+    }
+
+    /** @return array<string, mixed> the three settings, as far as they exist */
+    private static function settings(): array
+    {
+        $names = ['debug_log', 'debug_log_override', 'use_error_exception'];
+        $settings = [];
+        foreach ($names as $name) {
+            if (array_key_exists($name, $GLOBALS)) {
+                $settings[$name] = $GLOBALS[$name];
+            }
+        }
+        return $settings;
+    }
+
+    /** @param array<string, bool|null> $settings */
+    private static function debugLog(array $settings, bool $onForUser): void
+    {
+        foreach (['debug_log', 'debug_log_override', 'use_error_exception'] as $name) {
+            unset($GLOBALS[$name]);
+        }
+        foreach ($settings as $name => $value) {
+            $GLOBALS[$name] = $value;
+        }
+        FakeResourceSpace::$debugLog = $onForUser;
+    }
+
+    /** @param array<string, bool|null> $settings */
+    #[Test]
+    #[DataProvider('debugLogs')]
+    public function ac10AQueryThrowsAndLeavesTheSettingsAsTheyWere(array $settings, bool $onForUser): void
+    {
+        self::debugLog($settings, $onForUser);
+        $before = self::settings();
+
+        c2pa_check_query('SELECT 1');
+
+        self::assertTrue(FakeResourceSpace::$queries[0]['exceptionMode']);
+        self::assertSame(0, FakeResourceSpace::$debugLines);
+        self::assertSame($before, self::settings());
+    }
+
+    /** @param array<string, bool|null> $settings */
+    #[Test]
+    #[DataProvider('debugLogs')]
+    public function ac10AFailingQueryLeavesThemAsTheyWereToo(array $settings, bool $onForUser): void
+    {
+        self::debugLog($settings, $onForUser);
+        $before = self::settings();
+        FakeResourceSpace::$queryThrows = true;
+
+        $thrown = false;
+        try {
+            c2pa_check_query('SELECT 1');
+        } catch (\ErrorException) {
+            $thrown = true;
+        }
+
+        self::assertTrue($thrown);
+        self::assertTrue(FakeResourceSpace::$queries[0]['exceptionMode']);
+        self::assertSame(0, FakeResourceSpace::$debugLines);
+        self::assertSame($before, self::settings());
+    }
+
+    /** @param array<string, bool|null> $settings */
+    #[Test]
+    #[DataProvider('debugLogs')]
+    public function ac10AddingTheTablesIsProtectedToo(array $settings, bool $onForUser): void
+    {
+        self::columnCannotBeAdded();
+        self::debugLog($settings, $onForUser);
+        $before = self::settings();
+
+        self::assertFalse(c2pa_check_tables_ready());
+
+        self::assertTrue(FakeResourceSpace::$structCalls[0]['exceptionMode']);
+        self::assertSame(['CheckDBStruct'], FakeResourceSpace::$rollbacks);
+        self::assertSame(0, FakeResourceSpace::$debugLines);
+        self::assertSame($before, self::settings());
     }
 }

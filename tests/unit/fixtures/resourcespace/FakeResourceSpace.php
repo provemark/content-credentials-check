@@ -60,6 +60,11 @@ final class FakeResourceSpace
     /** @var array<int, array{name: string|null, readable: bool}> SPEC-020: the collections */
     public static array $collections = [];
 
+    /** SPEC-018: whether ResourceSpace finds its debug log switched on for this user */
+    public static bool $debugLog = false;
+    /** SPEC-018: lines written to the debug log */
+    public static int $debugLines = 0;
+
     public static function reset(string $path): void
     {
         self::$extension = 'jpg';
@@ -86,5 +91,7 @@ final class FakeResourceSpace
         self::$structAdds = true;
         self::$structCalls = [];
         self::$rollbacks = [];
+        self::$debugLog = false;
+        self::$debugLines = 0;
     }
 }

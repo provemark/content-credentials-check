@@ -2413,3 +2413,18 @@ README are where the disclosure lives.
   hold while the debug log is on.
 - Decided by Maurice: approved the experiment. A change needs an amendment
   to SPEC-018.
+
+## 2026-12-11 — SPEC-018 amendment 1: the debug log
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: make SPEC-018 hold while ResourceSpace's debug log is on.
+- Produced: amendment 1 of SPEC-018 (AC10, AC11),
+  `c2pa_check_with_exceptions()` in `include/database.php`, unit tests, and
+  `tests/integration/database-errors-debug-log.sh`.
+- Measured: red first: 16 of 18 new unit tests; the new integration test,
+  with the same 10 failures as the experiment inside it. Then 796 unit tests
+  and the full check passed. 14 mutations, all caught.
+- Reasoned: between its queries the plugin calls functions of ResourceSpace,
+  and with the debug log on these can still undo the exception mode for
+  errors that are not in a query of the plugin. Out of scope, not measured.
+- Decided by Maurice: approved the amendment.
