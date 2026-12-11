@@ -2428,3 +2428,19 @@ README are where the disclosure lives.
   and with the debug log on these can still undo the exception mode for
   errors that are not in a query of the plugin. Out of scope, not measured.
 - Decided by Maurice: approved the amendment.
+
+## 2026-12-11 — Safe downloads: measured before SPEC-025 to 027
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: measure whether ExifTool removes everything, and which ways to
+  download the plugin's hooks reach.
+- Produced: `docs/measurements/2026-12-11-safe-downloads.md`, and
+  `clean-copy.py` and `download-routes.sh` in `tests/measurements/`. No
+  code of the plugin.
+- Measured: see that document. The first run of `download-routes.sh`
+  measured nothing: the temporary plugin made ResourceSpace show an error on
+  every page until it was removed. Corrected, and run again.
+- Reasoned: why ResourceSpace sends a file that ExifTool could not clean is
+  read in its source, not run.
+- Decided by Maurice: approved both measurements, with a temporary plugin in
+  the local ResourceSpace.
