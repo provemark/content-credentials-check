@@ -143,7 +143,7 @@ function c2pa_check_report_rows_data(): ?array
 /**
  * SPEC-010: one page of the checked resources' rows, ref above $afterRef,
  * ascending, at most $limit: the columns and conditions of
- * c2pa_check_report_rows_data(). Null when the query fails. With
+ * c2pa_check_report_rows_data(), and file_sha256 (SPEC-022). Null when the query fails. With
  * $collection, only the resources in it (SPEC-020).
  *
  * @return array<mixed>|null
@@ -151,7 +151,8 @@ function c2pa_check_report_rows_data(): ?array
 function c2pa_check_report_rows_page(int $afterRef, int $limit, ?int $collection = null): ?array
 {
     [$where, $parameters] = c2pa_check_report_scope_where($collection);
-    $sql = 'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.verified_at'
+    $sql = 'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.verified_at,'
+        . ' v.file_sha256'
         . ' FROM resource r'
         . ' JOIN c2pa_check_verification v ON v.resource = r.ref'
         . ' JOIN c2pa_check_privacy p ON p.resource = r.ref'
@@ -162,4 +163,50 @@ function c2pa_check_report_rows_page(int $afterRef, int $limit, ?int $collection
 
     $rows = c2pa_check_report_query(static fn (): mixed => c2pa_check_query($sql, $parameters));
     return is_array($rows) ? $rows : null;
+}
+
+/**
+ * SPEC-022 AC6: $rows, with 'reviewed_at' in those that have a mark that
+ * counts. Reads the marks of the resources that the report lists. Null when
+ * they cannot be read.
+ *
+ * @param array<mixed> $rows
+ * @return array<mixed>|null
+ */
+function c2pa_check_report_rows_marked(array $rows): ?array
+{
+    require_once __DIR__ . '/review.php';
+
+    $listed = [];
+    $parameters = [];
+    foreach ($rows as $key => $row) {
+        if (!is_array($row) || !is_numeric($row['ref'] ?? null)) {
+            continue;
+        }
+        $ref = $row['ref'];
+        $state = c2pa_check_review_state($row);
+        if ($state !== null) {
+            $listed[(int) $ref] = [$key, $row, $state];
+            array_push($parameters, 'i', (int) $ref);
+        }
+    }
+    if ($listed === []) {
+        return $rows;
+    }
+    $sql = 'SELECT resource, file_sha256, places, map_copied, verdict, reviewed_at FROM c2pa_check_review'
+        . ' WHERE resource IN (' . implode(', ', array_fill(0, count($listed), '?')) . ')';
+    $marks = c2pa_check_report_query(static fn (): mixed => c2pa_check_query($sql, $parameters));
+    if (!is_array($marks)) {
+        return null;
+    }
+    foreach ($marks as $mark) {
+        if (!is_array($mark) || !is_numeric($mark['resource'] ?? null)) {
+            continue;
+        }
+        [$key, $row, $state] = $listed[(int) $mark['resource']] ?? [null, [], null];
+        if ($state !== null && c2pa_check_review_counts($mark, $state)) {
+            $rows[$key] = ['reviewed_at' => $mark['reviewed_at'] ?? null] + $row;
+        }
+    }
+    return $rows;
 }

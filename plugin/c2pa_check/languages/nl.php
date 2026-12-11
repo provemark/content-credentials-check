@@ -240,3 +240,7 @@ $lang['c2pa_check_review_remove'] = 'Markering weghalen';
 $lang['c2pa_check_review_again'] = 'Eerder beoordeeld, maar er is sindsdien iets nieuws gevonden. Opnieuw beoordelen.';
 $lang['c2pa_check_review_changed'] = 'Deze bron is gewijzigd sinds u de pagina opende. Bekijk de bron opnieuw.';
 $lang['c2pa_check_review_former_user'] = 'een voormalige gebruiker';
+$lang['c2pa_check_review_open'] = 'Te beoordelen';
+$lang['c2pa_check_review_reviewed'] = 'Beoordeeld';
+$lang['c2pa_check_review_all'] = 'Alles';
+$lang['c2pa_check_review_unknown'] = 'Niet te lezen welke bronnen zijn beoordeeld. Ze worden allemaal getoond.';

@@ -230,3 +230,7 @@ $lang['c2pa_check_review_remove'] = 'Take the mark away';
 $lang['c2pa_check_review_again'] = 'Reviewed before, but something new has been found since. Needs review again.';
 $lang['c2pa_check_review_changed'] = 'This resource has changed since the page was shown. Look at it again.';
 $lang['c2pa_check_review_former_user'] = 'a former user';
+$lang['c2pa_check_review_open'] = 'To review';
+$lang['c2pa_check_review_reviewed'] = 'Reviewed';
+$lang['c2pa_check_review_all'] = 'All';
+$lang['c2pa_check_review_unknown'] = 'It cannot be read which resources have been reviewed. All are shown.';

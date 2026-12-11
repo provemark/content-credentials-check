@@ -13,10 +13,13 @@ set -uo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../lib/resourcespace.sh
 . "$root/tests/lib/resourcespace.sh"
+# shellcheck source-path=SCRIPTDIR source=../lib/report.sh
+. "$root/tests/lib/report.sh"
 rs_load_credentials
 
 plugin=c2pa_check
 images="$root/tests/fixtures/images"
+report_url="$rs_url/plugins/$plugin/pages/report.php"
 tmp="$(mktemp -d)"
 admin_jar="$tmp/admin.txt"
 user_jar="$tmp/user.txt"
@@ -36,6 +39,7 @@ put_table_back() {
 # shellcheck disable=SC2329 # invoked by the trap
 cleanup() {
     put_table_back
+    [ -n "${collection:-}" ] && rs_api "function=delete_collection&param1=$collection" >/dev/null
     rs_set_plugin "$admin_jar" deactivate "$plugin"
     rm -rf "$tmp"
 }
@@ -69,6 +73,7 @@ send_form() { # $1 the page with the form, $2 action
     post "$admin_jar" answer.html --data-urlencode "CSRFToken=$(form_token "$tmp/$1")" -d "ref=$ref" -d "action=$2" \
         -d "shown=$(shown "$tmp/$1")"
 }
+json_rows() { parse_page "$1" | python3 -I -c 'import sys, json; print(*[r[0] for r in json.load(sys.stdin)["rows"]])'; }
 marks() { rs_sql "SELECT COUNT(*) FROM c2pa_check_review WHERE resource = $1"; }
 others() {
     rs_sql "CHECKSUM TABLE resource_node, resource_log, resource_dimensions, collection, collection_resource, plugins,
@@ -177,12 +182,56 @@ page "$admin_jar" "$ref" marked.html
 check "AC1 marked again" has "$tmp/marked.html" 'data-c2pa-review="reviewed"'
 check "AC1 one mark, not two" eq "$(marks "$ref")" "1"
 
+# --- AC6: the report and the CSV ---
+collection="$(rs_api 'function=create_collection&param1=c2pa_test_review' | tr -dc '0-9')"
+check "AC6 setup: a collection" test -n "$collection"
+open="$(upload "$images/B-exif-personal.jpg")"
+for r in "$ref" "$plain" "$open"; do
+    rs_sql "INSERT INTO collection_resource (collection, resource) VALUES ($collection, $r)"
+done
+at="$(rs_sql "SELECT reviewed_at FROM c2pa_check_review WHERE resource = $ref")"
+# report <query> <the choice for expected()> [SQL condition]: the page and the CSV are what the database says
+report() {
+    curl -s -b "$admin_jar" -o "$tmp/report.html" "$report_url?$1&language=en"
+    curl -s -b "$admin_jar" -o "$tmp/report.csv" "$report_url?$1&format=csv"
+    python3 -I - "$(parse_page "$tmp/report.html")" "$(expected "${3:-}" "$2")" "$tmp/report.csv" <<'PY'
+import sys, csv, json
+got, exp = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+rows = exp["list"]
+assert got["total"] == len(rows), (got["total"], len(rows))
+assert got["rows"] == [r[:4] for r in rows[:1000]], "rows"
+csv_rows = list(csv.reader(open(sys.argv[3], newline="")))
+assert csv_rows[0][-1] == "reviewed_at" and csv_rows[1:] == rows, "CSV"
+assert got["counts"]["checked"] == exp["checked"], "summary"
+PY
+}
+those="r.ref IN ($ref, $plain, $open)"
+in="collection=$collection"
+check "AC6 library: to review, to begin with" report "" open
+check "AC6 library: reviewed" report "review=reviewed" reviewed
+check "AC6 library: all" report "review=all" all
+check "AC6 collection: to review" report "$in" open "$those"
+check "AC6 ... is the one without a mark" eq "$(sed 1d "$tmp/report.csv" | cut -d, -f1)" "$open"
+check "AC6 ... counts" has "$tmp/report.html" '<strong data-c2pa-review-chosen="open">To review (1)</strong>'
+check "AC6 ... the other choices keep the collection" has "$tmp/report.html" "?$in&amp;review=reviewed\">Reviewed (1)</a>"
+check "AC6 collection: reviewed" report "$in&review=reviewed" reviewed "$those"
+check "AC6 ... with the date, and not who" \
+    grep -qE "^$ref,.*,$at"$'\r'"\$" "$tmp/report.csv"
+check "AC6 collection: all" report "$in&review=all" all "$those"
+check "AC6 collection: anything else is to review" report "$in&review=x" open "$those"
+check "AC6 collection: a list is to review" report "$in&review[]=all" open "$those"
+curl -s -b "$admin_jar" -o "$tmp/high.csv" "$report_url?$in&level=high&review=reviewed&format=csv"
+check "AC6 with a level: the reviewed one is high" eq "$(sed 1d "$tmp/high.csv" | cut -d, -f1)" "$ref"
+printf 'localhost\tFALSE\t/\tFALSE\t0\treview\tall\n' | cat "$admin_jar" - > "$tmp/cookie.txt"
+curl -s -b "$tmp/cookie.txt" -o "$tmp/cookie.html" "$report_url?$in"
+check "AC6 a cookie named review is not a choice" has "$tmp/cookie.html" 'data-c2pa-review-chosen="open"'
+
 # --- AC8 ---
 rs_sql "UPDATE c2pa_check_review SET reviewed_by = 99999999 WHERE resource = $ref"
 page "$admin_jar" "$ref" former.html
 check "AC8 a user who is gone" has "$tmp/former.html" 'Reviewed by a former user on'
 
-for f in open open-nl plain "done" user same other marked former changed answer; do
+for f in open open-nl plain "done" user same other marked former changed answer report; do
     check "$f page shows no error" \
         not grep -qE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' "$tmp/$f.html"
 done
@@ -195,6 +244,13 @@ rs_sql "RENAME TABLE c2pa_check_review TO c2pa_test_aside_review"
 page "$admin_jar" "$ref" unreadable.html
 check "AC7 the panel without the marks" has "$tmp/unreadable.html" 'data-category="location"'
 check "AC7 ... has no button" not has "$tmp/unreadable.html" 'data-c2pa-review'
+curl -s -b "$admin_jar" -o "$tmp/report.html" "$report_url?$in&language=en"
+curl -s -b "$admin_jar" -o "$tmp/report.csv" "$report_url?$in&format=csv"
+check "AC7 the report says so" has "$tmp/report.html" 'It cannot be read which resources have been reviewed. All are shown.'
+check "AC7 ... and lists everything" eq \
+    "$(json_rows "$tmp/report.html")" "$ref $open"
+check "AC7 the CSV too" eq "$(sed 1d "$tmp/report.csv" | cut -d, -f1 | tr '\n' ' ')" "$ref $open "
+check "AC7 ... complete, with an empty column" eq "$(sed 1d "$tmp/report.csv" | grep -c ','$'\r''$')" "2"
 check "AC7 a look adds no table" eq "$(rs_sql "SHOW TABLES LIKE 'c2pa_check_review'")" ""
 put_table_back
 check "AC7 the marks are back" eq "$(marks "$ref")" "1"

@@ -192,8 +192,8 @@ final class ReportPagingTest extends TestCase
         $query = FakeResourceSpace::$queries[0];
         $sql = (string) preg_replace('/\s+/', ' ', $query['sql']);
         self::assertStringStartsWith(
-            'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.verified_at'
-                . ' FROM resource r',
+            'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.verified_at,'
+                . ' v.file_sha256 FROM resource r',
             ltrim($sql)
         );
         self::assertStringContainsString('JOIN c2pa_check_verification v ON v.resource = r.ref', $sql);

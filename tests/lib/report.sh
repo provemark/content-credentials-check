@@ -6,7 +6,9 @@
 
 # The expected report, computed from the database with this test's own rules
 # (SPEC-006 scope; SPEC-005 AC7 map rule). Prints JSON.
-# expected [SQL condition on r.ref]: only those resources (SPEC-020).
+# expected [SQL condition on r.ref] [all|reviewed]: only those resources
+# (SPEC-020); all listed or the reviewed ones, instead of those to review
+# (SPEC-022).
 expected() {
     local deleted
     deleted="$(docker exec -u www-data "$rs_app" php -r \
@@ -14,14 +16,19 @@ expected() {
     # NULL as '-'; findings in base64, because batch output escapes backslashes
     rs_sql "SELECT r.ref, IFNULL(r.file_extension, ''), r.archive, IFNULL(v.status, '-'),
                    IFNULL(p.status, '-'), IFNULL(TO_BASE64(p.findings), ''), IFNULL(r.geo_lat, ''),
-                   IFNULL(r.geo_long, ''), IFNULL(v.verified_at, '')
+                   IFNULL(r.geo_long, ''), IFNULL(v.verified_at, ''), IFNULL(v.file_sha256, ''),
+                   IFNULL(m.file_sha256, '-'), IFNULL(m.places, ''), IFNULL(m.map_copied, 0),
+                   IFNULL(m.verdict, ''), IFNULL(m.reviewed_at, '')
             FROM resource r
             LEFT JOIN c2pa_check_verification v ON v.resource = r.ref
             LEFT JOIN c2pa_check_privacy p ON p.resource = r.ref
+            LEFT JOIN c2pa_check_review m ON m.resource = r.ref
             WHERE r.ref > 0 ${1:+AND $1} ORDER BY r.ref" \
     | python3 -I -c '
-import sys, json, base64
+import sys, json, base64, re
 deleted = int(sys.argv[1])
+choice = sys.argv[2]
+pairs = lambda text: {(c, p) for part in text.split(";") if part for c, w in [part.split(":")] for p in w.split("+")}
 cats = ["location", "place", "device_serial", "person_name", "depicted_person", "contact", "rights", "maker_note", "embedded_image",
         "after_image", "file_name", "identity"]  # rights: SPEC-003 amendment 1; maker_note, embedded_image: SPEC-014; file_name: SPEC-015; place, depicted_person: SPEC-017; after_image: SPEC-021
 places_order = ["file", "manifest", "ingredient_manifest"]
@@ -37,7 +44,7 @@ def num(s):
     try: float(s); return s.strip() != ""
     except ValueError: return False
 for line in sys.stdin:
-    ref, ext, archive, vs, ps, findings, lat, lon, at = line.rstrip("\n").split("\t")
+    ref, ext, archive, vs, ps, findings, lat, lon, at, sha, msha, mplaces, mmap, mverdict, mat = line.rstrip("\n").split("\t")
     if int(archive) == deleted: continue
     out["in_scope"] += 1
     if ext.strip() == "": out["without_file"] += 1; continue
@@ -66,9 +73,13 @@ for line in sys.stdin:
     if level: out["level"][level] += 1
     if shown in ("invalid", "expired", "error") or where or mapped:
         places = ";".join(c + ":" + "+".join(p for p in places_order if p in where[c]) for c in cats if c in where)
-        out["list"].append([ref, shown, places, "yes" if mapped else "no", at, level])
+        # SPEC-022 AC3: the same file, and nothing that was not there at the review
+        counts = re.fullmatch("[0-9a-f]{64}", sha) and sha == msha and pairs(places) <= pairs(mplaces) \
+            and (not mapped or mmap == "1") and (shown not in ("invalid", "error") or shown == mverdict)
+        if choice in ("all", "reviewed" if counts else "open"):
+            out["list"].append([ref, shown, places, "yes" if mapped else "no", at, level, mat if counts else ""])
 print(json.dumps(out))
-' "$deleted"
+' "$deleted" "${2:-open}"
 }
 
 # The report page as JSON: the summary numbers and the listed rows

@@ -407,7 +407,7 @@ final class AfterImageTest extends TestCase
 
         self::assertSame(['file' => 1, 'credentials' => 0], $report['categories']['after_image'] ?? null);
         self::assertSame(
-            "9,none,embedded_image:file;after_image:file;file_name:manifest,no,2026-12-11 12:00:00,medium\r\n",
+            "9,none,embedded_image:file;after_image:file;file_name:manifest,no,2026-12-11 12:00:00,medium,\r\n",
             c2pa_check_report_csv_line($report['list'][0])
         );
         foreach (self::WORDING as $language => $wording) {

@@ -2247,3 +2247,21 @@ README are where the disclosure lives.
   showed a condition that changed nothing, and that code was rearranged.
 - Reasoned: nothing further. Not looked at in a browser.
 - Decided by Maurice: approved step 2.
+
+## 2026-12-11 — SPEC-022 step 3: the report and the CSV
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 3 of SPEC-022.
+- Produced: the choice "To review / Reviewed / All" with its numbers in the
+  report, the CSV column `reviewed_at`, and what happens when marks cannot
+  be read; measurement and its document; README; Traceability, status
+  implemented. The tests of the report compute with their own rule which
+  resources have been reviewed.
+- Measured: 13 unit tests and 16 integration checks failed first. The full
+  check passed. Of 25
+  mutations 24 were caught; the other removed a guard for the type checker
+  that changes no outcome. The report of 100 000 resources with 100 000
+  marks takes 0.441 s and 3.2 MiB (AC10: at most 0.604 s and 8 MiB).
+- Reasoned: "No resource needs attention" is not shown when a choice is
+  empty but the others are not. Not looked at in a browser.
+- Decided by Maurice: approved step 3.

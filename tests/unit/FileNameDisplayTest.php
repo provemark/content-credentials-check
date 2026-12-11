@@ -112,7 +112,7 @@ final class FileNameDisplayTest extends TestCase
         self::assertSame(['file' => 0, 'credentials' => 1], $report['categories']['embedded_image']);
         self::assertSame(
             "11,valid,embedded_image:manifest+ingredient_manifest;file_name:ingredient_manifest,no,"
-                . "2026-12-10 12:00:00,medium\r\n",
+                . "2026-12-10 12:00:00,medium,\r\n",
             c2pa_check_report_csv_line($report['list'][0])
         );
         $scope = ['in_scope' => 1, 'checked' => 1, 'not_checked' => 0, 'without_file' => 0];

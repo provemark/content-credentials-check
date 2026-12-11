@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPEC-020 AC9: how long the report of one collection takes and how much
-# memory it uses, next to the report of the whole library. In a throw-away
+# memory it uses, next to the report of the whole library; SPEC-022 AC10: and
+# with a mark on every resource. In a throw-away
 # MariaDB of the development installation's version, with only the table
 # definitions copied from it; its data is not read or changed. The plugin's
 # own queries and code run, through a small stand-in for ps_query().
@@ -27,7 +28,7 @@ for _ in $(seq 1 60); do
     sleep 1
 done
 docker exec "$rs_db" mariadb-dump --no-data -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" \
-    resource collection collection_resource c2pa_check_verification c2pa_check_privacy > "$tmp/tables.sql"
+    resource collection collection_resource c2pa_check_verification c2pa_check_privacy c2pa_check_review > "$tmp/tables.sql"
 docker exec -i "$name" mariadb -uroot measure < "$tmp/tables.sql"
 
 # Findings of real length in one resource in ten, as tests/measurements/performance.sh
@@ -45,7 +46,10 @@ INSERT INTO collection_resource (collection, resource) SELECT 1, seq * 100 - IF(
 INSERT INTO collection_resource (collection, resource) SELECT 2, seq FROM seq_1_to_$resources;
 INSERT INTO collection_resource (collection, resource)
   SELECT c.seq, r.seq * 100 - c.seq FROM seq_3_to_52 c JOIN seq_1_to_1000 r;
-ANALYZE TABLE resource, collection_resource, c2pa_check_verification, c2pa_check_privacy;
+INSERT INTO c2pa_check_review (resource, file_sha256, places, map_copied, verdict, reviewed_by, reviewed_at)
+  SELECT seq, REPEAT('ab', 32), 'location:file;device_serial:file+manifest;person_name:file', 1,
+    ELT(1 + seq % 2, 'valid', 'none'), 1, '2026-12-11 12:00:00' FROM seq_1_to_$resources;
+ANALYZE TABLE resource, collection_resource, c2pa_check_verification, c2pa_check_privacy, c2pa_check_review;
 EOF
 
 cat > "$tmp/measure.php" <<'EOF'
@@ -73,30 +77,42 @@ $resource_deletion_state = 3;
 [, $label, $collection, $way] = $argv;
 $collection = $collection === '-' ? null : (int) $collection;
 $page = static fn (int $after, int $limit): ?array => c2pa_check_report_rows_page($after, $limit, $collection);
+// "-marks": as pages/report.php reads them since SPEC-022, with every listed resource reviewed
+$marks = str_ends_with($way, '-marks') ? c2pa_check_report_rows_marked(...) : static fn (array $rows): array => $rows;
 memory_reset_peak_usage();
 $base = memory_get_usage();
 $start = hrtime(true);
-if ($way === 'page') {
+if (str_starts_with($way, 'page')) {
     $scope = c2pa_check_report_scope($collection);
-    $report = c2pa_check_report_stream($page, 1000, 1000);
+    $report = c2pa_check_report_with_marks($page, $marks, static fn ($p) => c2pa_check_report_stream($p, 1000, 1000))[0];
     $listed = $report['listed'] ?? -1;
     $in = $scope['in_scope'] ?? -1;
 } else {
     $out = fopen('php://temp/maxmemory:2097152', 'w+');
-    $listed = c2pa_check_report_csv_write($page, 1000, $out) ? substr_count((string) stream_get_contents($out, -1, 0), "\r\n") - 1 : -1;
+    $ok = c2pa_check_report_with_marks($page, $marks, static fn ($p) => c2pa_check_report_csv_write($p, 1000, $out))[0];
+    $listed = $ok ? substr_count((string) stream_get_contents($out, -1, 0), "\r\n") - 1 : -1;
     $in = '-';
 }
-printf("%s, %s: %s resources, %d listed, %.3f s, peak +%.1f MiB\n", $label, $way, $in, $listed,
+printf("%s, %s: %s resources, %d listed, %s reviewed, %.3f s, peak +%.1f MiB\n", $label, $way, $in, $listed, $report['reviewed'] ?? '-',
     (hrtime(true) - $start) / 1e9, (memory_get_peak_usage() - $base) / 1048576);
 EOF
 run() {
     docker run --rm -i --network "container:$name" -v "$root/plugin/c2pa_check:/plugin:ro" \
         --entrypoint php docker-resourcespace -- "$@" < "$tmp/measure.php"
 }
-for way in page csv; do
+for way in page page-marks csv csv-marks; do
     for _ in 1 2 3 4 5; do
         run "whole library" - "$way"
         run "collection of 1000" 1 "$way"
         run "collection of all $resources" 2 "$way"
+    done
+done
+
+# Every resource listed and reviewed, not one in ten
+docker exec "$name" mariadb -uroot measure -e \
+    "UPDATE c2pa_check_privacy SET findings = '$findings'; ANALYZE TABLE c2pa_check_privacy" >/dev/null
+for _ in 1 2 3; do
+    for way in page page-marks csv-marks; do
+        run "whole library, all listed" - "$way"
     done
 done

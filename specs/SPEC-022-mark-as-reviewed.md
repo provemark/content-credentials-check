@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | —                                                 |
@@ -177,4 +177,15 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
+| AC1 | `tests/unit/ReviewPageTest.php` :: `ac1*`; `tests/integration/review.sh` (AC1) | `include/review.php` :: `c2pa_check_render_review()`; `include/review_data.php`; `hooks/view.php` :: `c2pa_check_view_review()`; `pages/review.php` |
+| AC2 | `tests/unit/ReviewPageTest.php` :: `ac2*`; `tests/integration/review.sh` (AC2) | `include/review_data.php` :: `c2pa_check_review_post()` |
+| AC3 | `tests/unit/ReviewTest.php`; `tests/integration/review.sh` (AC3) | `include/review.php` :: `c2pa_check_review_state()`, `c2pa_check_review_counts()` |
+| AC4 | `tests/unit/ReviewPageTest.php` :: `ac4*`; `tests/integration/review.sh` (AC4) | `include/review.php` :: `c2pa_check_review_token()`; `include/review_data.php` :: `c2pa_check_review_store()` |
+| AC5 | `tests/unit/ReviewPageTest.php` :: `ac5*`; `tests/integration/review.sh` (AC5) | `pages/review.php`; `include/review_data.php`; `include/panel.php` |
+| AC6 | `tests/unit/ReviewReportTest.php` :: `ac6*`; `tests/integration/review.sh` (AC6), `report.sh`, `collection-report.sh` | `include/report.php`; `include/report_data.php` :: `c2pa_check_report_rows_marked()`; `pages/report.php` |
+| AC7 | `tests/unit/ReviewPageTest.php` :: `ac7*`; `tests/unit/ReviewReportTest.php` :: `ac7*`; `tests/integration/review.sh` (AC7) | `hooks/view.php`; `include/report.php` :: `c2pa_check_report_with_marks()` |
+| AC8 | `tests/unit/DeleteHookTest.php`; `tests/unit/ReviewPageTest.php` :: `ac8*`; `tests/integration/delete-resource.sh`, `review.sh` (AC8) | `include/delete_hook.php`; `include/review.php` |
+| AC9 | `tests/integration/review.sh` (AC9) | `include/review_data.php` |
+| AC10 | `tests/measurements/collection-report.sh`; `docs/measurements/2026-12-11-reviewed-report.md` | `include/report_data.php` |
+
+Steps 1 to 3 built 2026-12-11.

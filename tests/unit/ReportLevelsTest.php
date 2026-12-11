@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 final class ReportLevelsTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../plugin/c2pa_check';
-    private const HEADER = "resource,verdict,personal_data,map_position_copied,checked_at,level\r\n";
+    private const HEADER = "resource,verdict,personal_data,map_position_copied,checked_at,level,reviewed_at\r\n";
 
     protected function setUp(): void
     {
@@ -197,13 +197,13 @@ final class ReportLevelsTest extends TestCase
 
         self::assertSame(
             self::HEADER
-            . "1,none,location:file;rights:file,no,2026-12-10 12:00:00,high\r\n"
-            . "2,valid,rights:file,no,2026-12-10 12:00:00,low\r\n"
-            . "3,invalid,,no,2026-12-10 12:00:00,\r\n"
-            . "4,none,device_serial:file;maker_note:file,no,2026-12-10 12:00:00,medium\r\n"
-            . "6,invalid,identity:file,no,2026-12-10 12:00:00,high\r\n"
-            . "7,none,maker_note:file,no,2026-12-10 12:00:00,low\r\n"
-            . "8,error,,no,2026-12-10 12:00:00,\r\n",
+            . "1,none,location:file;rights:file,no,2026-12-10 12:00:00,high,\r\n"
+            . "2,valid,rights:file,no,2026-12-10 12:00:00,low,\r\n"
+            . "3,invalid,,no,2026-12-10 12:00:00,,\r\n"
+            . "4,none,device_serial:file;maker_note:file,no,2026-12-10 12:00:00,medium,\r\n"
+            . "6,invalid,identity:file,no,2026-12-10 12:00:00,high,\r\n"
+            . "7,none,maker_note:file,no,2026-12-10 12:00:00,low,\r\n"
+            . "8,error,,no,2026-12-10 12:00:00,,\r\n",
             $csv
         );
     }
@@ -218,7 +218,7 @@ final class ReportLevelsTest extends TestCase
         rewind($out);
 
         self::assertSame(
-            self::HEADER . "4,none,device_serial:file;maker_note:file,no,2026-12-10 12:00:00,medium\r\n",
+            self::HEADER . "4,none,device_serial:file;maker_note:file,no,2026-12-10 12:00:00,medium,\r\n",
             stream_get_contents($out)
         );
     }

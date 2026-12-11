@@ -121,7 +121,7 @@ final class PeopleAndPlacesDisplayTest extends TestCase
         self::assertSame(['file' => 1, 'credentials' => 1], $report['categories']['depicted_person'] ?? null);
         self::assertSame(
             '11,valid,place:file+manifest;device_serial:file;person_name:file;'
-                . "depicted_person:file+manifest;contact:file,no,2026-12-10 12:00:00,high\r\n",
+                . "depicted_person:file+manifest;contact:file,no,2026-12-10 12:00:00,high,\r\n",
             c2pa_check_report_csv_line($report['list'][0])
         );
         $scope = ['in_scope' => 1, 'checked' => 1, 'not_checked' => 0, 'without_file' => 0];

@@ -31,17 +31,24 @@ const C2PA_CHECK_REPORT_PLACES = ['file', 'manifest', 'ingredient_manifest'];
  * and $onListed have the resources of that level only; the counts do not
  * change.
  *
+ * SPEC-022: a row with a 'reviewed_at' has a mark that counts (see
+ * c2pa_check_report_rows_marked()). 'to_review' and 'reviewed' count the
+ * listed resources, of the level asked for; $review "open" or "reviewed"
+ * limits 'list', 'listed' and $onListed to those.
+ *
  * @param iterable<mixed> $rows
  * @param (callable(array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
- *     checked_at: string, level?: string|null}): void)|null $onListed
+ *     checked_at: string, level?: string|null, reviewed_at?: string}): void)|null $onListed
  * @return array{
  *     verdicts: array<string, int>,
  *     categories: array<string, array{file: int, credentials: int}>,
  *     map: int,
  *     levels: array<string, int>,
  *     list: list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
- *         checked_at: string, level?: string|null}>,
- *     listed: int
+ *         checked_at: string, level?: string|null, reviewed_at?: string}>,
+ *     listed: int,
+ *     to_review: int,
+ *     reviewed: int
  * }
  */
 function c2pa_check_report_build(
@@ -50,6 +57,7 @@ function c2pa_check_report_build(
     ?callable $onListed = null,
     string $profile = 'general',
     ?string $only = null,
+    string $review = 'all',
 ): array {
     require_once __DIR__ . '/levels.php';
 
@@ -63,6 +71,8 @@ function c2pa_check_report_build(
     $map = 0;
     $list = [];
     $listed = 0;
+    $toReview = 0;
+    $reviewed = 0;
 
     foreach ($rows as $row) {
         if (!is_array($row)) {
@@ -93,6 +103,15 @@ function c2pa_check_report_build(
         }
 
         if ($isListed && ($only === null || $level === $only)) {
+            $reviewedAt = is_string($row['reviewed_at'] ?? null) ? $row['reviewed_at'] : '';
+            if ($reviewedAt === '') {
+                $toReview++;
+            } else {
+                $reviewed++;
+            }
+            if ($review !== 'all' && ($review === 'reviewed') !== ($reviewedAt !== '')) {
+                continue;
+            }
             $checkedAt = $row['verified_at'] ?? null;
             $item = [
                 'ref' => (int) $ref,
@@ -102,6 +121,7 @@ function c2pa_check_report_build(
                 'checked_at' => is_string($checkedAt)
                     && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $checkedAt) === 1 ? $checkedAt : '',
                 'level' => $level,
+                'reviewed_at' => $reviewedAt,
             ];
             $listed++;
             if (count($list) < $keep) {
@@ -118,7 +138,7 @@ function c2pa_check_report_build(
         $categories[$category] = ['file' => $inFile[$category] ?? 0, 'credentials' => $inCredentials[$category] ?? 0];
     }
     return ['verdicts' => $verdicts, 'categories' => $categories, 'map' => $map, 'levels' => $levels,
-        'list' => $list, 'listed' => $listed];
+        'list' => $list, 'listed' => $listed, 'to_review' => $toReview, 'reviewed' => $reviewed];
 }
 
 /**
@@ -155,15 +175,17 @@ function c2pa_check_report_row(array $row): array
  *
  * @param callable(int, int): (array<mixed>|null) $page
  * @param (callable(array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
- *     checked_at: string, level?: string|null}): void)|null $onListed
+ *     checked_at: string, level?: string|null, reviewed_at?: string}): void)|null $onListed
  * @return array{
  *     verdicts: array<string, int>,
  *     categories: array<string, array{file: int, credentials: int}>,
  *     map: int,
  *     levels: array<string, int>,
  *     list: list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
- *         checked_at: string, level?: string|null}>,
- *     listed: int
+ *         checked_at: string, level?: string|null, reviewed_at?: string}>,
+ *     listed: int,
+ *     to_review: int,
+ *     reviewed: int
  * }|null
  */
 function c2pa_check_report_stream(
@@ -173,6 +195,7 @@ function c2pa_check_report_stream(
     ?callable $onListed = null,
     string $profile = 'general',
     ?string $only = null,
+    string $review = 'all',
 ): ?array {
     $pageSize = max($pageSize, 1);
     $failed = false;
@@ -203,7 +226,7 @@ function c2pa_check_report_stream(
         }
     })();
 
-    $report = c2pa_check_report_build($rows, $keep, $onListed, $profile, $only);
+    $report = c2pa_check_report_build($rows, $keep, $onListed, $profile, $only, $review);
     return $failed ? null : $report;
 }
 
@@ -331,11 +354,13 @@ function c2pa_check_report_summary(?array $scope, array $report, array $lang): s
  * The list: at most $max rows, with the total and a link to the CSV.
  *
  * @param list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
- *     checked_at: string, level?: string|null}> $list
+ *     checked_at: string, level?: string|null, reviewed_at?: string}> $list
  * @param array<array-key, mixed> $lang
  * @param int|null $total all listed resources (SPEC-010: $list may hold the first ones only); null: count($list)
  * @param string|null $only SPEC-019: the level that $list is limited to; null: none
  * @param string $reportUrl the report page, for the choice of a level; '': no choice is shown
+ * @param array{chosen: string, to_review: int, reviewed: int}|null $review SPEC-022: the choice of what has been
+ *     reviewed; null: it is not known, and no choice is shown
  */
 function c2pa_check_report_rows(
     array $list,
@@ -346,6 +371,7 @@ function c2pa_check_report_rows(
     ?int $total = null,
     ?string $only = null,
     string $reportUrl = '',
+    ?array $review = null,
 ): string {
     require_once __DIR__ . '/levels.php';
 
@@ -353,9 +379,17 @@ function c2pa_check_report_rows(
     $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
     $total ??= count($list);
     $shown = array_slice($list, 0, max($max, 0));
-    if ($only !== null) {
-        $csvUrl .= '&level=' . $only;
-    }
+    $chosen = $review['chosen'] ?? 'open';
+    // an address with a level and a choice of what has been reviewed; nothing for what the page begins with
+    $address = static function (string $url, string $level, string $choice): string {
+        foreach (['level' => $level, 'review' => $choice === 'open' ? '' : $choice] as $name => $value) {
+            if ($value !== '') {
+                $url .= (str_contains($url, '?') ? '&' : '?') . $name . '=' . $value;
+            }
+        }
+        return $url;
+    };
+    $csvUrl = $address($csvUrl, $only ?? '', $chosen);
 
     $html = '<div class="c2pa-check-report-list" data-total="' . $total . '" data-shown="' . count($shown) . '">'
         . '<h2>' . $t('c2pa_check_report_list_title') . '</h2>'
@@ -371,17 +405,32 @@ function c2pa_check_report_rows(
         foreach (C2PA_CHECK_LEVELS as $level) {
             $choices[$level] = $t('c2pa_check_level_' . $level);
         }
-        $join = (str_contains($reportUrl, '?') ? '&' : '?') . 'level=';
         $links = [];
         foreach ($choices as $level => $name) {
             $links[] = $level === ($only ?? '')
                 ? '<strong data-c2pa-chosen="' . ($level === '' ? 'all' : $level) . '">' . $name . '</strong>'
-                : '<a href="' . $e($reportUrl . ($level === '' ? '' : $join . $level)) . '">' . $name . '</a>';
+                : '<a href="' . $e($address($reportUrl, $level, $chosen)) . '">' . $name . '</a>';
         }
         $html .= '<p>' . $t('c2pa_check_report_col_level') . ': ' . implode(' | ', $links) . '</p>';
+
+        if ($review !== null) {
+            $numbers = ['open' => $review['to_review'], 'reviewed' => $review['reviewed'],
+                'all' => $review['to_review'] + $review['reviewed']];
+            $links = [];
+            foreach ($numbers as $choice => $number) {
+                $name = $t('c2pa_check_review_' . $choice) . ' (' . $number . ')';
+                $links[] = $choice === $chosen
+                    ? '<strong data-c2pa-review-chosen="' . $choice . '">' . $name . '</strong>'
+                    : '<a href="' . $e($address($reportUrl, $only ?? '', $choice)) . '">' . $name . '</a>';
+            }
+            $html .= '<p>' . implode(' | ', $links) . '</p>';
+        }
     }
 
     if ($shown === []) {
+        if ($review !== null && $review['to_review'] + $review['reviewed'] > 0) {
+            return $html . '</div>'; // the choice above says where they are
+        }
         return $html . '<p>' . $t($only === null ? 'c2pa_check_report_nothing' : 'c2pa_check_report_nothing_level')
             . '</p></div>';
     }
@@ -421,7 +470,7 @@ function c2pa_check_report_rows(
  * start like a spreadsheet formula gets a leading apostrophe.
  *
  * @param list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
- *     checked_at: string, level?: string|null}> $list
+ *     checked_at: string, level?: string|null, reviewed_at?: string}> $list
  */
 function c2pa_check_report_csv(array $list): string
 {
@@ -435,7 +484,7 @@ function c2pa_check_report_csv(array $list): string
 /** The CSV's header line, with CRLF. */
 function c2pa_check_report_csv_header(): string
 {
-    return "resource,verdict,personal_data,map_position_copied,checked_at,level\r\n";
+    return "resource,verdict,personal_data,map_position_copied,checked_at,level,reviewed_at\r\n";
 }
 
 /**
@@ -443,7 +492,7 @@ function c2pa_check_report_csv_header(): string
  * formula gets a leading apostrophe.
  *
  * @param array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
- *     checked_at: string, level?: string|null} $item
+ *     checked_at: string, level?: string|null, reviewed_at?: string} $item
  */
 function c2pa_check_report_csv_line(array $item): string
 {
@@ -463,6 +512,7 @@ function c2pa_check_report_csv_line(array $item): string
         $item['map'] ? 'yes' : 'no',
         $item['checked_at'],
         $item['level'] ?? '',
+        $item['reviewed_at'] ?? '',
     ])) . "\r\n";
 }
 
@@ -480,11 +530,12 @@ function c2pa_check_report_csv_write(
     $out,
     string $profile = 'general',
     ?string $only = null,
+    string $review = 'all',
 ): bool {
     fwrite($out, c2pa_check_report_csv_header());
     $report = c2pa_check_report_stream($page, $pageSize, 0, static function (array $item) use ($out): void {
         fwrite($out, c2pa_check_report_csv_line($item));
-    }, $profile, $only);
+    }, $profile, $only, $review);
     return $report !== null;
 }
 
@@ -497,6 +548,41 @@ function c2pa_check_report_chosen_level(mixed $value): ?string
     require_once __DIR__ . '/levels.php';
 
     return is_string($value) && in_array($value, C2PA_CHECK_LEVELS, true) ? $value : null;
+}
+
+/**
+ * SPEC-022 AC6: "reviewed" or "all" from the address; "open", what there is
+ * to review, for anything else.
+ */
+function c2pa_check_report_chosen_review(mixed $value): string
+{
+    return $value === 'reviewed' || $value === 'all' ? $value : 'open';
+}
+
+/**
+ * SPEC-022 AC7: $run with pages of which the rows say what has been reviewed
+ * (by $marks), and true. When $marks gives null once, the marks cannot be
+ * read: then $run again, with pages without them, and false.
+ *
+ * @template T
+ * @param callable(int, int): (array<mixed>|null)                          $page
+ * @param callable(array<mixed>): (array<mixed>|null)                      $marks
+ * @param callable(callable(int, int): (array<mixed>|null), bool): T       $run
+ * @return array{T, bool}
+ */
+function c2pa_check_report_with_marks(callable $page, callable $marks, callable $run): array
+{
+    $known = true;
+    $result = $run(static function (int $after, int $limit) use ($page, $marks, &$known): ?array {
+        $rows = $page($after, $limit);
+        if (!$known || !is_array($rows)) {
+            return $rows;
+        }
+        $marked = $marks($rows);
+        $known = is_array($marked);
+        return $marked ?? $rows;
+    }, true);
+    return $known ? [$result, true] : [$run($page, false), false];
 }
 
 /** SPEC-020 AC3: the file name of the CSV, of the library or of one collection. */

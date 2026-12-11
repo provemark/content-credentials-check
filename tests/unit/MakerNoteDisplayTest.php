@@ -120,7 +120,7 @@ final class MakerNoteDisplayTest extends TestCase
         self::assertSame(['file' => 1, 'credentials' => 0], $report['categories']['maker_note']);
         self::assertSame(['file' => 1, 'credentials' => 0], $report['categories']['embedded_image']);
         self::assertSame(
-            "9,none,device_serial:file;maker_note:file;embedded_image:file,no,2026-12-09 12:00:00,medium\r\n",
+            "9,none,device_serial:file;maker_note:file;embedded_image:file,no,2026-12-09 12:00:00,medium,\r\n",
             c2pa_check_report_csv_line($report['list'][0])
         );
         $scope = ['in_scope' => 1, 'checked' => 1, 'not_checked' => 0, 'without_file' => 0];

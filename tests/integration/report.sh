@@ -164,7 +164,8 @@ exp = json.loads(sys.argv[2])["list"]
 lines = raw.split("\r\n")
 assert lines[-1] == "", "ends with CRLF"
 rows = list(csv.reader(lines[:-1], strict=True))
-assert rows[0] == ["resource", "verdict", "personal_data", "map_position_copied", "checked_at", "level"], rows[0]
+assert rows[0] == ["resource", "verdict", "personal_data", "map_position_copied", "checked_at", "level",
+                   "reviewed_at"], rows[0]
 assert rows[1:] == exp, "rows differ from the expected list"
 for r in rows[1:]:
     assert re.fullmatch(r"\d+", r[0]) and r[3] in ("yes", "no"), r

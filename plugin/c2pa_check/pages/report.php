@@ -46,24 +46,34 @@ $c2pa_check_chosen = c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null);
 // SPEC-019 AC7: ?level=high, medium or low; anything else is no choice
 $c2pa_check_only = c2pa_check_report_chosen_level(getval('level', ''));
 
+// SPEC-022 AC6: ?review=reviewed or all; anything else: what there is to
+// review. From the address only, as above.
+$c2pa_check_review = c2pa_check_report_chosen_review($_GET['review'] ?? null);
+
 if (getval('format', '') === 'csv') {
     // SPEC-010 AC4/AC6: written to a buffer (2 MiB in memory, the rest in a
     // temporary file removed at the end of the request) and sent only when
     // every page was read; otherwise the header line only, as SPEC-006 sends
     // when its query fails.
     $c2pa_check_buffer = fopen('php://temp/maxmemory:2097152', 'w+');
-    $c2pa_check_complete = $c2pa_check_buffer !== false
-        && c2pa_check_report_csv_write(
-            $c2pa_check_page,
-            1000,
-            $c2pa_check_buffer,
-            $c2pa_check_chosen,
-            $c2pa_check_only
-        );
+    [$c2pa_check_complete] = $c2pa_check_buffer === false ? [false] : c2pa_check_report_with_marks(
+        $c2pa_check_page,
+        c2pa_check_report_rows_marked(...),
+        static fn (callable $page, bool $known): bool => ftruncate($c2pa_check_buffer, 0)
+            && rewind($c2pa_check_buffer)
+            && c2pa_check_report_csv_write(
+                $page,
+                1000,
+                $c2pa_check_buffer,
+                $c2pa_check_chosen,
+                $c2pa_check_only,
+                $known ? $c2pa_check_review : 'all'
+            )
+    );
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="' . c2pa_check_report_csv_name($c2pa_check_ref) . '"');
     header('X-Content-Type-Options: nosniff');
-    if ($c2pa_check_complete && rewind($c2pa_check_buffer)) {
+    if ($c2pa_check_complete && $c2pa_check_buffer !== false && rewind($c2pa_check_buffer)) {
         fpassthru($c2pa_check_buffer);
     } else {
         echo c2pa_check_report_csv_header();
@@ -74,13 +84,18 @@ if (getval('format', '') === 'csv') {
     exit();
 }
 
-$c2pa_check_streamed = c2pa_check_report_stream(
+[$c2pa_check_streamed, $c2pa_check_known] = c2pa_check_report_with_marks(
     $c2pa_check_page,
-    1000,
-    1000,
-    null,
-    $c2pa_check_chosen,
-    $c2pa_check_only
+    c2pa_check_report_rows_marked(...),
+    static fn (callable $page, bool $known): ?array => c2pa_check_report_stream(
+        $page,
+        1000,
+        1000,
+        null,
+        $c2pa_check_chosen,
+        $c2pa_check_only,
+        $known ? $c2pa_check_review : 'all'
+    )
 );
 $c2pa_check_report = $c2pa_check_streamed ?? c2pa_check_report_build([]);
 
@@ -101,6 +116,8 @@ echo '<div class="BasicsBox c2pa-check-report">'
         ? '<p data-c2pa-report-rows="unreadable">'
             . escape($c2pa_check_lang['c2pa_check_report_rows_unreadable'] ?? '') . '</p>'
         : '')
+    . ($c2pa_check_known ? '' : '<p data-c2pa-review="unreadable">'
+        . escape($c2pa_check_lang['c2pa_check_review_unknown'] ?? '') . '</p>')
     // SPEC-020 AC6: the heading has said that the collection is empty
     . ($c2pa_check_empty ? '' : c2pa_check_report_summary($c2pa_check_scope, $c2pa_check_report, $c2pa_check_lang)
     . c2pa_check_report_rows(
@@ -111,7 +128,9 @@ echo '<div class="BasicsBox c2pa-check-report">'
         $c2pa_check_url . '?format=csv' . ($c2pa_check_ref === null ? '' : '&collection=' . $c2pa_check_ref),
         $c2pa_check_report['listed'],
         $c2pa_check_only,
-        $c2pa_check_url . ($c2pa_check_ref === null ? '' : '?collection=' . $c2pa_check_ref)
+        $c2pa_check_url . ($c2pa_check_ref === null ? '' : '?collection=' . $c2pa_check_ref),
+        !$c2pa_check_known || $c2pa_check_streamed === null ? null : ['chosen' => $c2pa_check_review,
+            'to_review' => $c2pa_check_report['to_review'], 'reviewed' => $c2pa_check_report['reviewed']]
     ))
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';

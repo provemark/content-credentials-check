@@ -136,7 +136,7 @@ final class RightsDisplayTest extends TestCase
         self::assertSame(['file' => 1, 'credentials' => 1], $report['categories']['rights']);
         self::assertCount(1, $report['list'], 'a resource with rights only is listed');
         self::assertSame(
-            "5,valid,rights:file+manifest,no,2026-12-09 12:00:00,low\r\n",
+            "5,valid,rights:file+manifest,no,2026-12-09 12:00:00,low,\r\n",
             c2pa_check_report_csv_line($report['list'][0])
         );
         $scope = ['in_scope' => 2, 'checked' => 2, 'not_checked' => 0, 'without_file' => 0];

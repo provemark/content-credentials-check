@@ -71,7 +71,7 @@ panel_level() {
 # csv_level <resource> [extra query]: the level in the CSV; nothing when not listed
 csv_level() {
     get "$admin_jar" "$tmp/report.csv" "$report_url?format=csv${2:-}"
-    tr -d '\r' < "$tmp/report.csv" | grep -E "^\"?$1\"?," | awk -F, '{gsub(/"/, "", $NF); print $NF}'
+    tr -d '\r' < "$tmp/report.csv" | grep -E "^\"?$1\"?," | awk -F, '{gsub(/"/, "", $NF); print $(NF-1)}'
 }
 
 rs_login "$admin_jar" "$username" "$password"

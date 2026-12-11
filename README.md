@@ -64,8 +64,10 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   choice takes effect at once; nothing has to be checked again.
 - **The report** (linked from the setup page) counts resources per verdict
   per kind of personal data and per level, lists the resources that need
-  attention, all of them or those of one level, and offers the list as CSV
-  (the last column is the level). The report of one collection is in the
+  attention, and offers the list as CSV. It begins with the resources that
+  are still to be reviewed; one can also choose the reviewed ones or all, and
+  one level. The CSV has the same resources, with the level and the date of
+  the review as its last columns. The report of one collection is in the
   menu with that collection's actions. It contains resource numbers, fixed words and
   dates only.
 - When a resource is deleted, its rows are deleted too.
