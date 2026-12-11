@@ -2109,3 +2109,19 @@ README are where the disclosure lives.
   because ResourceSpace passes each plugin only its own list. Not looked at
   in a browser.
 - Decided by Maurice: approved step 2.
+
+## 2026-12-11 — Draft SPEC-021: data after the end of the image
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a draft of SPEC-021.
+- Produced: `specs/SPEC-021-data-after-the-image.md`, status draft, AC1 to
+  AC8, five blocking open questions.
+- Measured: what ExifTool 12.76 reports about data after a JPEG, PNG, WebP
+  and GIF, and its memory for 60 MB of it; 240 JPEG files in the verifier's
+  repository, of which 5 hold data after the image, 2 of them from cameras
+  and explained by images the file announces. SPEC-014's "no tag" proved
+  true only as long as the tag is not asked for.
+- Reasoned: reporting every byte after the image would mark ordinary camera
+  files; three of the five files were made for a test, so two cameras are
+  little evidence.
+- Decided by Maurice: asked for the draft, not yet approved.
