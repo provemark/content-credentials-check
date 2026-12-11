@@ -2360,3 +2360,21 @@ README are where the disclosure lives.
   log switched on this may undo SPEC-018. Not changed here: it needs a
   decision.
 - Decided by Maurice: approved amendment 1.
+
+## 2026-12-11 — SPEC-024 step 2: the link and the title
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 2 of SPEC-024.
+- Produced: the link in the report, the title above the results, the texts
+  in English and Dutch, `tests/unit/SearchPageTest.php`; a correction of
+  step 1; status implemented.
+- Measured: red first: 21 of 23 unit tests and 10 integration checks. Then
+  778 unit tests and the full check passed. 27 mutations, 24 caught; for one
+  a test was added, one changes nothing, and one (the link in the report of
+  a collection) is tested by `tests/integration/search.sh` only.
+- Measured, a fault of step 1: the search page of ResourceSpace puts a comma
+  between words, so a search with a further word found nothing there. The
+  tests of step 1 searched with a further word below that page only. Seen
+  red, corrected, and tested on the page.
+- Reasoned: nothing new. Not yet looked at in a browser.
+- Decided by Maurice: approved step 2.

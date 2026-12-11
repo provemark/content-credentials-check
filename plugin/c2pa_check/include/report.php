@@ -361,6 +361,7 @@ function c2pa_check_report_summary(?array $scope, array $report, array $lang): s
  * @param string $reportUrl the report page, for the choice of a level; '': no choice is shown
  * @param array{chosen: string, to_review: int, reviewed: int}|null $review SPEC-022: the choice of what has been
  *     reviewed; null: it is not known, and no choice is shown
+ * @param string $searchUrl SPEC-024: ResourceSpace's search, up to what is searched for; '': no link to it
  */
 function c2pa_check_report_rows(
     array $list,
@@ -372,6 +373,7 @@ function c2pa_check_report_rows(
     ?string $only = null,
     string $reportUrl = '',
     ?array $review = null,
+    string $searchUrl = '',
 ): string {
     require_once __DIR__ . '/levels.php';
 
@@ -412,6 +414,11 @@ function c2pa_check_report_rows(
                 : '<a href="' . $e($address($reportUrl, $level, $chosen)) . '">' . $name . '</a>';
         }
         $html .= '<p>' . $t('c2pa_check_report_col_level') . ': ' . implode(' | ', $links) . '</p>';
+
+        if ($only !== null && $searchUrl !== '') {
+            $html .= '<p><a href="' . $e($searchUrl . '%21c2pa' . $only) . '">' . $t('c2pa_check_search_link')
+                . '</a> ' . $t('c2pa_check_search_note') . '</p>';
+        }
 
         if ($review !== null) {
             $numbers = ['open' => $review['to_review'], 'reviewed' => $review['reviewed'],

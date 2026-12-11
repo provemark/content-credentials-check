@@ -104,3 +104,26 @@ function HookC2pa_checkAllAddspecialsearch( // phpcs:ignore PSR1.Methods.CamelCa
     require_once __DIR__ . '/../include/search.php';
     return c2pa_check_search_query($search, $select, $sql_join, $sql_filter);
 }
+
+/**
+ * SPEC-024 AC6: fired by include/search_title_processing.php, which makes
+ * the title above the results of a search, in the global $search_title.
+ */
+function HookC2pa_checkAllAddspecialsearchtitle(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    $search = $GLOBALS['search'] ?? null;
+    if (!is_string($search) || !str_starts_with(ltrim($search), '!c2pa')) {
+        return;
+    }
+    require_once __DIR__ . '/../include/search.php';
+    $lang = is_array($GLOBALS['lang'] ?? null) ? $GLOBALS['lang'] : [];
+    $title = c2pa_check_search_allowed() ? c2pa_check_search_title($search, $lang) : null;
+    if ($title !== null) {
+        $url = is_string($GLOBALS['search_url'] ?? null) ? $GLOBALS['search_url'] : '';
+        // as ResourceSpace writes the titles of its own special searches
+        $GLOBALS['search_title'] = '<div class="BreadcrumbsBox BreadcrumbsBoxSlim BreadcrumbsBoxTheme">'
+            . '<div class="SearchBreadcrumbs"><a href="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '" onClick="return CentralSpaceLoad(this,true);">'
+            . htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a></div></div> ';
+    }
+}

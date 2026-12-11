@@ -46,6 +46,59 @@ function c2pa_check_search_allowed(): bool
 }
 
 /**
+ * What a search asks for: a verdict, a level or a kind of personal data, by
+ * this plugin's own name for it; null when it is not one of its searches.
+ *
+ * @return array{'verdict'|'level'|'kind', string}|null
+ */
+function c2pa_check_search_asked(string $search): ?array
+{
+    require_once __DIR__ . '/levels.php';
+
+    // ResourceSpace's search page puts a comma between words (refine_searchstring())
+    $word = preg_split('/,?\s/', trim($search), 2)[0] ?? '';
+    foreach (['invalid', 'expired'] as $verdict) {
+        if ($word === '!c2pa' . $verdict) {
+            return ['verdict', $verdict];
+        }
+    }
+    foreach (C2PA_CHECK_LEVELS as $level) {
+        if ($word === '!c2pa' . $level) {
+            return ['level', $level];
+        }
+    }
+    foreach (array_keys(C2PA_CHECK_PROFILES['general']) as $kind) {
+        if ($word === '!c2pakind:' . $kind) {
+            return ['kind', $kind];
+        }
+    }
+    return null;
+}
+
+/**
+ * AC6: what is searched for, in words; null when it is not one of the
+ * plugin's searches.
+ *
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_search_title(string $search, array $lang): ?string
+{
+    $asked = c2pa_check_search_asked($search);
+    if ($asked === null) {
+        return null;
+    }
+    [$by, $value] = $asked;
+    $t = static fn (string $key): string => is_string($lang[$key] ?? null) ? $lang[$key] : $key;
+    $prefix = ['verdict' => 'c2pa_check_report_verdict_', 'level' => 'c2pa_check_level_',
+        'kind' => 'c2pa_check_category_'][$by];
+    return str_replace(
+        '%s',
+        $t($prefix . $value),
+        $t($by === 'verdict' ? 'c2pa_check_search_credentials' : 'c2pa_check_search_personal')
+    );
+}
+
+/**
  * The numbers of the resources that a search asks for, as a query; null when
  * it is not one of the plugin's searches, or nothing can be found. No text
  * from the search is in it.
@@ -56,33 +109,27 @@ function c2pa_check_search_resources(string $search): ?array
 {
     require_once __DIR__ . '/levels.php';
 
-    $word = preg_split('/\s/', trim($search), 2)[0] ?? '';
+    [$by, $value] = c2pa_check_search_asked($search) ?? ['', ''];
     $tables = 'SELECT v.resource FROM c2pa_check_verification v'
         . ' JOIN c2pa_check_privacy p ON p.resource = v.resource WHERE ';
 
-    $verdict = ['!c2painvalid' => 'invalid', '!c2paexpired' => 'expired'][$word] ?? null;
-    if ($verdict !== null) {
-        return ['sql' => $tables . 'v.status = ?', 'parameters' => ['s', $verdict]];
+    if ($by === 'verdict') {
+        return ['sql' => $tables . 'v.status = ?', 'parameters' => ['s', $value]];
     }
 
     $profile = c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null);
     $wanted = [];
     $higher = [];
-    $level = ['!c2pahigh' => 'high', '!c2pamedium' => 'medium', '!c2palow' => 'low'][$word] ?? null;
-    if ($level !== null) {
+    if ($by === 'level') {
         foreach (C2PA_CHECK_LEVELS as $of) {
-            if ($of === $level) {
+            if ($of === $value) {
                 $wanted = c2pa_check_search_kinds($profile, $of);
                 break;
             }
             array_push($higher, ...c2pa_check_search_kinds($profile, $of));
         }
-    } else {
-        foreach (array_keys(C2PA_CHECK_PROFILES['general']) as $kind) {
-            if ($word === '!c2pakind:' . $kind) {
-                $wanted = [$kind];
-            }
-        }
+    } elseif ($by === 'kind') {
+        $wanted = [$value];
     }
     if ($wanted === []) {
         return null;

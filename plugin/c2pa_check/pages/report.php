@@ -130,7 +130,9 @@ echo '<div class="BasicsBox c2pa-check-report">'
         $c2pa_check_only,
         $c2pa_check_url . ($c2pa_check_ref === null ? '' : '?collection=' . $c2pa_check_ref),
         !$c2pa_check_known || $c2pa_check_streamed === null ? null : ['chosen' => $c2pa_check_review,
-            'to_review' => $c2pa_check_report['to_review'], 'reviewed' => $c2pa_check_report['reviewed']]
+            'to_review' => $c2pa_check_report['to_review'], 'reviewed' => $c2pa_check_report['reviewed']],
+        // SPEC-024 AC5: a search is of the library
+        $c2pa_check_ref === null ? $c2pa_check_base . 'pages/search.php?search=' : ''
     ))
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';

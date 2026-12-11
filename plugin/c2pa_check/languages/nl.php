@@ -255,3 +255,10 @@ $lang['c2pa_check_values_changed'] = 'Het bestand is gewijzigd sinds de laatste 
 $lang['c2pa_check_values_incomplete'] = 'Niet alle waarden konden worden gelezen.';
 $lang['c2pa_check_values_none'] = 'In dit bestand zijn geen persoonsgegevens gevonden.';
 $lang['c2pa_check_values_back'] = 'Terug naar de bron';
+
+// SPEC-024: searches in ResourceSpace. Wording as approved.
+$lang['c2pa_check_search_link'] = 'Tonen in ResourceSpace';
+$lang['c2pa_check_search_note'] = 'Gearchiveerde bronnen, en andere die een gewone zoekopdracht overslaat, '
+    . 'worden niet getoond.';
+$lang['c2pa_check_search_personal'] = 'Persoonsgegevens: %s';
+$lang['c2pa_check_search_credentials'] = 'Content Credentials: %s';

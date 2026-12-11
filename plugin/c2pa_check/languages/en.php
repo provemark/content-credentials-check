@@ -245,3 +245,9 @@ $lang['c2pa_check_values_changed'] = 'The file has changed since the last check.
 $lang['c2pa_check_values_incomplete'] = 'The values could not all be read.';
 $lang['c2pa_check_values_none'] = 'No personal data was found in this file.';
 $lang['c2pa_check_values_back'] = 'Back to the resource';
+
+// SPEC-024: searches in ResourceSpace. Wording as approved.
+$lang['c2pa_check_search_link'] = 'Show in ResourceSpace';
+$lang['c2pa_check_search_note'] = 'Archived resources, and others that a normal search leaves out, are not shown.';
+$lang['c2pa_check_search_personal'] = 'Personal data: %s';
+$lang['c2pa_check_search_credentials'] = 'Content Credentials: %s';

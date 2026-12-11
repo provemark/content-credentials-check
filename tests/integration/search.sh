@@ -267,6 +267,46 @@ check "AC2 edit all opens for exactly those found" eq "$(selected "$tmp/edit.htm
 page "$admin_jar" edit-wrong.html "$edit%21c2pakind%3Alocatoin" >/dev/null
 check "AC10 edit all does not open for a misspelt kind" eq "$(selected "$tmp/edit-wrong.html")" ""
 
+# --- AC5: the link in the report ---
+report() { curl -s -b "$admin_jar" -o "$tmp/$1" "$rs_url/plugins/$plugin/pages/report.php?$2"; }
+report level.html 'level=medium&language=en'
+report level-nl.html 'level=high&language=nl'
+report all.html 'language=en'
+link="$(grep -oE '<a href="[^"]*">Show in ResourceSpace</a>' "$tmp/level.html" | cut -d'"' -f2)"
+check "AC5 the link of a chosen level" eq "$link" "/pages/search.php?search=%21c2pamedium"
+check "AC5 it opens the search" eq "$(page "$admin_jar" link.html "${link#/pages/}")" "200"
+check "AC5 and finds resources" eq "$(( $(shown "$tmp/link.html") > 0 ))" "1"
+check "AC5 it says what is not shown" grep -qF 'Archived resources, and others that a normal search leaves out, are not shown.' "$tmp/level.html"
+check "AC5 the link in Dutch" grep -qF 'search=%21c2pahigh">Tonen in ResourceSpace</a>' "$tmp/level-nl.html"
+check "AC5 no link without a level" eq "$(grep -c 'Show in ResourceSpace' "$tmp/all.html")" "0"
+rs_sql "INSERT INTO collection (name, user, created) SELECT 'C2PA search test', ref, NOW() FROM user WHERE username = '$username'"
+collection="$(rs_sql "SELECT MAX(ref) FROM collection WHERE name = 'C2PA search test'")"
+rs_sql "INSERT INTO collection_resource (collection, resource) VALUES ($collection, $r_personal)"
+report collection.html "collection=$collection&level=high&language=en"
+rs_sql "DELETE FROM collection_resource WHERE collection = $collection; DELETE FROM collection WHERE ref = $collection"
+check "AC5 the report of a collection opened" grep -q "data-c2pa-collection=\"$collection\"" "$tmp/collection.html"
+check "AC5 no link in it" eq "$(grep -c 'Show in ResourceSpace' "$tmp/collection.html")" "0"
+
+# --- AC6: the title ---
+title() { # $1 jar, $2 search, $3 language
+    page "$1" title.html "search.php?language=$3&search=$2" >/dev/null
+    grep -oE 'SearchBreadcrumbs"><a [^>]*>[^<]*' "$tmp/title.html" | head -1 | sed 's/.*>//'
+}
+check "AC6 the title of a level" eq "$(title "$admin_jar" '%21c2pahigh' en)" "Personal data: High"
+check "AC6 in Dutch" eq "$(title "$admin_jar" '%21c2pahigh' nl)" "Persoonsgegevens: Hoog"
+check "AC6 the title of a kind" eq "$(title "$admin_jar" '%21c2pakind%3Alocation' en)" "Personal data: GPS location"
+check "AC6 the title of a verdict" eq "$(title "$admin_jar" '%21c2painvalid' en)" "Content Credentials: Do not verify"
+check "AC6 with a further word" eq "$(title "$admin_jar" '%21c2pahigh+test' en)" "Personal data: High"
+check "AC6 another search keeps its title" eq "$(title "$admin_jar" '%21locked' en)" "Locked resources"
+check "AC10 no title for another user" eq "$(title "$user_jar" '%21c2pahigh' en)" ""
+
+# --- AC2: a further word on the page itself ---
+for q in '!c2pahigh' '!c2pakind:person_name'; do
+    page "$admin_jar" word.html "search.php?per_page=240&search=$(printf '%s' "$q" | sed 's/!/%21/; s/:/%3A/')+test" >/dev/null
+    check "AC2 $q with a further word, on the page" eq "$(shown "$tmp/word.html")" \
+        "$(search "$username" plain "$q test" | python3 -I -c 'import sys, json; print(len(*json.load(sys.stdin).values()))')"
+done
+
 # --- AC9: nothing is changed ---
 check "AC9 searching changed nothing" eq "$(tables_sum)" "$sum_before"
 

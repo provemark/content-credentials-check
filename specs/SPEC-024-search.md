@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | —                                                 |
@@ -141,13 +141,24 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
+| AC1 | `tests/unit/SearchTest.php` :: `ac1*`; `tests/integration/search.sh` (AC1) | `include/search.php` :: `c2pa_check_search_asked()`, `c2pa_check_search_resources()`; `hooks/all.php` :: `HookC2pa_checkAllAddspecialsearch()` |
+| AC2 | `tests/unit/SearchTest.php` :: `ac2*`; `tests/integration/search.sh` (AC2) | `include/search.php` :: `c2pa_check_search_query()` |
+| AC3 | replaced by AC10 | — |
+| AC4 | `tests/unit/SearchTest.php` :: `ac4*`; otherwise replaced by AC10 | `include/search.php` :: `c2pa_check_search_resources()` |
+| AC5 | `tests/unit/SearchPageTest.php` :: `ac5*`; `tests/integration/search.sh` (AC5) | `include/report.php` :: `c2pa_check_report_rows()`; `pages/report.php` |
+| AC6 | `tests/unit/SearchPageTest.php` :: `ac6*`; `tests/integration/search.sh` (AC6) | `include/search.php` :: `c2pa_check_search_title()`; `hooks/all.php` :: `HookC2pa_checkAllAddspecialsearchtitle()` |
+| AC7 | `tests/unit/SearchTest.php` :: `ac7*`; `tests/integration/search.sh` (AC7) | `include/search.php` :: `c2pa_check_search_readable()` |
+| AC8 | `tests/measurements/search.sh`; `docs/measurements/2026-12-11-special-search.md` | `include/search.php` :: `c2pa_check_search_resources()` |
+| AC9 | `tests/integration/search.sh` (AC9) | `include/search.php` |
+| AC10 (amendment 1) | `tests/unit/SearchTest.php` :: `ac10*`; `tests/unit/SearchPageTest.php` :: `ac10*`; `tests/integration/search.sh` (AC10) | `include/search.php` :: `c2pa_check_search_allowed()`, `c2pa_check_search_query()` |
+
+Steps 1 and 2 built 2026-12-11.
 
 ## Amendment 1 — a search that is not answered finds nothing
 
 | Field    | Value                         |
 |----------|-------------------------------|
-| Status   | approved                      |
+| Status   | implemented                   |
 | Proposed | 2026-12-11                    |
 | Approved | Maurice van Loon, 2026-12-11  |
 

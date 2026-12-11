@@ -149,6 +149,16 @@ final class SearchTest extends TestCase
         self::assertSame(self::found('!c2pahigh')->sql, self::found(' !c2pahigh')->sql);
     }
 
+    /** The search page puts a comma after each word (refine_searchstring()). */
+    #[Test]
+    public function ac2AFurtherWordAsTheSearchPageGivesIt(): void
+    {
+        foreach (['!c2pahigh', '!c2pakind:person_name', '!c2painvalid'] as $search) {
+            self::assertSame(self::found($search)->sql, self::found($search . ', boat')->sql);
+            self::assertSame(self::found($search)->parameters, self::found($search . ', boat')->parameters);
+        }
+    }
+
     #[Test]
     public function ac1ALevelWithoutKindsFindsNothing(): void
     {
