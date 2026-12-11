@@ -180,13 +180,20 @@
 }
 
 /* SPEC-023: the button, and the page with the values */
-.c2pa-check-values-form {
+/* two classes: outweighs ResourceSpace's margin of a form */
+.c2pa-check-panel .c2pa-check-values-form {
     clear: both;
     margin: 14px 10px 0;
 }
 
 .c2pa-check-values > li {
     margin-bottom: 16px;
+}
+
+/* three: outweighs ResourceSpace's ".BasicsBox p" */
+.c2pa-check-values-page .c2pa-check-values li p {
+    margin: 4px 0 0;
+    padding: 0;
 }
 
 .c2pa-check-values dl {

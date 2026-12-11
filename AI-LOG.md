@@ -2311,3 +2311,18 @@ README are where the disclosure lives.
 - Reasoned: that nothing is kept for a moment while the page is made. Not
   looked at in a browser.
 - Decided by Maurice: approved step 2 and the amendment.
+
+## 2026-12-11 — SPEC-023 in the browser; SPEC-024 drafted
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: look at SPEC-023's screens in the browser; draft SPEC-024.
+- Produced: the button's margin and the spacing of the page with values in
+  `css/style.css`; `specs/SPEC-024-search.md`, status draft, no code for it.
+- Measured: in Chrome, in Dutch, with one test resource: the button, the
+  page, the values and the way back were right; the margin was not (a form's
+  margin of ResourceSpace's own won), and was after the change. The full
+  check passed. Not looked at: the messages of the page.
+- Reasoned: how ResourceSpace's special searches work was read in its
+  source, not run.
+- Decided by Maurice: approved looking at the screens. SPEC-024 awaits a
+  decision.
