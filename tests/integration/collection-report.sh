@@ -152,6 +152,9 @@ check "AC3 a link to the report of the library" \
 # --- AC5, AC10 ---
 check "AC5 one not yet checked" grep -q 'data-c2pa-collection-not-checked="1"' "$tmp/c.html"
 check "AC10 the name is text" grep -qF '<bdi>&lt;b&gt;Test&lt;/b&gt; &amp; set</bdi>' "$tmp/c.html"
+own="$(rs_sql "SELECT c.ref FROM collection c JOIN user u ON u.ref = c.user WHERE u.username = 'admin' AND c.name = 'Default Collection' LIMIT 1")"
+get "$admin_jar" "$tmp/own.html" "$report_url?collection=$own&language=nl" >/dev/null
+check "AC10 a name that ResourceSpace gives, in Dutch" grep -qF "<bdi>Standard collectie</bdi> ($own)" "$tmp/own.html"
 check "AC10 the name is not in the CSV" not grep -q 'Test' "$tmp/c.csv"
 
 # --- AC6 ---

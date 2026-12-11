@@ -116,6 +116,7 @@ $lang['c2pa_check_map_warning'] = 'The GPS location in this file has been copied
 // SPEC-006: scan of the existing library and the report
 $lang['c2pa_check_scan_title'] = 'Existing resources';
 $lang['c2pa_check_scan_not_checked'] = '%n resources are not yet checked.';
+$lang['c2pa_check_scan_not_checked_one'] = '1 resource is not yet checked.';
 $lang['c2pa_check_scan_all_checked'] = 'All resources are checked.';
 $lang['c2pa_check_scan_unknown'] = 'The number of resources not yet checked could not be read.';
 $lang['c2pa_check_scan_cron'] = 'Resources that were there before the plugin are checked when ResourceSpace\'s '
@@ -220,3 +221,4 @@ $lang['c2pa_check_collection_empty'] = 'This collection holds no resources itsel
 // SPEC-021: data after the end of the image. Wording as approved.
 $lang['c2pa_check_category_after_image'] = 'Data after the image (may be a video or another file)';
 $lang['c2pa_check_advice_after_image'] = 'Check what this is; the picture does not show it.';
+$lang['c2pa_check_where_in_file'] = 'in the file'; // amendment 1

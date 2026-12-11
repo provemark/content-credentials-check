@@ -116,6 +116,19 @@ final class CollectionReportTest extends TestCase
     }
 
     #[Test]
+    public function ac10TheNameIsTheOneResourceSpaceShows(): void
+    {
+        FakeResourceSpace::$collections = [
+            1 => ['name' => 'Default Collection', 'readable' => true],
+            12 => ['name' => '<b>"x"</b> &amp; \'y\'', 'readable' => true],
+        ];
+
+        self::assertSame(['ref' => 1, 'name' => 'Standard collectie'], c2pa_check_report_collection('1'));
+        // the heading escapes it, so here it is text and not HTML
+        self::assertSame(['ref' => 12, 'name' => '<b>"x"</b> &amp; \'y\''], c2pa_check_report_collection('12'));
+    }
+
+    #[Test]
     public function ac4AnythingElseIsNoCollection(): void
     {
         FakeResourceSpace::$collections = [

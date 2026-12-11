@@ -77,8 +77,9 @@ function c2pa_check_report_collection(mixed $value): ?array
         if (!is_array($collection)) {
             return null;
         }
-        $name = $collection['name'] ?? null;
-        return ['ref' => $ref, 'name' => is_string($name) ? i18n_get_translated($name) : ''];
+        // as ResourceSpace shows it; it gives HTML, and the page escapes the name itself
+        $name = i18n_get_collection_name($collection);
+        return ['ref' => $ref, 'name' => htmlspecialchars_decode($name, ENT_QUOTES)];
     });
 }
 

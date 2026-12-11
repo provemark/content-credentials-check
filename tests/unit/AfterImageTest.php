@@ -347,6 +347,9 @@ final class AfterImageTest extends TestCase
         ],
     ];
 
+    /** Amendment 1. */
+    private const IN_THE_FILE = ['en' => 'in the file', 'nl' => 'in het bestand'];
+
     /** @return array<string, string> */
     private static function lang(string $language): array
     {
@@ -376,7 +379,7 @@ final class AfterImageTest extends TestCase
                 $html = c2pa_check_render_panel(null, $lang, true, self::privacy(), null, null, '', $profile);
                 self::assertStringContainsString(
                     '<li data-category="after_image"><strong>' . $wording['category'] . '</strong>: '
-                        . $lang['c2pa_check_where_file']
+                        . self::IN_THE_FILE[$language]
                         . ' <span class="c2pa-check-level" data-c2pa-level="' . $level . '">',
                     $html
                 );
@@ -412,6 +415,25 @@ final class AfterImageTest extends TestCase
             self::assertStringContainsString(
                 '<th>' . $wording['category'] . '</th><td data-count="after_image-file">1</td>',
                 $summary
+            );
+        }
+    }
+
+    #[Test]
+    public function ac5TheListOfTheReport(): void
+    {
+        require_once self::PLUGIN . '/include/report.php';
+        $report = c2pa_check_report_build([['ref' => '9', 'status' => 'none', 'pstatus' => 'done',
+            'findings' => self::privacy()['findings'], 'geo_lat' => null, 'geo_long' => null,
+            'verified_at' => '2026-12-11 12:00:00']]);
+        foreach (self::WORDING as $language => $wording) {
+            $lang = self::lang($language);
+            $html = c2pa_check_report_rows($report['list'], $lang, 10, '/v?ref=', '/c');
+            self::assertStringContainsString($wording['category'] . ': ' . self::IN_THE_FILE[$language] . '<', $html);
+            self::assertStringContainsString(
+                $lang['c2pa_check_category_embedded_image'] . ': ' . $lang['c2pa_check_where_file'] . '<',
+                $html,
+                'the other kinds as they were'
             );
         }
     }

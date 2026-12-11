@@ -89,3 +89,12 @@ function c2pa_check_profile_to_save(bool $active, mixed $method, mixed $posted):
     return $active && $method === 'POST' && is_string($posted) && isset(C2PA_CHECK_PROFILES[$posted])
         ? $posted : null;
 }
+
+/**
+ * SPEC-021 amendment 1: the language key of the place of a finding. Data
+ * after the image are in the file, but not in its metadata.
+ */
+function c2pa_check_where_key(string $category, string $place): string
+{
+    return 'c2pa_check_where_' . ($category === 'after_image' ? 'in_file' : $place);
+}

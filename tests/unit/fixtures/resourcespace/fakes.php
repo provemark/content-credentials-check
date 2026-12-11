@@ -144,3 +144,10 @@ function i18n_get_translated($text, $i18n_split_keywords = true)
 {
     return $text;
 }
+
+// ResourceSpace gives HTML, with the names it makes itself in the user's language
+function i18n_get_collection_name($mixedcollection, $index = 'name')
+{
+    $name = $mixedcollection[$index] ?? '';
+    return htmlspecialchars($name === 'Default Collection' ? 'Standard collectie' : $name, ENT_QUOTES | ENT_SUBSTITUTE);
+}

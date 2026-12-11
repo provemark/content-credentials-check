@@ -381,7 +381,10 @@ function c2pa_check_report_rows(
         $lines = [];
         foreach ($item['places'] as $category => $where) {
             $lines[] = $t('c2pa_check_category_' . $category) . ': '
-                . implode(', ', array_map(static fn (string $p): string => $t('c2pa_check_where_' . $p), $where));
+                . implode(', ', array_map(
+                    static fn (string $p): string => $t(c2pa_check_where_key($category, $p)),
+                    $where
+                ));
         }
         $html .= '<tr data-resource="' . $ref . '" data-verdict="' . $e($item['verdict'])
             . '" data-map="' . ($item['map'] ? 'yes' : 'no')

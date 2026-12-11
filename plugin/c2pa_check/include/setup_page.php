@@ -127,11 +127,8 @@ function c2pa_check_render_scan_status(
         $text = $t('c2pa_check_scan_all_checked');
     } else {
         $state = (string) $notChecked;
-        $text = $e(str_replace(
-            '%n',
-            (string) $notChecked,
-            is_string($lang['c2pa_check_scan_not_checked'] ?? null) ? $lang['c2pa_check_scan_not_checked'] : '%n'
-        ));
+        $key = $notChecked === 1 ? 'c2pa_check_scan_not_checked_one' : 'c2pa_check_scan_not_checked';
+        $text = $e(str_replace('%n', (string) $notChecked, is_string($lang[$key] ?? null) ? $lang[$key] : '%n'));
     }
 
     $line = static function (?int $number, string $attribute, string $key) use ($e, $t, $lang): string {

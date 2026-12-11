@@ -82,7 +82,7 @@ done
 
 # --- AC5: shown ---
 page() { curl -s -b "$1" -o "$2" "$rs_url/pages/view.php?ref=$shown&language=$3"; }
-line='<li data-category="after_image"><strong>Data after the image (may be a video or another file)</strong>: in the file metadata <span class="c2pa-check-level" data-c2pa-level="medium">'
+line='<li data-category="after_image"><strong>Data after the image (may be a video or another file)</strong>: in the file <span class="c2pa-check-level" data-c2pa-level="medium">'
 page "$admin_jar" "$tmp/admin-en.html" en
 check "AC5 admin: the finding and its level" grep -qF "$line" "$tmp/admin-en.html"
 check "AC5 admin: the advice" grep -qF 'Check what this is; the picture does not show it.' "$tmp/admin-en.html"
@@ -92,6 +92,7 @@ check "AC5 admin: in Dutch" \
 check "AC5 admin: the Dutch advice" \
     grep -qF 'Controleer wat dit is; op de afbeelding is het niet te zien.' "$tmp/admin-nl.html"
 page "$user_jar" "$tmp/user.html" en
+check "AC5 admin: where, in Dutch" grep -qF 'ander bestand zijn)</strong>: in het bestand <span' "$tmp/admin-nl.html"
 check "AC5 user: the verdict panel" grep -q 'data-c2pa-status=' "$tmp/user.html"
 check "AC5 user: nothing of the finding" not grep -q 'after_image\|Data after the image' "$tmp/user.html"
 report_url="$rs_url/plugins/$plugin/pages/report.php"

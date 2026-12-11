@@ -279,7 +279,7 @@ function c2pa_check_render_privacy(
         $parts = [];
         foreach ($places as $place) {
             if (isset($where[$category][$place])) {
-                $parts[] = $t('c2pa_check_where_' . $place);
+                $parts[] = $t(c2pa_check_where_key($category, $place));
                 $inCredentials = $inCredentials || $place !== 'file';
                 $inFile = $inFile || $place === 'file';
             }

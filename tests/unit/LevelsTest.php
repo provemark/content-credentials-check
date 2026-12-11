@@ -192,7 +192,7 @@ final class LevelsTest extends TestCase
                 $e = static fn (string $key): string => htmlspecialchars($lang[$key] ?? '?', ENT_QUOTES);
                 self::assertStringContainsString(
                     '<li data-category="' . $category . '"><strong>' . $e('c2pa_check_category_' . $category)
-                        . '</strong>: ' . $e('c2pa_check_where_file')
+                        . '</strong>: ' . $e('c2pa_check_where_' . ($category === 'after_image' ? 'in_file' : 'file'))
                         . ' <span class="c2pa-check-level" data-c2pa-level="' . $level . '">'
                         . $e('c2pa_check_level_' . $level) . '</span>'
                         . '<span class="c2pa-check-advice">' . $e('c2pa_check_advice_' . $category) . '</span></li>',

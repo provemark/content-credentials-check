@@ -173,5 +173,17 @@ function i18n_get_translated($text)
 {
 }
 
+/**
+ * include/language_functions.php: the name of a collection as ResourceSpace
+ * shows it, escaped for HTML.
+ *
+ * @param array<string, mixed>|string|null $mixedcollection
+ * @param string $index
+ * @return string
+ */
+function i18n_get_collection_name($mixedcollection, $index = "name")
+{
+}
+
 /** include/definitions.php: the group "Advanced" in a menu with actions. */
 const ACTIONGROUP_ADVANCED = 6;

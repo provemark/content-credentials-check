@@ -170,3 +170,37 @@ Filled when status becomes `implemented`.
 | AC8 | `tests/measurements/after-image.sh`; `docs/measurements/2026-12-11-after-image.md` | `include/after_image.php` |
 
 Steps 1 and 2 built 2026-12-11.
+
+## Amendment 1 — where the data are
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | implemented                   |
+| Proposed | 2026-12-11                    |
+| Approved | Maurice van Loon, 2026-12-11  |
+
+The text above stays as the record of what was approved and built.
+
+### Problem
+
+Seen in the browser: the panel and the report say "Data after the image:
+in the file metadata". They are not in the metadata.
+
+### Change
+
+In the panel and in the report's list, the place of this kind is "in the
+file" / "in het bestand". Unchanged: the place of every other kind, the
+column heading of the report's table (it is for all kinds), the CSV and
+what is stored.
+
+### Acceptance criterion
+
+- **AC9 — The place** *(unit and integration)*
+  - The panel and the report's list give "in the file" / "in het bestand"
+    for this kind, and for another kind what they gave before.
+
+### Traceability
+
+| Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
+|----------------------|-----------------------------|----------------------|
+| AC9 | `tests/unit/AfterImageTest.php` :: `ac5ThePanel`, `ac5TheListOfTheReport`; `tests/unit/LevelsTest.php`; `tests/integration/after-image.sh` (AC5) | `include/levels.php` :: `c2pa_check_where_key()`; `include/panel.php`; `include/report.php`; `languages/en.php`, `languages/nl.php` |

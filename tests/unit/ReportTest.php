@@ -23,10 +23,10 @@ final class ReportTest extends TestCase
     }
 
     /** @return array<string, string> */
-    private static function lang(): array
+    private static function lang(string $language = 'en'): array
     {
         $lang = [];
-        require __DIR__ . '/../../plugin/c2pa_check/languages/en.php';
+        require __DIR__ . '/../../plugin/c2pa_check/languages/' . $language . '.php';
         /** @var array<string, string> $lang */
         return $lang;
     }
@@ -278,6 +278,21 @@ final class ReportTest extends TestCase
         $html = c2pa_check_report_summary(null, c2pa_check_report_build([]), self::lang());
 
         self::assertStringContainsString('data-c2pa-report="unreadable"', $html);
+    }
+
+    #[Test]
+    public function ac9SetupLineForOneAndForMore(): void
+    {
+        $texts = [
+            'en' => [1 => '1 resource is not yet checked.', 2 => '2 resources are not yet checked.'],
+            'nl' => [1 => '1 bron is nog niet gecontroleerd.', 2 => '2 bronnen zijn nog niet gecontroleerd.'],
+        ];
+        foreach ($texts as $language => $byNumber) {
+            foreach ($byNumber as $number => $text) {
+                $html = c2pa_check_render_scan_status($number, self::lang($language), '/r');
+                self::assertStringContainsString($text, $html);
+            }
+        }
     }
 
     #[Test]

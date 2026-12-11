@@ -2169,3 +2169,25 @@ README are where the disclosure lives.
   finding was seen there.
 - Reasoned: nothing further. Not looked at in a browser.
 - Decided by Maurice: approved step 2.
+
+## 2026-12-11 — The screens in a browser; three texts corrected (SPEC-021 amendment 1)
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: look at the new screens in a browser, and correct what was found.
+- Produced: the place of data after the image is "in the file" (SPEC-021
+  amendment 1); the setup page says "1 resource is"; the report of a
+  collection shows its name as ResourceSpace does (SPEC-020).
+- Measured: the setup page, a resource's panel, the report and a
+  collection's menu were looked at in Chrome, partly in Dutch and partly in
+  English; no broken screen or error message seen. Not seen: the report of
+  a collection with resources, a CSV. 4 unit tests and 3 integration checks
+  failed first. In the full check (604 unit tests)
+  one check failed: "nothing was written" in `collection-report.sh`. That
+  test alone, run again, passed. Of 6 mutations
+  5 were caught; the other showed a condition that was not needed, removed.
+- Reasoned: somebody opened a resource in the browser in the same second
+  (the access log), and ResourceSpace then counts the view in the table that
+  the failed check compares. ResourceSpace's blue button at the lower left can cover the
+  setup page's Save button until one scrolls; left as it is.
+- Decided by Maurice: approved the look in the browser, the three texts and
+  the amendment.
