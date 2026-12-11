@@ -2394,3 +2394,22 @@ README are where the disclosure lives.
 - Reasoned: `%aantal` is a fault in ResourceSpace's own translation; its
   source was not looked up.
 - Decided by Maurice: approved looking at the screens.
+
+## 2026-12-11 — SPEC-018 with ResourceSpace's debug log on
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: find out whether an upload fails on a database error of the plugin
+  while ResourceSpace's debug log is on.
+- Produced: this entry only; no code.
+- Measured: `tests/integration/database-errors.sh` with the debug log on:
+  10 checks failed, among them both uploads (AC1, AC2). In the last full
+  check, without it, all passed. The debug log was switched off and removed
+  afterwards.
+- Measured: in a script, a failing query of the plugin ended the script
+  when ResourceSpace had not yet looked whether its debug log is on.
+- Reasoned: `debug()` in ResourceSpace 11.0 r30336 ends with
+  `unset($GLOBALS["use_error_exception"])`, which undoes the exception mode
+  that the plugin sets; the error then ends the request. SPEC-018 does not
+  hold while the debug log is on.
+- Decided by Maurice: approved the experiment. A change needs an amendment
+  to SPEC-018.
