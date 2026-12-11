@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -136,7 +136,7 @@ bytes after the image are compared with zero and not kept.
 
 ## Open questions
 
-All blocking; Maurice decides.
+All resolved by Maurice van Loon, 2026-12-11: as proposed.
 
 1. **Who looks for it.** Proposed: a small reader in the plugin. Asking
    ExifTool for `Trailer` is less code, but works for JPEG only, and takes

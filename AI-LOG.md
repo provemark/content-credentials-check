@@ -2125,3 +2125,13 @@ README are where the disclosure lives.
   files; three of the five files were made for a test, so two cameras are
   little evidence.
 - Decided by Maurice: asked for the draft, not yet approved.
+
+## 2026-12-11 — Approve SPEC-021
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: record the approval of SPEC-021.
+- Produced: status approved; the five blocking open questions resolved.
+- Decided by Maurice: approved SPEC-021 with the five proposals: a reader
+  of the plugin's own, for JPEG, PNG and WebP; announced images and zeros
+  do not count; level medium (General) and high (Source protection); and
+  the wording.
