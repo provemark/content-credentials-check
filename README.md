@@ -5,8 +5,9 @@ verifies the Content Credentials (C2PA) of uploaded files and tells
 administrators where files and their credentials hold personal data.
 
 The plugin is **read-only**: it never changes a resource file, a field, a
-map position or a setting of ResourceSpace. It stores its findings in two
-tables of its own, and one setting of its own: the profile.
+map position or a setting of ResourceSpace. It stores its findings, and which
+resources have been reviewed, in three tables of its own, and one setting of
+its own: the profile.
 
 **Status:** version 0.1, in development, not yet released. Tested with
 ResourceSpace 11.0 (SVN r30336) on Linux.
@@ -44,6 +45,9 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     name), with the note that this has not been confirmed;
   - a line when the installation's download settings can break the
     Content Credentials of the downloaded original.
+  - a button to mark the resource as reviewed, with who did it and when. The
+    mark no longer counts when the file changes or something new is found
+    in it, and can be taken away.
 - **Existing resources** are checked in the background by ResourceSpace's
   cron job (`batch/cron.php`), at most 300 seconds per run, lowest
   resource number first. Resources stored as "does not verify" with an
@@ -143,6 +147,8 @@ file metadata"), never the value itself, and are shown to administrators
 only. There is one exception: the organisation and name of the signer are
 copied from the certificate into the database, for as long as the resource
 exists, and shown to administrators only. That can be a person's name.
+The plugin also stores which ResourceSpace user marked a resource as
+reviewed, and when; administrators see that on the resource's page.
 Deactivating the plugin leaves its tables in place. Nothing is written to
 logs. The plugin reads files as they are stored
 and sends nothing anywhere.

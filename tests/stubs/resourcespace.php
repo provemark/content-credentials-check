@@ -187,3 +187,18 @@ function i18n_get_collection_name($mixedcollection, $index = "name")
 
 /** include/definitions.php: the group "Advanced" in a menu with actions. */
 const ACTIONGROUP_ADVANCED = 6;
+
+/**
+ * include/resource_functions.php: 0 full, 1 restricted, 2 none, 99 no such resource.
+ *
+ * @param int|array<string, mixed> $resource
+ * @return int|string|bool
+ */
+function get_resource_access($resource)
+{
+}
+
+/** include/general_functions.php: sends the browser to a page of this ResourceSpace, and exits. */
+function redirect(string $url): never
+{
+}

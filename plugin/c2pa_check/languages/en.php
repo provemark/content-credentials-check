@@ -222,3 +222,11 @@ $lang['c2pa_check_collection_empty'] = 'This collection holds no resources itsel
 $lang['c2pa_check_category_after_image'] = 'Data after the image (may be a video or another file)';
 $lang['c2pa_check_advice_after_image'] = 'Check what this is; the picture does not show it.';
 $lang['c2pa_check_where_in_file'] = 'in the file'; // amendment 1
+
+// SPEC-022: a resource marked as reviewed. Wording as approved.
+$lang['c2pa_check_review_mark'] = 'Mark as reviewed';
+$lang['c2pa_check_review_done'] = 'Reviewed by %u on %d.';
+$lang['c2pa_check_review_remove'] = 'Take the mark away';
+$lang['c2pa_check_review_again'] = 'Reviewed before, but something new has been found since. Needs review again.';
+$lang['c2pa_check_review_changed'] = 'This resource has changed since the page was shown. Look at it again.';
+$lang['c2pa_check_review_former_user'] = 'a former user';

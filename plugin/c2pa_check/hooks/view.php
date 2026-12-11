@@ -42,6 +42,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
         $privacy = null;
         $resource = null;
         $downloads = null;
+        $review = '';
         if ($isAdmin) { // SPEC-003 AC9: administrators only, so others cause no query
             $privacyRows = c2pa_check_query(
                 'SELECT status, findings FROM c2pa_check_privacy WHERE resource = ?',
@@ -58,6 +59,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
                 $resource = null;
             }
             $downloads = c2pa_check_view_download_state(is_array($row) ? $row : null, $resource);
+            $review = c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource);
         }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
@@ -68,7 +70,8 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
             $downloads,
             (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
                 . 'plugins/c2pa_check/pages/setup.php',
-            c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null) // SPEC-019 AC9
+            c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null), // SPEC-019 AC9
+            $review
         );
     } catch (Throwable) {
         $html = '';
@@ -112,4 +115,52 @@ function c2pa_check_view_download_state(?array $row, ?array $resource): ?string
         return 'unknown';
     }
     return $causes === [] ? null : 'can-break';
+}
+
+/**
+ * SPEC-022 AC1: the line and the button to mark the resource as reviewed,
+ * from the rows that the panel shows. Empty when there is nothing to review,
+ * or when that or the mark cannot be read (AC7). Administrators only; the
+ * caller sets $use_error_exception.
+ *
+ * @param array<array-key, mixed>|null $row
+ * @param array<array-key, mixed>|null $privacy
+ * @param array<array-key, mixed>|null $resource
+ */
+function c2pa_check_view_review(int $ref, ?array $row, ?array $privacy, ?array $resource): string
+{
+    if ($row === null || $privacy === null || $resource === null) {
+        return '';
+    }
+    require_once __DIR__ . '/../include/review.php';
+    require_once __DIR__ . '/../include/review_data.php';
+
+    $state = c2pa_check_review_state([
+        'status' => $row['status'] ?? null,
+        'file_sha256' => $row['file_sha256'] ?? null,
+        'pstatus' => $privacy['status'] ?? null,
+        'findings' => $privacy['findings'] ?? null,
+        'geo_lat' => $resource['geo_lat'] ?? null,
+        'geo_long' => $resource['geo_long'] ?? null,
+    ]);
+    if ($state === null) {
+        return '';
+    }
+    try {
+        $mark = c2pa_check_review_mark($ref);
+    } catch (Throwable) {
+        return '';
+    }
+    ob_start();
+    generateFormToken('c2pa_check_review');
+    return c2pa_check_render_review(
+        $ref,
+        $state,
+        $mark,
+        $_GET['c2pa_check_review'] ?? null,
+        c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
+        (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
+            . 'plugins/c2pa_check/pages/review.php',
+        (string) ob_get_clean()
+    );
 }

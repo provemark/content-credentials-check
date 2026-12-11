@@ -21,6 +21,7 @@ declare(strict_types=1);
  *                                                (SPEC-013)); null: none
  * @param string                       $setupUrl  the plugin's setup page, linked from that line
  * @param string                       $profile   SPEC-019: the profile that gives the levels
+ * @param string                       $reviewHtml SPEC-022: what c2pa_check_render_review() gave; administrators only
  */
 function c2pa_check_render_panel(
     ?array $row,
@@ -31,6 +32,7 @@ function c2pa_check_render_panel(
     ?string $downloads = null,
     string $setupUrl = '',
     string $profile = 'general',
+    string $reviewHtml = '',
 ): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e($lang[$key] ?? $key);
@@ -111,6 +113,10 @@ function c2pa_check_render_panel(
     if ($isAdmin && $privacy !== null) {
         $breaks = in_array($status, ['trusted', 'valid', 'expired'], true);
         $html .= c2pa_check_render_privacy($privacy, $lang, $resource, $breaks, $profile);
+    }
+
+    if ($isAdmin) {
+        $html .= $reviewHtml;
     }
 
     $html .= '<div class="clearerleft"></div></div>';

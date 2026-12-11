@@ -2233,3 +2233,17 @@ README are where the disclosure lives.
   exit 0, 629 unit tests; 19 mutations, all caught.
 - Reasoned: nothing further.
 - Decided by Maurice: approved step 1.
+
+## 2026-12-11 — SPEC-022 step 2: the button on the resource's page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-022.
+- Produced: the line and the button in the panel, `pages/review.php`, and
+  `include/review_data.php`; the wording in English and Dutch; README.
+- Measured: 13 unit tests and 23 integration checks failed first. The
+  full check (646 unit tests) failed on one thing: `plugin-http.sh` has a list
+  of the pages that send one to the login, without the new one. Added; that
+  test and ShellCheck, run again, passed. Of 35 mutations 34 were caught; the other
+  showed a condition that changed nothing, and that code was rearranged.
+- Reasoned: nothing further. Not looked at in a browser.
+- Decided by Maurice: approved step 2.

@@ -166,3 +166,15 @@
     font-size: 0.9em;
     color: #5f5f5f;
 }
+
+/* SPEC-022: the mark that a resource has been reviewed */
+.c2pa-check-review {
+    margin: 14px 10px 0;
+    padding-top: 10px;
+    border-top: 1px solid #e5e5e5;
+}
+
+/* two classes: outweighs ResourceSpace's ".RecordPanel p { padding: 0 }" */
+.c2pa-check-panel .c2pa-check-review p {
+    margin: 0 0 8px;
+}

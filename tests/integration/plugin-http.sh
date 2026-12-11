@@ -4,8 +4,8 @@
 # in it, vendor/ included, is requested over HTTP without logging in. Each
 # must answer in one of three ways:
 #   - HTTP 200 with an empty body;
-#   - only the plugin's pages (pages/setup.php, pages/report.php; SPEC-001
-#     amendment 3): a redirect to the login page;
+#   - only the plugin's pages (pages/setup.php, pages/report.php and
+#     pages/review.php; SPEC-001 amendment 3): a redirect to the login page;
 #   - only a file under vendor/provemark/c2pa-verifier/src/: HTTP 500 with an
 #     empty body and exactly one error-log entry, a "Class/Interface ... not
 #     found" for a name in Provemark\C2paVerifier\, at that file's own class
@@ -55,7 +55,7 @@ while IFS= read -r file; do
     url="$rs_url/plugins/$plugin/$file"
     answer="$(curl -s -o "$tmp/body" -w '%{http_code} %{redirect_url}' "$url")"
     size="$(wc -c < "$tmp/body" | tr -d ' ')"
-    if [ "$file" = "pages/setup.php" ] || [ "$file" = "pages/report.php" ]; then
+    if [ "$file" = "pages/setup.php" ] || [ "$file" = "pages/report.php" ] || [ "$file" = "pages/review.php" ]; then
         check "$file redirects to the login page" eq "${answer%%\?*}" "302 $rs_url/login.php"
     elif [ "$answer $size" = "500  0" ] && [ "${file#"$src_prefix"}" != "$file" ]; then
         failing_src+=("$file") # judged against the error log below

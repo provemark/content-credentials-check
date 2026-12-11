@@ -77,3 +77,68 @@ function c2pa_check_review_pairs(string $places): array
     }
     return $pairs;
 }
+
+/**
+ * AC4: stands for what there was to review, in the form on the page: the
+ * mark is refused when it has become something else. Not a secret.
+ *
+ * @param array{file_sha256: string, places: string, map_copied: bool, verdict: string} $state
+ */
+function c2pa_check_review_token(array $state): string
+{
+    return hash('sha256', implode("\n", [
+        $state['file_sha256'], $state['places'], $state['map_copied'] ? '1' : '0', $state['verdict'],
+    ]));
+}
+
+/**
+ * AC1: the line and the button on a resource's page, for administrators.
+ *
+ * @param array{file_sha256: string, places: string, map_copied: bool, verdict: string} $state
+ * @param array<array-key, mixed>|null $mark   as c2pa_check_review_mark() gives it
+ * @param mixed                  $message      "changed" or "failed": what became of the last request
+ * @param array<string, string>  $lang
+ * @param string                 $action       the address the form is sent to
+ * @param string                 $tokenHtml    ResourceSpace's CSRF token, as HTML
+ */
+function c2pa_check_render_review(
+    int $ref,
+    array $state,
+    ?array $mark,
+    mixed $message,
+    array $lang,
+    string $action,
+    string $tokenHtml,
+): string {
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $lang[$key] ?? $key;
+    $text = static fn (mixed $value): string => is_string($value) ? $value : '';
+
+    $reviewed = $mark !== null && c2pa_check_review_counts($mark, $state);
+    $html = '<div class="clearerleft c2pa-check-review" data-c2pa-review="'
+        . ($reviewed ? 'reviewed' : ($mark === null ? 'open' : 'again')) . '">';
+    if ($message === 'changed' || $message === 'failed') {
+        $key = $message === 'changed' ? 'c2pa_check_review_changed' : 'error_generic';
+        $html .= '<p role="alert"><strong>' . $e($t($key)) . '</strong></p>';
+    }
+    if ($reviewed) {
+        $who = $text($mark['fullname'] ?? null);
+        $who = $who !== '' ? $who : $text($mark['username'] ?? null);
+        $who = $who !== '' ? $who : $t('c2pa_check_review_former_user');
+        // strtr() does not look again at what it has put in
+        $html .= '<p>' . $e(strtr(
+            $t('c2pa_check_review_done'),
+            ['%u' => $who, '%d' => $text($mark['reviewed_at'] ?? null)]
+        )) . '</p>';
+    } elseif ($mark !== null) {
+        $html .= '<p>' . $e($t('c2pa_check_review_again')) . '</p>';
+    }
+    $hidden = static fn (string $name, string $value): string
+        => '<input type="hidden" name="' . $name . '" value="' . $value . '">';
+    return $html . '<form method="post" action="' . $e($action) . '">' . $tokenHtml
+        . $hidden('ref', (string) $ref)
+        . $hidden('action', $reviewed ? 'remove' : 'mark')
+        . $hidden('shown', c2pa_check_review_token($state))
+        . '<input type="submit" value="'
+        . $e($t($reviewed ? 'c2pa_check_review_remove' : 'c2pa_check_review_mark')) . '"></form></div>';
+}

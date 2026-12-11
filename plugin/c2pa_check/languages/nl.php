@@ -232,3 +232,11 @@ $lang['c2pa_check_collection_empty'] = 'Deze collectie bevat zelf geen bronnen.'
 $lang['c2pa_check_category_after_image'] = 'Gegevens achter de afbeelding (kan een filmpje of ander bestand zijn)';
 $lang['c2pa_check_advice_after_image'] = 'Controleer wat dit is; op de afbeelding is het niet te zien.';
 $lang['c2pa_check_where_in_file'] = 'in het bestand'; // amendment 1
+
+// SPEC-022: a resource marked as reviewed. Wording as approved.
+$lang['c2pa_check_review_mark'] = 'Markeer als beoordeeld';
+$lang['c2pa_check_review_done'] = 'Beoordeeld door %u op %d.';
+$lang['c2pa_check_review_remove'] = 'Markering weghalen';
+$lang['c2pa_check_review_again'] = 'Eerder beoordeeld, maar er is sindsdien iets nieuws gevonden. Opnieuw beoordelen.';
+$lang['c2pa_check_review_changed'] = 'Deze bron is gewijzigd sinds u de pagina opende. Bekijk de bron opnieuw.';
+$lang['c2pa_check_review_former_user'] = 'een voormalige gebruiker';

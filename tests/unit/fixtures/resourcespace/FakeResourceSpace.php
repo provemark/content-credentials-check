@@ -50,6 +50,13 @@ final class FakeResourceSpace
     /** @var list<string> db_rollback_transaction() calls */
     public static array $rollbacks = [];
 
+    /** @var list<array<string, string|null>> SPEC-022: what a SELECT from c2pa_check_review returns */
+    public static array $reviewRows = [];
+    /** SPEC-022: what get_resource_access() returns */
+    public static mixed $access = 0;
+    /** SPEC-022: whether get_resource_access() fails */
+    public static bool $accessThrows = false;
+
     /** @var array<int, array{name: string|null, readable: bool}> SPEC-020: the collections */
     public static array $collections = [];
 
@@ -61,6 +68,9 @@ final class FakeResourceSpace
         self::$exiftool = escapeshellarg('exiftool');
         self::$selectRows = [];
         self::$collections = [];
+        self::$reviewRows = [];
+        self::$access = 0;
+        self::$accessThrows = false;
         self::$privacyRows = [];
         self::$resourceRows = [];
         self::$queryThrowsFor = null;

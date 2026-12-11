@@ -150,7 +150,7 @@ final class ViewHookTest extends TestCase
         $html = self::runHook();
 
         self::assertStringContainsString('data-c2pa-privacy="done"', $html);
-        self::assertCount(3, FakeResourceSpace::$queries, 'verdict, privacy and (SPEC-005) resource');
+        self::assertCount(4, FakeResourceSpace::$queries, 'verdict, privacy, (SPEC-005) resource, (SPEC-022) mark');
         self::assertCount(1, FakeResourceSpace::$valueQueries, 'SPEC-005 AC9: the writable field count');
         $query = FakeResourceSpace::$queries[1];
         $select = '/^SELECT .+ FROM c2pa_check_privacy WHERE resource = \?$/';

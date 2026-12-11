@@ -181,16 +181,22 @@ final class UploadHookTest extends TestCase
                 $write = strtoupper($match[1]) . ' ' . $match[3];
                 $writes[] = $write;
                 if (str_starts_with($write, 'DELETE ')) {
-                    // SPEC-001 amendment 2: deletes only in the delete hook
-                    self::assertStringEndsWith('/include/delete_hook.php', $path, $write);
+                    // SPEC-001 amendment 2: deletes only in the delete hook; SPEC-022 AC2: and of a mark
+                    self::assertStringEndsWith(
+                        $write === 'DELETE c2pa_check_review' && str_ends_with($path, '/review_data.php')
+                            ? '/include/review_data.php' : '/include/delete_hook.php',
+                        $path,
+                        $write
+                    );
                 }
             }
         }
 
         sort($writes);
         self::assertSame([
-            'DELETE c2pa_check_privacy', 'DELETE c2pa_check_review', 'DELETE c2pa_check_verification',
-            'REPLACE c2pa_check_privacy', 'REPLACE c2pa_check_verification',
+            'DELETE c2pa_check_privacy', 'DELETE c2pa_check_review', 'DELETE c2pa_check_review',
+            'DELETE c2pa_check_verification',
+            'REPLACE c2pa_check_privacy', 'REPLACE c2pa_check_review', 'REPLACE c2pa_check_verification',
         ], $writes);
     }
 }

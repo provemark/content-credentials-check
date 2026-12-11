@@ -57,6 +57,9 @@ function ps_query(
     if (!str_starts_with(ltrim($sql), 'SELECT')) {
         return [];
     }
+    if (str_contains($sql, 'FROM c2pa_check_review')) {
+        return FakeResourceSpace::$reviewRows;
+    }
     if (str_contains($sql, 'FROM c2pa_check_privacy')) {
         return FakeResourceSpace::$privacyRows;
     }
@@ -64,6 +67,19 @@ function ps_query(
         return FakeResourceSpace::$resourceRows;
     }
     return FakeResourceSpace::$selectRows;
+}
+
+function get_resource_access($resource)
+{
+    if (FakeResourceSpace::$accessThrows) {
+        throw new ErrorException('fake database failure');
+    }
+    return FakeResourceSpace::$access;
+}
+
+function generateFormToken($form_id): void
+{
+    echo '<input type="hidden" name="CSRFToken" value="fake">';
 }
 
 function checkperm($perm): bool
