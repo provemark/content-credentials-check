@@ -59,7 +59,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
 - **The report** (linked from the setup page) counts resources per verdict
   per kind of personal data and per level, lists the resources that need
   attention, all of them or those of one level, and offers the list as CSV
-  (the last column is the level). It contains resource numbers, fixed words and
+  (the last column is the level). The report of one collection is in the
+  menu with that collection's actions. It contains resource numbers, fixed words and
   dates only.
 - When a resource is deleted, its rows are deleted too.
 

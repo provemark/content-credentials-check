@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-10                      |
 | Supersedes | —                                                 |
@@ -164,13 +164,15 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
+| AC1 | `tests/unit/CollectionReportTest.php` :: `ac1*`; `tests/integration/collection-report.sh` (AC1) | `include/report_data.php` :: `c2pa_check_report_scope_where()`; `pages/report.php` |
+| AC2 | `tests/unit/CollectionReportTest.php` :: `ac2*`; `tests/integration/collection-report.sh` (AC2); `tests/integration/report.sh` | `include/report_data.php`; `pages/report.php` |
+| AC3 | `tests/unit/CollectionReportTest.php` :: `ac3*`; `tests/integration/collection-report.sh` (AC3) | `include/report.php` :: `c2pa_check_report_rows()`, `c2pa_check_report_csv_name()`; `pages/report.php` |
+| AC4 | `tests/unit/CollectionReportTest.php` :: `ac4*`; `tests/integration/collection-report.sh` (AC4) | `include/report_data.php` :: `c2pa_check_report_collection()`; `pages/report.php` |
+| AC5 | `tests/unit/CollectionReportTest.php` :: `ac5*`; `tests/integration/collection-report.sh` (AC5) | `include/report.php` :: `c2pa_check_report_collection_heading()` |
+| AC6 | `tests/unit/CollectionReportTest.php` :: `ac6*`; `tests/integration/collection-report.sh` (AC6) | `include/report.php` :: `c2pa_check_report_collection_heading()`; `pages/report.php` |
+| AC7 | `tests/unit/CollectionReportTest.php` :: `ac7*`; `tests/integration/collection-report.sh` (AC7) | `hooks/all.php` :: `HookC2pa_checkAllRender_actions_add_collection_option()` |
+| AC8 | `tests/integration/collection-report.sh` (AC8) | `pages/report.php` |
+| AC9 | `tests/measurements/collection-report.sh`; `docs/measurements/2026-12-11-collection-report.md` | `include/report_data.php` :: `c2pa_check_report_rows_page()` |
+| AC10 | `tests/unit/CollectionReportTest.php` :: `ac10*`; `tests/integration/collection-report.sh` (AC10) | `include/report.php` :: `c2pa_check_report_collection_heading()` |
+
+Steps 1 and 2 built 2026-12-11.

@@ -2093,3 +2093,19 @@ README are where the disclosure lives.
   "no choice", which would silently show the whole library. Not looked at
   in a browser.
 - Decided by Maurice: approved step 1.
+
+## 2026-12-11 — SPEC-020 step 2: the report in a collection's menu
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-020.
+- Produced: an item "Content Credentials report" in ResourceSpace's menu
+  with a collection's actions, for administrators; README; SPEC-020's
+  Traceability filled, SPEC-020 implemented.
+- Measured: the 3 new unit tests and 6 integration checks failed first (a
+  seventh failed through a fault in the test itself, corrected). Full check
+  exit 0, 551 unit tests; 9 mutations, all caught,
+  one of them only after a test was added.
+- Reasoned: the item takes over what other plugins added to the menu,
+  because ResourceSpace passes each plugin only its own list. Not looked at
+  in a browser.
+- Decided by Maurice: approved step 2.

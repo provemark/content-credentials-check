@@ -47,3 +47,40 @@ function HookC2pa_checkAllCron(): void // phpcs:ignore PSR1.Methods.CamelCapsMet
         // The rows, if any, say what went wrong.
     }
 }
+
+/**
+ * SPEC-020 AC7: adds the report of a collection to ResourceSpace's menu with
+ * the actions of that collection (compile_collection_actions() in
+ * include/collections_functions.php), for administrators. Null, so that
+ * nothing changes, for anyone else and for an external share link ($k).
+ *
+ * @param mixed $top_actions
+ * @param mixed $options
+ * @param mixed $collection_data
+ * @param mixed $urlparams
+ * @return array<array-key, mixed>|null
+ */
+function HookC2pa_checkAllRender_actions_add_collection_option( // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+    $top_actions,
+    $options,
+    $collection_data,
+    $urlparams = []
+): ?array {
+    $shareKey = $GLOBALS['k'] ?? '';
+    $ref = is_array($collection_data) ? ($collection_data['ref'] ?? null) : null;
+    if ($shareKey !== '' || !is_numeric($ref) || (int) $ref <= 0 || !checkperm('a')) {
+        return null;
+    }
+    // What other plugins added; ResourceSpace keeps it here while it calls them one by one.
+    $added = $GLOBALS['hook_return_value'] ?? null;
+    $all = is_array($added) ? $added : (is_array($options) ? $options : []);
+    $base = is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/';
+    $lang = is_array($GLOBALS['lang'] ?? null) ? $GLOBALS['lang'] : [];
+    $all[] = [
+        'value' => 'c2pa_check_report',
+        'label' => $lang['c2pa_check_report_title'] ?? 'c2pa_check_report_title',
+        'data_attr' => ['url' => $base . 'plugins/c2pa_check/pages/report.php?collection=' . (int) $ref],
+        'category' => ACTIONGROUP_ADVANCED,
+    ];
+    return $all;
+}

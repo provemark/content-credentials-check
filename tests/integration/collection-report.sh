@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# SPEC-020 step 1 against the development ResourceSpace in docker/: the
+# SPEC-020 against the development ResourceSpace in docker/: the
 # report of one collection holds exactly its resources, compared with the
 # database; a collection that does not exist or may not be opened gives a
-# sentence and nothing else; the report of the library stays the same.
+# sentence and nothing else; the report of the library stays the same; the
+# menu with a collection's actions has an item that opens the report.
 #
 # Usage: tests/integration/collection-report.sh
 # Leaves behind: the uploaded test resources and their rows. The test's
@@ -41,6 +42,7 @@ cleanup() {
     local c
     for c in $collection $empty; do
         rs_sql "DELETE FROM collection_resource WHERE collection = $c AND resource < 0"
+        rs_sql "DELETE FROM external_access_keys WHERE collection = $c"
         rs_api "function=delete_collection&param1=$c" >/dev/null
     done
     remove_group
@@ -182,8 +184,46 @@ check "AC4 the other administrator gets the report of the library" \
 check "AC4 another's collection: the sentence and no report" refused "$user_jar" "collection=$collection"
 check "AC4 another's collection: not its name" not grep -q 'Test&lt;' "$tmp/refused.html"
 
-# --- AC8 ---
+# --- AC7: the menu ---
+item="<option value=\"c2pa_check_report\" data-url=\"/plugins/c2pa_check/pages/report.php?collection=$collection\">Content Credentials report<"
+menus=("pages/search.php?search=!collection$collection" "pages/collections.php?collection=$collection"
+    "pages/ajax/load_actions.php?actiontype=collection&ref=$collection&page=collection_manage")
+options() { tr '\n' ' ' < "$1" | grep -oE '<option value="[^"]*"' | sort; }
+for page in "${menus[@]}"; do
+    get "$admin_jar" "$tmp/menu.html" "$rs_url/$page" >/dev/null
+    check "AC7 ${page%%\?*}: an administrator finds the item" grep -qF "$item" "$tmp/menu.html"
+    check "AC7 ${page%%\?*}: ... once" eq "$(grep -cF "$item" "$tmp/menu.html")" "1"
+    rs_set_plugin "$admin_jar" deactivate "$plugin"
+    get "$admin_jar" "$tmp/menu-off.html" "$rs_url/$page" >/dev/null
+    rs_set_plugin "$admin_jar" activate "$plugin"
+    check "AC7 ${page%%\?*}: ResourceSpace has its own items" test -n "$(options "$tmp/menu-off.html")"
+    check "AC7 ${page%%\?*}: they stay as they are" eq \
+        "$(options "$tmp/menu.html" | grep -v c2pa_check_report)" "$(options "$tmp/menu-off.html")"
+done
+get "$admin_jar" "$tmp/menu-all.html" "$rs_url/pages/search.php?search=" >/dev/null
+check "AC7 not in the actions of a search" not grep -q 'value="c2pa_check_report"' "$tmp/menu-all.html"
+# a public collection, which the other user may open
+rs_sql "UPDATE collection SET type = 4 WHERE ref = $collection"
 remove_group
+for page in "${menus[@]}"; do
+    get "$user_jar" "$tmp/menu.html" "$rs_url/$page" >/dev/null
+    check "AC7 ${page%%\?*}: a user sees a menu" test -n "$(options "$tmp/menu.html")"
+    check "AC7 ${page%%\?*}: a user does not find it" not grep -q 'c2pa_check_report' "$tmp/menu.html"
+done
+# shellcheck disable=SC2016 # PHP code
+key="$(docker exec -u www-data "$rs_app" php -r '
+    include "/var/www/html/include/boot.php";
+    $userref = 1; $usergroup = 3; $userpermissions = ["a", "g", "s", "v", "x"];
+    echo generate_collection_access_key((int) $argv[1], 0, "share@example.test", 0);' "$collection")"
+check "AC7 setup: a share key" test -n "$key"
+curl -s -o "$tmp/shared.html" "$rs_url/pages/search.php?search=!collection$collection&k=$key"
+check "AC7 the share link shows the collection" grep -q "ref=$r_b" "$tmp/shared.html"
+check "AC7 the share link does not show the item" not grep -q 'c2pa_check_report' "$tmp/shared.html"
+get "$admin_jar" "$tmp/ajax.html" "$c_url&ajax=true" >/dev/null
+check "AC7 the report opens the way the menu opens it" grep -q "data-c2pa-collection=\"$collection\"" "$tmp/ajax.html"
+rs_sql "UPDATE collection SET type = 0 WHERE ref = $collection"
+
+# --- AC8 ---
 get "$user_jar" "$tmp/user.html" "$c_url" >/dev/null
 check "AC8 user: no report" not grep -qE 'data-count=|data-resource=|c2pa-collection' "$tmp/user.html"
 get "$user_jar" "$tmp/user.csv" "$c_url&format=csv" >/dev/null

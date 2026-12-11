@@ -172,3 +172,6 @@ function get_collection($ref, $usecache = false)
 function i18n_get_translated($text)
 {
 }
+
+/** include/definitions.php: the group "Advanced" in a menu with actions. */
+const ACTIONGROUP_ADVANCED = 6;

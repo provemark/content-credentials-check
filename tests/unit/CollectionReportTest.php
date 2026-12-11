@@ -223,4 +223,70 @@ final class CollectionReportTest extends TestCase
             self::assertSame($text, self::lang($language)['c2pa_check_collection_unavailable'] ?? null);
         }
     }
+
+    // --- step 2: the menu with a collection's actions ---
+
+    /**
+     * @param array<array-key, mixed> $options
+     * @return array<array-key, mixed>|null
+     */
+    private static function menu(array $options, mixed $collection): ?array
+    {
+        require_once self::PLUGIN . '/hooks/all.php';
+        $GLOBALS['lang'] = self::lang();
+        $GLOBALS['baseurl_short'] = '/rs/';
+        defined('ACTIONGROUP_ADVANCED') || define('ACTIONGROUP_ADVANCED', 6);
+        return HookC2pa_checkAllRender_actions_add_collection_option(true, $options, $collection, []);
+    }
+
+    private const OWN = [['value' => 'a', 'label' => 'A'], ['value' => 'b', 'label' => 'B']];
+    private const ITEM = [
+        'value' => 'c2pa_check_report',
+        'label' => 'Content Credentials report',
+        'data_attr' => ['url' => '/rs/plugins/c2pa_check/pages/report.php?collection=12'],
+        'category' => 6,
+    ];
+
+    #[Test]
+    public function ac7AnAdministratorFindsTheItem(): void
+    {
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['k'] = '';
+        unset($GLOBALS['hook_return_value']);
+
+        self::assertSame([...self::OWN, self::ITEM], self::menu(self::OWN, ['ref' => '12']));
+        self::assertSame([self::ITEM], self::menu([], ['ref' => 12]));
+    }
+
+    #[Test]
+    public function ac7WhatAnotherPluginAddedStays(): void
+    {
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['hook_return_value'] = [...self::OWN, ['value' => 'other', 'label' => 'Other']];
+
+        self::assertSame(
+            [...$GLOBALS['hook_return_value'], self::ITEM],
+            self::menu(self::OWN, ['ref' => '12'])
+        );
+    }
+
+    #[Test]
+    public function ac7OthersDoNotFindItAndNoQueryRuns(): void
+    {
+        unset($GLOBALS['hook_return_value']);
+        $GLOBALS['k'] = '';
+        self::assertNull(self::menu(self::OWN, ['ref' => '12']), 'not an administrator');
+
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['k'] = 'abc';
+        self::assertNull(self::menu(self::OWN, ['ref' => '12']), 'a share link');
+        $GLOBALS['k'] = '';
+        $refs = ['', '0', '-1', 'x', '12x', ['12'], null];
+        $none = [[], null, false, '', ...array_map(static fn (mixed $ref): array => ['ref' => $ref], $refs)];
+        foreach ($none as $collection) {
+            self::assertNull(self::menu(self::OWN, $collection), var_export($collection, true));
+        }
+        self::assertSame([], FakeResourceSpace::$queries);
+        self::assertSame([], FakeResourceSpace::$otherQueries);
+    }
 }
