@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -148,6 +148,8 @@ report, the CSV or a log. The stored kinds and places are the report's: no
 values.
 
 ## Open questions
+
+All resolved by Maurice van Loon, 2026-12-11: as proposed.
 
 1. **Who did it.** Proposed: store it and show it. Colleagues then know whom
    to ask.

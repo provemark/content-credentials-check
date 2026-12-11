@@ -2218,4 +2218,4 @@ README are where the disclosure lives.
 - Reasoned: from reading ResourceSpace 11.0 r30336 and the verifier 0.13.0:
   no single place in ResourceSpace covers every way a file can leave, and
   the verifier does not sign.
-- Decided by Maurice: the plan. The draft awaits approval.
+- Decided by Maurice: the plan; approved SPEC-022 with the five proposals.
