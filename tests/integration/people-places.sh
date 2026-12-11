@@ -2,7 +2,7 @@
 # SPEC-017, AC6 and AC10, against the development ResourceSpace in docker/:
 # fixture J (a person in the picture, a rights owner and places, in the file
 # and in the Content Credentials) gives exactly the expected findings with
-# rules version 5; J's page lists them for an administrator (English and
+# rules version 6; J's page lists them for an administrator (English and
 # Dutch) and not for a user, and the report and CSV count and name them; no
 # name or place is in the plugin's tables, on its pages or in the log; the
 # stored original is unchanged.
@@ -78,7 +78,7 @@ log_start="$(log_lines)"
 j="$(upload "$images/J-signed-people-places.jpg")"
 check "AC6 J is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $j")" "valid"
 check "AC6 J scanned, manifest included" eq "$(pcol "$j" "CONCAT(status, '/', manifest_scanned)")" "done/1"
-check "AC6 J rules_version 5" eq "$(pcol "$j" rules_version)" "5"
+check "AC6 J rules_version 6" eq "$(pcol "$j" rules_version)" "6"
 j_expected='[
  {"category":"place","where":"file","item":"IPTC:City"},
  {"category":"place","where":"file","item":"XMP-iptcCore:Location"},

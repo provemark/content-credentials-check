@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | —                                                 |
@@ -160,11 +160,13 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
+| AC1 | `tests/unit/AfterImageTest.php` :: `ac1*`; `tests/integration/after-image.sh` (AC1) | `include/after_image.php` :: `c2pa_check_jpeg_end()`, `c2pa_check_after_image()`; `include/privacy.php` :: `c2pa_check_scan_resource()` |
+| AC2 | `tests/unit/AfterImageTest.php` :: `ac2*` | `include/after_image.php` :: `c2pa_check_png_end()`, `c2pa_check_webp_end()` |
+| AC3 | `tests/unit/AfterImageTest.php` :: `ac3*` | `include/after_image.php` :: `c2pa_check_announced_images()`, `c2pa_check_only_zeros()` |
+| AC4 | `tests/unit/AfterImageTest.php` :: `ac4*`; `tests/integration/after-image.sh` (AC4) | `include/after_image.php` :: `c2pa_check_image_end()` |
+| AC5 | `tests/unit/AfterImageTest.php` :: `ac5*`; `tests/unit/LevelsTest.php`; `tests/integration/after-image.sh` (AC5) | `include/levels.php`; `include/panel.php`; `include/report.php`; `languages/en.php`, `languages/nl.php` |
+| AC6 | `tests/unit/AfterImageTest.php` :: `ac6*`; `tests/integration/after-image.sh` (AC6) | `include/privacy.php` :: `C2PA_CHECK_PRIVACY_RULES`; `include/library_scan.php` (unchanged) |
+| AC7 | `tests/integration/after-image.sh` (AC7); `tests/unit/AfterImageTest.php` :: `ac1AFixtureWithSomethingAfterIt` (the stored finding) | `include/after_image.php` |
+| AC8 | `tests/measurements/after-image.sh`; `docs/measurements/2026-12-11-after-image.md` | `include/after_image.php` |
+
+Steps 1 and 2 built 2026-12-11.

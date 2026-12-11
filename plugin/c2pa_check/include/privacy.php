@@ -75,9 +75,9 @@ function c2pa_check_file_rules(): array
  * SPEC-003 amendment 1: the version of the rules, stored with every privacy
  * row. 3: SPEC-014 (maker notes, embedded images). 4: SPEC-015 (earlier
  * versions in the credentials). 5: SPEC-017 (people in the picture, rights
- * owners, places by name).
+ * owners, places by name). 6: SPEC-021 (data after the image).
  */
-const C2PA_CHECK_PRIVACY_RULES = 5;
+const C2PA_CHECK_PRIVACY_RULES = 6;
 
 /**
  * SPEC-003 amendment 1: the namespaces whose keys count in stds.exif and the

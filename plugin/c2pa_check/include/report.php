@@ -8,10 +8,10 @@ declare(strict_types=1);
 
 const C2PA_CHECK_REPORT_VERDICTS = ['trusted', 'valid', 'expired', 'invalid', 'none', 'unsupported', 'error'];
 // rights: SPEC-003 amendment 1; maker_note, embedded_image: SPEC-014; file_name: SPEC-015;
-// place, depicted_person: SPEC-017
+// place, depicted_person: SPEC-017; after_image: SPEC-021
 const C2PA_CHECK_REPORT_CATEGORIES = [
     'location', 'place', 'device_serial', 'person_name', 'depicted_person', 'contact', 'rights', 'maker_note',
-    'embedded_image', 'file_name', 'identity',
+    'embedded_image', 'after_image', 'file_name', 'identity',
 ];
 const C2PA_CHECK_REPORT_PLACES = ['file', 'manifest', 'ingredient_manifest'];
 

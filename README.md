@@ -28,7 +28,9 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     person, name of a person in the picture, contact details, rights or credit
     holder, the camera maker's own data (maker notes), an embedded image
     such as a thumbnail, also of an earlier version in the Content
-    Credentials, the name of an earlier file, identity assertion) and where: in the file metadata, in the
+    Credentials, data after the end of a JPEG, PNG or WebP image, such as
+    the video of a motion photo, the name of an earlier file, identity
+    assertion) and where: in the file metadata, in the
     Content Credentials (also in the metadata assertions that replace
     `stds.exif`), or in those of an ingredient. Only the kind and the place are stored and
     shown, never the value;

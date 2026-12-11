@@ -2,7 +2,7 @@
 # SPEC-015, AC4 (the row), AC6 and AC7, against the development
 # ResourceSpace in docker/: fixture I (Content Credentials with a signed
 # parent as ingredient) gives exactly the expected findings with rules
-# version 5; I's page lists them for an administrator (English and Dutch)
+# version 6; I's page lists them for an administrator (English and Dutch)
 # and nothing of them for a user, and the report and CSV count and name
 # them; no title, file name or thumbnail reference is stored, shown or
 # logged; the stored original is unchanged.
@@ -76,7 +76,7 @@ log_start="$(log_lines)"
 i="$(upload "$images/I-signed-ingredient.jpg")"
 check "AC4 I is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $i")" "valid"
 check "AC4 I scanned, manifests included" eq "$(pcol "$i" "CONCAT(status, '/', manifest_scanned)")" "done/1"
-check "AC4 I rules_version 5" eq "$(pcol "$i" rules_version)" "5"
+check "AC4 I rules_version 6" eq "$(pcol "$i" rules_version)" "6"
 i_expected='[
  {"category":"embedded_image","where":"manifest","item":"ingredient.thumbnail"},
  {"category":"file_name","where":"ingredient_manifest","item":"claim.title"},

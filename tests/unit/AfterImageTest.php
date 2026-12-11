@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * SPEC-021 step 1: data after the end of the image. The small files are put
+ * SPEC-021: data after the end of the image. The small files are put
  * together here byte by byte; the photos are the fixtures.
  */
 #[Group('SPEC-021')]
@@ -332,5 +332,93 @@ final class AfterImageTest extends TestCase
     {
         self::assertFalse(c2pa_check_file_after_image(self::IMAGES . '/no-such-file.jpg', [[]]));
         self::assertFalse(c2pa_check_file_after_image(self::IMAGES, [[]]));
+    }
+
+    // --- step 2, AC5 to AC7 ---
+
+    private const WORDING = [
+        'en' => [
+            'category' => 'Data after the image (may be a video or another file)',
+            'advice' => 'Check what this is; the picture does not show it.',
+        ],
+        'nl' => [
+            'category' => 'Gegevens achter de afbeelding (kan een filmpje of ander bestand zijn)',
+            'advice' => 'Controleer wat dit is; op de afbeelding is het niet te zien.',
+        ],
+    ];
+
+    /** @return array<string, string> */
+    private static function lang(string $language): array
+    {
+        $lang = [];
+        require self::PLUGIN . '/languages/' . $language . '.php';
+        /** @var array<string, string> $lang */
+        return $lang;
+    }
+
+    /** @return array{status: string, findings: string} */
+    private static function privacy(): array
+    {
+        return ['status' => 'done', 'findings' => (string) json_encode([
+            ['category' => 'file_name', 'where' => 'manifest', 'item' => 'ingredient.title'],
+            ['category' => 'after_image', 'where' => 'file', 'item' => 'after_image'],
+            ['category' => 'embedded_image', 'where' => 'file', 'item' => 'IFD1:ThumbnailImage'],
+        ])];
+    }
+
+    #[Test]
+    public function ac5ThePanel(): void
+    {
+        require_once self::PLUGIN . '/include/panel.php';
+        foreach (self::WORDING as $language => $wording) {
+            $lang = self::lang($language);
+            foreach (['general' => 'medium', 'source' => 'high'] as $profile => $level) {
+                $html = c2pa_check_render_panel(null, $lang, true, self::privacy(), null, null, '', $profile);
+                self::assertStringContainsString(
+                    '<li data-category="after_image"><strong>' . $wording['category'] . '</strong>: '
+                        . $lang['c2pa_check_where_file']
+                        . ' <span class="c2pa-check-level" data-c2pa-level="' . $level . '">',
+                    $html
+                );
+                self::assertStringContainsString($wording['advice'], $html);
+            }
+            self::assertStringNotContainsString(
+                'after_image',
+                c2pa_check_render_panel(null, $lang, false, self::privacy())
+            );
+        }
+        // within a level after the embedded image
+        self::assertMatchesRegularExpression(
+            '/data-category="embedded_image".*data-category="after_image".*data-category="file_name"/s',
+            c2pa_check_render_panel(null, self::lang('en'), true, self::privacy())
+        );
+    }
+
+    #[Test]
+    public function ac5TheReportAndTheCsv(): void
+    {
+        require_once self::PLUGIN . '/include/report.php';
+        $report = c2pa_check_report_build([['ref' => '9', 'status' => 'none', 'pstatus' => 'done',
+            'findings' => self::privacy()['findings'], 'geo_lat' => null, 'geo_long' => null,
+            'verified_at' => '2026-12-11 12:00:00']]);
+
+        self::assertSame(['file' => 1, 'credentials' => 0], $report['categories']['after_image'] ?? null);
+        self::assertSame(
+            "9,none,embedded_image:file;after_image:file;file_name:manifest,no,2026-12-11 12:00:00,medium\r\n",
+            c2pa_check_report_csv_line($report['list'][0])
+        );
+        foreach (self::WORDING as $language => $wording) {
+            $summary = c2pa_check_report_summary(null, $report, self::lang($language));
+            self::assertStringContainsString(
+                '<th>' . $wording['category'] . '</th><td data-count="after_image-file">1</td>',
+                $summary
+            );
+        }
+    }
+
+    #[Test]
+    public function ac6TheRulesAreVersionSix(): void
+    {
+        self::assertSame(6, C2PA_CHECK_PRIVACY_RULES);
     }
 }

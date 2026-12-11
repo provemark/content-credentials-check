@@ -17,17 +17,17 @@ final class LevelsTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../plugin/c2pa_check';
 
-    /** The table of SPEC-019, scope item 2. */
+    /** The table of SPEC-019, scope item 2; after_image: SPEC-021, open question 4. */
     private const LEVELS = [
         'general' => [
             'location' => 'high', 'place' => 'medium', 'device_serial' => 'medium', 'person_name' => 'medium',
             'depicted_person' => 'high', 'contact' => 'high', 'rights' => 'low', 'maker_note' => 'low',
-            'embedded_image' => 'medium', 'file_name' => 'low', 'identity' => 'high',
+            'embedded_image' => 'medium', 'after_image' => 'medium', 'file_name' => 'low', 'identity' => 'high',
         ],
         'source' => [
             'location' => 'high', 'place' => 'high', 'device_serial' => 'high', 'person_name' => 'high',
             'depicted_person' => 'high', 'contact' => 'high', 'rights' => 'medium', 'maker_note' => 'high',
-            'embedded_image' => 'medium', 'file_name' => 'medium', 'identity' => 'high',
+            'embedded_image' => 'medium', 'after_image' => 'high', 'file_name' => 'medium', 'identity' => 'high',
         ],
     ];
 
@@ -185,7 +185,7 @@ final class LevelsTest extends TestCase
             preg_match_all('/<li data-category="([a-z_]+)">/', $html, $matches);
             self::assertSame([
                 'location', 'depicted_person', 'contact', 'identity',
-                'place', 'device_serial', 'person_name', 'embedded_image',
+                'place', 'device_serial', 'person_name', 'embedded_image', 'after_image',
                 'rights', 'maker_note', 'file_name',
             ], $matches[1]);
             foreach (self::LEVELS['general'] as $category => $level) {

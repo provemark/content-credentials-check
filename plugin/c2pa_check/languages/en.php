@@ -216,3 +216,7 @@ $lang['c2pa_check_collection_not_checked_one'] = '1 resource in this collection 
 $lang['c2pa_check_collection_not_checked'] = '%n resources in this collection have not been checked yet. '
     . 'This report says nothing about them.';
 $lang['c2pa_check_collection_empty'] = 'This collection holds no resources itself.';
+
+// SPEC-021: data after the end of the image. Wording as approved.
+$lang['c2pa_check_category_after_image'] = 'Data after the image (may be a video or another file)';
+$lang['c2pa_check_advice_after_image'] = 'Check what this is; the picture does not show it.';

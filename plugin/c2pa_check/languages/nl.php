@@ -226,3 +226,7 @@ $lang['c2pa_check_collection_not_checked_one'] = '1 bron in deze collectie is no
 $lang['c2pa_check_collection_not_checked'] = '%n bronnen in deze collectie zijn nog niet gecontroleerd. '
     . 'Dit rapport zegt daar niets over.';
 $lang['c2pa_check_collection_empty'] = 'Deze collectie bevat zelf geen bronnen.';
+
+// SPEC-021: data after the end of the image. Wording as approved.
+$lang['c2pa_check_category_after_image'] = 'Gegevens achter de afbeelding (kan een filmpje of ander bestand zijn)';
+$lang['c2pa_check_advice_after_image'] = 'Controleer wat dit is; op de afbeelding is het niet te zien.';

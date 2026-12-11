@@ -248,6 +248,6 @@ final class PeopleAndPlacesTest extends TestCase
     #[Test]
     public function ac9TheRulesAreVersionFive(): void
     {
-        self::assertSame(5, C2PA_CHECK_PRIVACY_RULES);
+        self::assertGreaterThanOrEqual(5, C2PA_CHECK_PRIVACY_RULES); // 6 since SPEC-021
     }
 }

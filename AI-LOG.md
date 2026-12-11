@@ -2153,3 +2153,19 @@ README are where the disclosure lives.
   0.017 s, 0.14 MiB.
 - Reasoned: nothing further.
 - Decided by Maurice: approved step 1.
+
+## 2026-12-11 — SPEC-021 step 2: show data after the image
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-021.
+- Produced: the kind "Data after the image" in the panel, the report and the
+  CSV, with level and advice; version 6 of the rules, so that cron scans
+  existing resources once more; README; SPEC-021's Traceability filled,
+  SPEC-021 implemented.
+- Measured: 11 unit tests and 8 integration checks failed first. Full check
+  exit 0, 601 unit tests; 7 mutations, all caught. In the development
+  library 147 resources had the finding after step 1; by size and content
+  they are the tests' own files with text put after the image, so no false
+  finding was seen there.
+- Reasoned: nothing further. Not looked at in a browser.
+- Decided by Maurice: approved step 2.
