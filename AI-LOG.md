@@ -2326,3 +2326,18 @@ README are where the disclosure lives.
   source, not run.
 - Decided by Maurice: approved looking at the screens. Approved
   SPEC-024 with its three proposals.
+
+## 2026-12-11 — SPEC-024 step 1: the measurement
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 1 of SPEC-024: measure first, then build the searches.
+- Produced: `docs/measurements/2026-12-11-special-search.md`. Nothing built
+  yet: what was measured goes against AC3 and AC4.
+- Measured: with a temporary plugin, the searches work, and "edit all" opens
+  for exactly what was found. A search that the plugin leaves to
+  ResourceSpace finds the whole library, and "edit all" then opens for all
+  of it. Nothing was saved; the plugin was removed.
+- Reasoned: a misspelt search followed by "edit all" would change every
+  resource. AC3 and AC4 ask for just that, so an amendment is proposed:
+  such a search finds nothing. Smart collections were read in the source.
+- Decided by Maurice: approved step 1. The amendment awaits a decision.
