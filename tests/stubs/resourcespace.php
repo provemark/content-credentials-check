@@ -140,3 +140,35 @@ function set_plugin_config($plugin_name, $config)
 function generateFormToken($form_id): void
 {
 }
+
+/**
+ * include/collections_functions.php: whether this user may open a collection.
+ *
+ * @param int $collection
+ * @return bool
+ */
+function collection_readable($collection)
+{
+}
+
+/**
+ * include/collections_functions.php.
+ *
+ * @param int  $ref
+ * @param bool $usecache
+ * @return array<string, mixed>|false
+ */
+function get_collection($ref, $usecache = false)
+{
+}
+
+/**
+ * include/language_functions.php: the text in the user's language, from
+ * "~en:Text~nl:Tekst"; any other text as it is.
+ *
+ * @param string $text
+ * @return string
+ */
+function i18n_get_translated($text)
+{
+}

@@ -206,3 +206,13 @@ $lang['c2pa_check_report_nothing_level'] = 'No resource has this level.';
 $lang['c2pa_check_profile'] = 'Profile';
 $lang['c2pa_check_profile_general'] = 'General';
 $lang['c2pa_check_profile_source'] = 'Source protection';
+
+// SPEC-020: the report of one collection. Wording as approved.
+$lang['c2pa_check_collection'] = 'Collection';
+$lang['c2pa_check_collection_library'] = 'Report of the whole library';
+$lang['c2pa_check_collection_unavailable'] = 'This collection does not exist, or you may not open it.';
+$lang['c2pa_check_collection_not_checked_one'] = '1 resource in this collection has not been checked yet. '
+    . 'This report says nothing about it.';
+$lang['c2pa_check_collection_not_checked'] = '%n resources in this collection have not been checked yet. '
+    . 'This report says nothing about them.';
+$lang['c2pa_check_collection_empty'] = 'This collection holds no resources itself.';

@@ -216,3 +216,13 @@ $lang['c2pa_check_report_nothing_level'] = 'Geen enkele bron heeft dit niveau.';
 $lang['c2pa_check_profile'] = 'Profiel';
 $lang['c2pa_check_profile_general'] = 'Algemeen';
 $lang['c2pa_check_profile_source'] = 'Bronbescherming';
+
+// SPEC-020: the report of one collection. Wording as approved.
+$lang['c2pa_check_collection'] = 'Collectie';
+$lang['c2pa_check_collection_library'] = 'Rapport van de hele bibliotheek';
+$lang['c2pa_check_collection_unavailable'] = 'Deze collectie bestaat niet, of u mag deze niet openen.';
+$lang['c2pa_check_collection_not_checked_one'] = '1 bron in deze collectie is nog niet gecontroleerd. Dit '
+    . 'rapport zegt daar niets over.';
+$lang['c2pa_check_collection_not_checked'] = '%n bronnen in deze collectie zijn nog niet gecontroleerd. '
+    . 'Dit rapport zegt daar niets over.';
+$lang['c2pa_check_collection_empty'] = 'Deze collectie bevat zelf geen bronnen.';

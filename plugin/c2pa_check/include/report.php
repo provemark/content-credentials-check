@@ -354,11 +354,12 @@ function c2pa_check_report_rows(
         foreach (C2PA_CHECK_LEVELS as $level) {
             $choices[$level] = $t('c2pa_check_level_' . $level);
         }
+        $join = (str_contains($reportUrl, '?') ? '&' : '?') . 'level=';
         $links = [];
         foreach ($choices as $level => $name) {
             $links[] = $level === ($only ?? '')
                 ? '<strong data-c2pa-chosen="' . ($level === '' ? 'all' : $level) . '">' . $name . '</strong>'
-                : '<a href="' . $e($reportUrl . ($level === '' ? '' : '?level=' . $level)) . '">' . $name . '</a>';
+                : '<a href="' . $e($reportUrl . ($level === '' ? '' : $join . $level)) . '">' . $name . '</a>';
         }
         $html .= '<p>' . $t('c2pa_check_report_col_level') . ': ' . implode(' | ', $links) . '</p>';
     }
@@ -476,4 +477,45 @@ function c2pa_check_report_chosen_level(mixed $value): ?string
     require_once __DIR__ . '/levels.php';
 
     return is_string($value) && in_array($value, C2PA_CHECK_LEVELS, true) ? $value : null;
+}
+
+/** SPEC-020 AC3: the file name of the CSV, of the library or of one collection. */
+function c2pa_check_report_csv_name(?int $collection): string
+{
+    return 'c2pa-check-report' . ($collection === null ? '' : '-collection-' . $collection) . '.csv';
+}
+
+/**
+ * SPEC-020: what stands above the report of one collection: its name and
+ * number, a link to the report of the library, and that it is empty or that
+ * some of its resources have not been checked. $scope null: the numbers
+ * could not be read.
+ *
+ * @param array{ref: int, name: string} $collection
+ * @param array{in_scope: int, checked: int, not_checked: int, without_file: int}|null $scope
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_report_collection_heading(
+    array $collection,
+    ?array $scope,
+    array $lang,
+    string $libraryUrl,
+): string {
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
+
+    // bdi: a name written from right to left does not turn the text around it
+    $html = '<div data-c2pa-collection="' . $collection['ref'] . '"><p>' . $t('c2pa_check_collection') . ': <bdi>'
+        . $e($collection['name']) . '</bdi> (' . $collection['ref'] . ')</p>'
+        . '<p><a href="' . $e($libraryUrl) . '">' . $t('c2pa_check_collection_library') . '</a></p>';
+    if ($scope !== null && $scope['in_scope'] === 0) {
+        $html .= '<p>' . $t('c2pa_check_collection_empty') . '</p>';
+    }
+    $number = $scope['not_checked'] ?? 0;
+    if ($number > 0) {
+        $text = $t($number === 1 ? 'c2pa_check_collection_not_checked_one' : 'c2pa_check_collection_not_checked');
+        $html .= '<p><strong data-c2pa-collection-not-checked="' . $number . '">'
+            . str_replace('%n', (string) $number, $text) . '</strong></p>';
+    }
+    return $html . '</div>';
 }

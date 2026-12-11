@@ -50,6 +50,9 @@ final class FakeResourceSpace
     /** @var list<string> db_rollback_transaction() calls */
     public static array $rollbacks = [];
 
+    /** @var array<int, array{name: string|null, readable: bool}> SPEC-020: the collections */
+    public static array $collections = [];
+
     public static function reset(string $path): void
     {
         self::$extension = 'jpg';
@@ -57,6 +60,7 @@ final class FakeResourceSpace
         self::$queryThrows = false;
         self::$exiftool = escapeshellarg('exiftool');
         self::$selectRows = [];
+        self::$collections = [];
         self::$privacyRows = [];
         self::$resourceRows = [];
         self::$queryThrowsFor = null;

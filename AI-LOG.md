@@ -2071,3 +2071,25 @@ README are where the disclosure lives.
 - Decided by Maurice: approved SPEC-020 with the five proposals: the menu
   of a collection, administrators only, no collections below it, the name on
   the page only, and the wording.
+
+## 2026-12-11 — SPEC-020 step 1: the report of one collection
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-020.
+- Produced: `pages/report.php?collection=<number>`; the report, the levels
+  and the CSV for one collection. New test
+  `tests/integration/collection-report.sh`; what it shares with `report.sh`
+  moved to `tests/lib/report.sh`. Measurement script and
+  `docs/measurements/2026-12-11-collection-report.md`.
+- Measured: 11 of 12 unit tests and 21 integration checks failed first, one
+  of the latter through a fault in the test itself, corrected. The full
+  check, 548 unit tests and all integration tests, passed except one
+  ShellCheck remark about a test script; corrected, and ShellCheck and that
+  test run again; 18 mutations, all caught. In a library of
+  100 000, a collection of 1000: 0.008 s and 1.5 MiB, against 0.302 s and
+  2.8 MiB for the library.
+- Reasoned: the number is read from the address only, because
+  ResourceSpace's `getval()` also reads cookies and would turn a list into
+  "no choice", which would silently show the whole library. Not looked at
+  in a browser.
+- Decided by Maurice: approved step 1.

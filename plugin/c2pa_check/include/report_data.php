@@ -35,27 +35,62 @@ function c2pa_check_report_query(callable $query): mixed
 
 /**
  * The WHERE clause and parameters for resources in scope: ref > 0 and not
- * in $resource_deletion_state.
+ * in $resource_deletion_state; SPEC-020: with $collection, only those in it.
  *
  * @return array{string, list<int|string>}
  */
-function c2pa_check_report_scope_where(): array
+function c2pa_check_report_scope_where(?int $collection = null): array
 {
+    $where = 'r.ref > 0';
+    $parameters = [];
     $deletedState = $GLOBALS['resource_deletion_state'] ?? null;
     if (is_int($deletedState)) {
-        return ['r.ref > 0 AND r.archive <> ?', ['i', $deletedState]];
+        $where .= ' AND r.archive <> ?';
+        array_push($parameters, 'i', $deletedState);
     }
-    return ['r.ref > 0', []];
+    if ($collection !== null) {
+        // a resource can be in a collection more than once; IN counts it once
+        $where .= ' AND r.ref IN (SELECT resource FROM collection_resource WHERE collection = ?)';
+        array_push($parameters, 'i', $collection);
+    }
+    return [$where, $parameters];
 }
 
 /**
- * Resources in scope, checked, not yet checked and without a file.
+ * SPEC-020 AC4: the collection asked for; null when $value is not a positive
+ * whole number, there is no such collection, this user may not open it in
+ * ResourceSpace, or that cannot be read.
+ *
+ * @return array{ref: int, name: string}|null
+ */
+function c2pa_check_report_collection(mixed $value): ?array
+{
+    if (!is_string($value) || preg_match('/\A[1-9][0-9]{0,9}\z/', $value) !== 1) {
+        return null;
+    }
+    $ref = (int) $value;
+    return c2pa_check_report_query(static function () use ($ref): ?array {
+        if (!collection_readable($ref)) {
+            return null;
+        }
+        $collection = get_collection($ref, true);
+        if (!is_array($collection)) {
+            return null;
+        }
+        $name = $collection['name'] ?? null;
+        return ['ref' => $ref, 'name' => is_string($name) ? i18n_get_translated($name) : ''];
+    });
+}
+
+/**
+ * Resources in scope, checked, not yet checked and without a file; with
+ * $collection, of those in it (SPEC-020).
  *
  * @return array{in_scope: int, checked: int, not_checked: int, without_file: int}|null
  */
-function c2pa_check_report_scope(): ?array
+function c2pa_check_report_scope(?int $collection = null): ?array
 {
-    [$where, $parameters] = c2pa_check_report_scope_where();
+    [$where, $parameters] = c2pa_check_report_scope_where($collection);
     $noFile = "TRIM(IFNULL(r.file_extension, '')) = ''";
     $sql = 'SELECT COUNT(*) in_scope,'
         . " IFNULL(SUM($noFile), 0) without_file,"
@@ -107,13 +142,14 @@ function c2pa_check_report_rows_data(): ?array
 /**
  * SPEC-010: one page of the checked resources' rows, ref above $afterRef,
  * ascending, at most $limit: the columns and conditions of
- * c2pa_check_report_rows_data(). Null when the query fails.
+ * c2pa_check_report_rows_data(). Null when the query fails. With
+ * $collection, only the resources in it (SPEC-020).
  *
  * @return array<mixed>|null
  */
-function c2pa_check_report_rows_page(int $afterRef, int $limit): ?array
+function c2pa_check_report_rows_page(int $afterRef, int $limit, ?int $collection = null): ?array
 {
-    [$where, $parameters] = c2pa_check_report_scope_where();
+    [$where, $parameters] = c2pa_check_report_scope_where($collection);
     $sql = 'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.verified_at'
         . ' FROM resource r'
         . ' JOIN c2pa_check_verification v ON v.resource = r.ref'

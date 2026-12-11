@@ -21,6 +21,25 @@ if (!checkperm('a')) {
 
 $c2pa_check_base = is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/';
 
+// SPEC-020: ?collection=<number>. From the address only: getval() also reads
+// cookies, and gives the default for a list. Present but not a collection that
+// this administrator may open: never the report of the library instead (AC4).
+$c2pa_check_asked = array_key_exists('collection', $_GET);
+$c2pa_check_collection = $c2pa_check_asked ? c2pa_check_report_collection($_GET['collection']) : null;
+$c2pa_check_ref = $c2pa_check_collection['ref'] ?? null;
+$c2pa_check_page = static fn (int $after, int $limit): ?array
+    => c2pa_check_report_rows_page($after, $limit, $c2pa_check_ref);
+
+if ($c2pa_check_asked && $c2pa_check_collection === null) {
+    include __DIR__ . '/../../../include/header.php';
+    echo '<div class="BasicsBox c2pa-check-report">'
+        . '<h1>' . escape($c2pa_check_lang['c2pa_check_report_title'] ?? 'c2pa_check_report_title') . '</h1>'
+        . '<p>' . escape($c2pa_check_lang['c2pa_check_collection_unavailable'] ?? '') . '</p>'
+        . '</div>';
+    include __DIR__ . '/../../../include/footer.php';
+    exit();
+}
+
 // SPEC-019 AC9: the plugin's setting
 $c2pa_check_chosen = c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null);
 
@@ -35,14 +54,14 @@ if (getval('format', '') === 'csv') {
     $c2pa_check_buffer = fopen('php://temp/maxmemory:2097152', 'w+');
     $c2pa_check_complete = $c2pa_check_buffer !== false
         && c2pa_check_report_csv_write(
-            'c2pa_check_report_rows_page',
+            $c2pa_check_page,
             1000,
             $c2pa_check_buffer,
             $c2pa_check_chosen,
             $c2pa_check_only
         );
     header('Content-Type: text/csv; charset=UTF-8');
-    header('Content-Disposition: attachment; filename="c2pa-check-report.csv"');
+    header('Content-Disposition: attachment; filename="' . c2pa_check_report_csv_name($c2pa_check_ref) . '"');
     header('X-Content-Type-Options: nosniff');
     if ($c2pa_check_complete && rewind($c2pa_check_buffer)) {
         fpassthru($c2pa_check_buffer);
@@ -56,7 +75,7 @@ if (getval('format', '') === 'csv') {
 }
 
 $c2pa_check_streamed = c2pa_check_report_stream(
-    'c2pa_check_report_rows_page',
+    $c2pa_check_page,
     1000,
     1000,
     null,
@@ -65,25 +84,34 @@ $c2pa_check_streamed = c2pa_check_report_stream(
 );
 $c2pa_check_report = $c2pa_check_streamed ?? c2pa_check_report_build([]);
 
-$c2pa_check_scope = c2pa_check_report_scope();
+$c2pa_check_scope = c2pa_check_report_scope($c2pa_check_ref);
+$c2pa_check_url = $c2pa_check_base . 'plugins/c2pa_check/pages/report.php';
+$c2pa_check_empty = $c2pa_check_collection !== null && ($c2pa_check_scope['in_scope'] ?? null) === 0;
 
 include __DIR__ . '/../../../include/header.php';
 echo '<div class="BasicsBox c2pa-check-report">'
     . '<h1>' . escape($c2pa_check_lang['c2pa_check_report_title'] ?? 'c2pa_check_report_title') . '</h1>'
+    . ($c2pa_check_collection === null ? '' : c2pa_check_report_collection_heading(
+        $c2pa_check_collection,
+        $c2pa_check_scope,
+        $c2pa_check_lang,
+        $c2pa_check_url
+    ))
     . ($c2pa_check_streamed === null
         ? '<p data-c2pa-report-rows="unreadable">'
             . escape($c2pa_check_lang['c2pa_check_report_rows_unreadable'] ?? '') . '</p>'
         : '')
-    . c2pa_check_report_summary($c2pa_check_scope, $c2pa_check_report, $c2pa_check_lang)
+    // SPEC-020 AC6: the heading has said that the collection is empty
+    . ($c2pa_check_empty ? '' : c2pa_check_report_summary($c2pa_check_scope, $c2pa_check_report, $c2pa_check_lang)
     . c2pa_check_report_rows(
         $c2pa_check_report['list'],
         $c2pa_check_lang,
         1000,
         $c2pa_check_base . 'pages/view.php?ref=',
-        $c2pa_check_base . 'plugins/c2pa_check/pages/report.php?format=csv',
+        $c2pa_check_url . '?format=csv' . ($c2pa_check_ref === null ? '' : '&collection=' . $c2pa_check_ref),
         $c2pa_check_report['listed'],
         $c2pa_check_only,
-        $c2pa_check_base . 'plugins/c2pa_check/pages/report.php'
-    )
+        $c2pa_check_url . ($c2pa_check_ref === null ? '' : '?collection=' . $c2pa_check_ref)
+    ))
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';

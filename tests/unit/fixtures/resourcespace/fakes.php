@@ -125,3 +125,22 @@ function get_utility_path(string $utilityname, &$checked_path = null): string|fa
 {
     return $utilityname === 'exiftool' ? FakeResourceSpace::$exiftool : false;
 }
+
+function collection_readable($collection)
+{
+    if (FakeResourceSpace::$queryThrows) {
+        throw new ErrorException('fake database failure');
+    }
+    return FakeResourceSpace::$collections[$collection]['readable'] ?? false;
+}
+
+function get_collection($ref, $usecache = false)
+{
+    return isset(FakeResourceSpace::$collections[$ref])
+        ? ['ref' => (string) $ref, 'name' => FakeResourceSpace::$collections[$ref]['name']] : false;
+}
+
+function i18n_get_translated($text, $i18n_split_keywords = true)
+{
+    return $text;
+}
