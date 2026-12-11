@@ -142,3 +142,37 @@ Filled when status becomes `implemented`.
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
 | AC1                  | —                           | —                    |
+
+## Amendment 1 — a search that is not answered finds nothing
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-11                    |
+| Approved | Maurice van Loon, 2026-12-11  |
+
+The text above stays as the record of what was approved. This replaces what
+AC3 and AC4 say about leaving a search to ResourceSpace.
+
+### Problem
+
+Measured in step 1 (`docs/measurements/2026-12-11-special-search.md`): a
+special search that no plugin answers finds the whole library. After a
+misspelt `!c2pakind:locatoin`, "edit all" would change every resource.
+
+### Change
+
+- **AC10 — Nothing, not everything** *(unit and integration)* *(error path)*
+  - A search that starts with `!c2pa`, in small letters or capitals, finds
+    nothing when its first word is not in the table of AC1, or when it does
+    not come from an administrator: no permission `a`, a share link, or the
+    API. Every other search is left alone.
+
+### What follows from it
+
+- A smart collection of such a search is searched again by whoever opens it.
+  Opened by someone who is not an administrator it becomes empty, until an
+  administrator opens it. The remark on smart collections under Privacy no
+  longer holds. Read in the source, not run; off by default in ResourceSpace.
+- While the plugin is not active ResourceSpace finds the whole library for
+  these words. The plugin cannot prevent that.

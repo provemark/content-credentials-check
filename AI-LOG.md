@@ -2341,3 +2341,22 @@ README are where the disclosure lives.
   resource. AC3 and AC4 ask for just that, so an amendment is proposed:
   such a search finds nothing. Smart collections were read in the source.
 - Decided by Maurice: approved step 1. The amendment awaits a decision.
+
+## 2026-12-11 — SPEC-024 step 1: the searches
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build the searches with amendment 1.
+- Produced: `include/search.php`, the hook in `hooks/all.php`,
+  `tests/unit/SearchTest.php`, `tests/integration/search.sh`,
+  `tests/measurements/search.sh`; amendment 1 in SPEC-024.
+- Measured: red first: 41 unit tests and 18 integration checks. Then 752
+  unit tests and the full check passed. 43 mutations, all caught, one after
+  a test was added. Time with 100 000 resources: at most 0.911 s (AC8:
+  1 s), after comparing findings as bytes; as text it took up to 2.4 s.
+- Reasoned: ResourceSpace ends the exception mode that the plugin sets
+  around its queries when it writes its own debug log, and at the first
+  query of a request. Seen in a command-line script, where a failing query
+  of the plugin then ended the script; not seen on a page. With the debug
+  log switched on this may undo SPEC-018. Not changed here: it needs a
+  decision.
+- Decided by Maurice: approved amendment 1.

@@ -167,3 +167,10 @@ function i18n_get_collection_name($mixedcollection, $index = 'name')
     $name = $mixedcollection[$index] ?? '';
     return htmlspecialchars($name === 'Default Collection' ? 'Standard collectie' : $name, ENT_QUOTES | ENT_SUBSTITUTE);
 }
+
+final class PreparedStatementQuery // phpcs:ignore PSR1.Classes.ClassDeclaration.MissingNamespace
+{
+    public function __construct(public string $sql = '', public array $parameters = [])
+    {
+    }
+}

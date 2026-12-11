@@ -202,3 +202,18 @@ function get_resource_access($resource)
 function redirect(string $url): never
 {
 }
+
+/** include/database_functions.php: a query with its parameters. */
+final class PreparedStatementQuery // phpcs:ignore PSR1.Classes.ClassDeclaration.MissingNamespace
+{
+    /** @var string */
+    public $sql;
+
+    /** @var list<int|string|null> type, value, type, value, ... */
+    public $parameters;
+
+    /** @param list<int|string|null> $parameters */
+    public function __construct(string $sql = '', array $parameters = [])
+    {
+    }
+}

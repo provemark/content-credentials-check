@@ -25,3 +25,27 @@ left to ResourceSpace for that person, the collection gets the whole
 library. Smart collections are off by default (`$allow_smart_collections`).
 
 Not measured: saving an edit, and putting all results in a collection.
+
+## Time (AC8)
+
+Measured on 2026-12-11 with `tests/measurements/search.sh`: MariaDB 11.4 in
+a throw-away container with only the table definitions of ResourceSpace, and
+the plugin's own query with ResourceSpace's columns, filter, order and count
+around it. 100 000 resources; five runs each.
+
+| Search | Findings in one in ten: median (slowest) | Findings in all: median (slowest) |
+|---|---|---|
+| `!c2pahigh` | 0.312 s (0.319) | 0.889 s (0.911) |
+| `!c2pamedium` | 0.297 s (0.380) | 0.637 s (0.649) |
+| `!c2palow` | 0.290 s (0.292) | 0.690 s (0.709) |
+| `!c2pakind:location` | 0.295 s (0.300) | 0.881 s (0.887) |
+| `!c2pakind:identity` | 0.262 s (0.264) | 0.504 s (0.509) |
+| `!c2painvalid` | 0.309 s (0.310) | 0.328 s (0.452) |
+
+Every search is within the 1 second of AC8. In an earlier series of the same
+code in another spelling one run of `!c2pahigh`, with all 100 000 resources
+found, took 1.018 s. Before that the findings were compared as text instead
+of bytes, and `!c2palow` took 2.1 to 2.4 s.
+
+Not measured: ResourceSpace's own start-up and page, and a database that is
+larger than its memory.

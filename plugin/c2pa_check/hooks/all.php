@@ -84,3 +84,23 @@ function HookC2pa_checkAllRender_actions_add_collection_option( // phpcs:ignore 
     ];
     return $all;
 }
+
+/**
+ * SPEC-024: fired by search_special() (include/search_functions.php) for
+ * every search, after ResourceSpace's own special searches. Null, so that
+ * nothing changes, for a search that does not start with "!c2pa".
+ *
+ * @param mixed $search
+ */
+function HookC2pa_checkAllAddspecialsearch( // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+    $search,
+    PreparedStatementQuery $select,
+    PreparedStatementQuery $sql_join,
+    PreparedStatementQuery $sql_filter
+): ?PreparedStatementQuery {
+    if (!is_string($search) || strncasecmp(ltrim($search), '!c2pa', 5) !== 0) {
+        return null;
+    }
+    require_once __DIR__ . '/../include/search.php';
+    return c2pa_check_search_query($search, $select, $sql_join, $sql_filter);
+}
