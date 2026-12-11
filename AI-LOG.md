@@ -2205,3 +2205,17 @@ README are where the disclosure lives.
   of the plugin changed, so the full check was not run again.
 - Reasoned: nothing further.
 - Decided by Maurice: approved making and testing it.
+
+## 2026-12-11 — A plan for the later versions; SPEC-022 drafted
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the plugin must be usable in daily work before version 0.1; make a
+  plan to get, step by step, everything of versions 2 and 3.
+- Produced: a plan in four phases (daily work, safe downloads, links between
+  photos, removing and signing again), and the draft of SPEC-022, marking a
+  resource as reviewed. No code.
+- Measured: nothing.
+- Reasoned: from reading ResourceSpace 11.0 r30336 and the verifier 0.13.0:
+  no single place in ResourceSpace covers every way a file can leave, and
+  the verifier does not sign.
+- Decided by Maurice: the plan. The draft awaits approval.
