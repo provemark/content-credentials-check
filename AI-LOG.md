@@ -2324,5 +2324,5 @@ README are where the disclosure lives.
   check passed. Not looked at: the messages of the page.
 - Reasoned: how ResourceSpace's special searches work was read in its
   source, not run.
-- Decided by Maurice: approved looking at the screens. SPEC-024 awaits a
-  decision.
+- Decided by Maurice: approved looking at the screens. Approved
+  SPEC-024 with its three proposals.

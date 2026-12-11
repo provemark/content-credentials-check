@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | —                                                 |
 
 ## Problem
@@ -116,6 +116,8 @@ up to date (a smart collection), and share that; then others see which
 resources are in it. The name of the collection is the administrator's own.
 
 ## Open questions
+
+All resolved by Maurice van Loon, 2026-12-11: as proposed.
 
 1. **"Not reviewed".** Whether a mark counts is worked out in PHP, by
    comparing the findings then and now (SPEC-022); a search is one SQL query.
