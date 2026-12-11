@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | Amends SPEC-003 (out of scope: "showing values") and SPEC-019 AC11, for the page of this spec only |
@@ -157,4 +157,44 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
+| AC1 | `tests/unit/ValuesTest.php` :: `ac1*`; `tests/unit/ValuesPageTest.php` :: `ac1*`; `tests/integration/values.sh` (AC1) | `include/values.php`; `include/privacy.php` :: `c2pa_check_file_found()`, `c2pa_check_manifest_found()`; `hooks/view.php` :: `c2pa_check_view_values()` |
+| AC2 | `tests/unit/ValuesTest.php` :: `ac2*`; `tests/integration/values.sh` (AC2) | `include/values.php` :: `c2pa_check_render_values()` |
+| AC3 | `tests/unit/ValuesTest.php` :: `ac3*` | `include/values.php` :: `c2pa_check_value_texts()`, `c2pa_check_clean_value()` |
+| AC4 | `tests/unit/ValuesPageTest.php` :: `ac4*`; `tests/integration/values.sh` (AC4) | `include/values_data.php` :: `c2pa_check_read_values()`; `include/values.php` :: `c2pa_check_render_values_page()` |
+| AC5 | `tests/unit/ValuesPageTest.php` :: `ac5*`; `tests/integration/values.sh` (AC5) | `include/values_data.php` :: `c2pa_check_values_request()`; `pages/values.php` |
+| AC6 | `tests/integration/values.sh` (AC6) | `pages/values.php` |
+| AC7 | `tests/unit/ValuesPageTest.php` :: `ac7*`; `tests/integration/values.sh` (AC7) | `include/values_data.php`; `include/values.php` |
+| AC8 | `tests/integration/values.sh` (AC8) | `pages/values.php` |
+| AC9 (amendment 1) | `tests/unit/ValuesPageTest.php` :: `ac9*`; `tests/integration/values.sh` (AC9) | `include/privacy.php` :: `c2pa_check_file_found()` |
+
+Steps 1 and 2 built 2026-12-11.
+
+## Amendment 1 — north or south
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | implemented                   |
+| Proposed | 2026-12-11                    |
+| Approved | Maurice van Loon, 2026-12-11  |
+
+The text above stays as the record of what was approved.
+
+### Problem
+
+Found in step 1. EXIF keeps a latitude or longitude and its direction in two
+tags, and ExifTool gives them apart: `GPSLatitude` is `52 deg 24' 0.00"` and
+`GPSLatitudeRef` is `North`. The second is not a finding, so by AC1 the page
+would not show it, and a place in the south would read as one in the north.
+
+### Change
+
+The direction stands after the value of `GPS:GPSLatitude` and
+`GPS:GPSLongitude`. What counts as a finding does not change.
+
+### Acceptance criterion
+
+- **AC9 — The direction** *(unit and integration)*
+  - Given a file with `GPS:GPSLatitude` or `GPS:GPSLongitude` and its `Ref`
+    tag, the value is shown with the direction as ExifTool gives it:
+    `52 deg 24' 0.00" North`. Without the `Ref` tag the value is shown alone.
+    A `Ref` tag without a value is not shown.

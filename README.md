@@ -34,7 +34,7 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     assertion) and where: in the file metadata, in the
     Content Credentials (also in the metadata assertions that replace
     `stds.exif`), or in those of an ingredient. Only the kind and the place are stored and
-    shown, never the value;
+    shown here, never the value;
   - a level for each of those (high, medium or low) with a sentence of
     advice, and a line when removing the data would break the file's Content
     Credentials. The level says what to look at first; it is this plugin's
@@ -47,7 +47,10 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     Content Credentials of the downloaded original.
   - a button to mark the resource as reviewed, with who did it and when. The
     mark no longer counts when the file changes or something new is found
-    in it, and can be taken away.
+    in it, and can be taken away;
+  - for administrators with full access to the resource, a button to see the
+    values themselves: which place, which name. They are read from the file
+    at that moment, shown on a page of their own, and not kept anywhere.
 - **Existing resources** are checked in the background by ResourceSpace's
   cron job (`batch/cron.php`), at most 300 seconds per run, lowest
   resource number first. Resources stored as "does not verify" with an

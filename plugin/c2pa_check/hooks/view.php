@@ -59,7 +59,8 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
                 $resource = null;
             }
             $downloads = c2pa_check_view_download_state(is_array($row) ? $row : null, $resource);
-            $review = c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource);
+            $review = c2pa_check_view_values((int) $ref, $privacy)
+                . c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource);
         }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
@@ -161,6 +162,40 @@ function c2pa_check_view_review(int $ref, ?array $row, ?array $privacy, ?array $
         c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
         (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
             . 'plugins/c2pa_check/pages/review.php',
+        (string) ob_get_clean()
+    );
+}
+
+/**
+ * SPEC-023 AC1: the button to see the values, when the panel names kinds of
+ * personal data and this administrator has full access to the resource. The
+ * caller sets $use_error_exception.
+ *
+ * @param array<array-key, mixed>|null $privacy
+ */
+function c2pa_check_view_values(int $ref, ?array $privacy): string
+{
+    require_once __DIR__ . '/../include/report.php';
+    require_once __DIR__ . '/../include/values.php';
+    require_once __DIR__ . '/../include/values_data.php';
+
+    if (c2pa_check_report_places($privacy['status'] ?? null, $privacy['findings'] ?? null)[0] === []) {
+        return '';
+    }
+    try {
+        if (!c2pa_check_full_access($ref)) {
+            return '';
+        }
+    } catch (Throwable) {
+        return '';
+    }
+    ob_start();
+    generateFormToken('c2pa_check_values');
+    return c2pa_check_render_values_form(
+        $ref,
+        c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
+        (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
+            . 'plugins/c2pa_check/pages/values.php',
         (string) ob_get_clean()
     );
 }

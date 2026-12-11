@@ -238,3 +238,10 @@ $lang['c2pa_check_review_unknown'] = 'It cannot be read which resources have bee
 // SPEC-023: the values of one resource. Wording as approved.
 $lang['c2pa_check_values_present'] = 'Present; not shown here.';
 $lang['c2pa_check_values_more'] = 'There are more; the first 100 are shown.';
+$lang['c2pa_check_values_button'] = 'Show the values';
+$lang['c2pa_check_values_title'] = 'Personal data in this file';
+$lang['c2pa_check_values_note'] = 'Read from the file just now. Nothing on this page is kept.';
+$lang['c2pa_check_values_changed'] = 'The file has changed since the last check.';
+$lang['c2pa_check_values_incomplete'] = 'The values could not all be read.';
+$lang['c2pa_check_values_none'] = 'No personal data was found in this file.';
+$lang['c2pa_check_values_back'] = 'Back to the resource';

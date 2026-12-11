@@ -2295,3 +2295,19 @@ README are where the disclosure lives.
   without north/south and east/west; those are separate fields, which are
   not findings, so the page would not show them. To be put to Maurice.
 - Decided by Maurice: approved step 1.
+
+## 2026-12-11 — SPEC-023 step 2: the page with the values
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-023, with north and south (amendment 1).
+- Produced: the button in the panel, `pages/values.php`,
+  `include/values_data.php`; amendment 1; README; Traceability, status
+  implemented.
+- Measured: 13 unit tests and 26 integration checks failed first. The full
+  check passed. Of 28
+  mutations 27 were caught, and a test was added for the other. After the
+  page was shown, a dump of the database and the server's temporary and log
+  directories held the fictitious values as often as before.
+- Reasoned: that nothing is kept for a moment while the page is made. Not
+  looked at in a browser.
+- Decided by Maurice: approved step 2 and the amendment.

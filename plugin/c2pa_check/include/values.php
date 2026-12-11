@@ -123,3 +123,50 @@ function c2pa_check_clean_value(string $value): string
     );
     return trim((string) preg_replace('/[\p{Cc}\p{Zl}\p{Zp}\s]+/u', ' ', $value));
 }
+
+/**
+ * The page with the values of one resource.
+ *
+ * @param array{found: list<array{category: string, where: string, item: string, values: list<mixed>}>,
+ *     complete: bool, sha256: string|null} $read as c2pa_check_read_values() gives it
+ * @param string|null           $checked the SHA-256 of the file that was last checked
+ * @param array<string, string> $lang
+ */
+function c2pa_check_render_values_page(
+    array $read,
+    ?string $checked,
+    array $lang,
+    string $profile,
+    string $backUrl,
+): string {
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e($lang['c2pa_check_values_' . $key] ?? 'c2pa_check_values_' . $key);
+
+    $html = '<div class="BasicsBox c2pa-check-values-page"><h1>' . $t('title') . '</h1>'
+        . '<p><a href="' . $e($backUrl) . '">' . $t('back') . '</a></p>'
+        . '<p>' . $t('note') . '</p>';
+    if ($checked !== null && $read['sha256'] !== null && $checked !== $read['sha256']) {
+        $html .= '<p role="alert"><strong>' . $t('changed') . '</strong></p>';
+    }
+    if (!$read['complete']) {
+        $html .= '<p role="alert"><strong>' . $t('incomplete') . '</strong></p>';
+    } elseif ($read['found'] === []) {
+        $html .= '<p>' . $t('none') . '</p>';
+    }
+    return $html . c2pa_check_render_values($read['found'], $lang, $profile) . '</div>';
+}
+
+/**
+ * AC1: the button in the panel, for administrators with full access.
+ *
+ * @param array<string, string> $lang
+ * @param string $action    the address the form is sent to
+ * @param string $tokenHtml ResourceSpace's CSRF token, as HTML
+ */
+function c2pa_check_render_values_form(int $ref, array $lang, string $action, string $tokenHtml): string
+{
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return '<form method="post" action="' . $e($action) . '" class="c2pa-check-values-form">' . $tokenHtml
+        . '<input type="hidden" name="ref" value="' . $ref . '"><input type="submit" value="'
+        . $e($lang['c2pa_check_values_button'] ?? 'c2pa_check_values_button') . '"></form>';
+}

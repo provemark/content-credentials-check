@@ -248,3 +248,10 @@ $lang['c2pa_check_review_unknown'] = 'Niet te lezen welke bronnen zijn beoordeel
 // SPEC-023: the values of one resource. Wording as approved.
 $lang['c2pa_check_values_present'] = 'Aanwezig; wordt hier niet getoond.';
 $lang['c2pa_check_values_more'] = 'Er zijn er meer; de eerste 100 worden getoond.';
+$lang['c2pa_check_values_button'] = 'Waarden bekijken';
+$lang['c2pa_check_values_title'] = 'Persoonsgegevens in dit bestand';
+$lang['c2pa_check_values_note'] = 'Zojuist uit het bestand gelezen. Niets op deze pagina wordt bewaard.';
+$lang['c2pa_check_values_changed'] = 'Het bestand is gewijzigd sinds de laatste controle.';
+$lang['c2pa_check_values_incomplete'] = 'Niet alle waarden konden worden gelezen.';
+$lang['c2pa_check_values_none'] = 'In dit bestand zijn geen persoonsgegevens gevonden.';
+$lang['c2pa_check_values_back'] = 'Terug naar de bron';

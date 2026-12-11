@@ -21,7 +21,7 @@ declare(strict_types=1);
  *                                                (SPEC-013)); null: none
  * @param string                       $setupUrl  the plugin's setup page, linked from that line
  * @param string                       $profile   SPEC-019: the profile that gives the levels
- * @param string                       $reviewHtml SPEC-022: what c2pa_check_render_review() gave; administrators only
+ * @param string                       $reviewHtml the buttons of SPEC-022 and SPEC-023; administrators only
  */
 function c2pa_check_render_panel(
     ?array $row,

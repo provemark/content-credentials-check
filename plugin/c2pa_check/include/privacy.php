@@ -318,6 +318,16 @@ function c2pa_check_file_found(array $exiftoolJson): array
         return [];
     }
     $present = c2pa_check_file_present($tags);
+    // SPEC-023 AC9: EXIF keeps north or south, and east or west, in a tag of its own
+    foreach (['GPS:GPSLatitude', 'GPS:GPSLongitude'] as $item) {
+        $direction = $present[$item . 'Ref'][0] ?? null;
+        if (isset($present[$item]) && is_string($direction)) {
+            $present[$item] = array_map(
+                static fn (mixed $value): mixed => is_scalar($value) ? $value . ' ' . $direction : $value,
+                $present[$item]
+            );
+        }
+    }
     $findings = [];
     foreach (c2pa_check_file_rules() as $category => $items) {
         foreach ($items as $item) {

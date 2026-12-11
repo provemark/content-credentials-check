@@ -178,3 +178,26 @@
 .c2pa-check-panel .c2pa-check-review p {
     margin: 0 0 8px;
 }
+
+/* SPEC-023: the button, and the page with the values */
+.c2pa-check-values-form {
+    clear: both;
+    margin: 14px 10px 0;
+}
+
+.c2pa-check-values > li {
+    margin-bottom: 16px;
+}
+
+.c2pa-check-values dl {
+    margin: 4px 0 8px 16px;
+}
+
+.c2pa-check-values dt {
+    color: #666;
+}
+
+.c2pa-check-values dd {
+    margin: 0 0 6px 16px;
+    overflow-wrap: anywhere;
+}
