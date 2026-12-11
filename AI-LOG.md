@@ -2277,5 +2277,5 @@ README are where the disclosure lives.
   looked at: "needs review again" and the other messages.
 - Reasoned: ResourceSpace's own metadata report was read in its source, not
   run.
-- Decided by Maurice: approved looking at the screens. SPEC-023 awaits a
-  decision.
+- Decided by Maurice: approved looking at the screens. Approved
+  SPEC-023 with its four proposals.

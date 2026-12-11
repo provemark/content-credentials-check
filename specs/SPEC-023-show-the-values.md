@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | Amends SPEC-003 (out of scope: "showing values") and SPEC-019 AC11, for the page of this spec only |
 
 ## Problem
@@ -125,6 +125,8 @@ between server and browser: over plain HTTP they can be read on the way, as
 can every file that ResourceSpace sends.
 
 ## Open questions
+
+All resolved by Maurice van Loon, 2026-12-11: as proposed.
 
 1. **Who looked.** Keep a record of which administrator opened the values,
    and when? Proposed: no. It would be new personal data about a colleague;
