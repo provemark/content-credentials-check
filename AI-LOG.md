@@ -2457,3 +2457,16 @@ README are where the disclosure lives.
   measured in step 1.
 - Decided by Maurice: approved drafting it. Approved SPEC-025 with its
   four proposals.
+
+## 2026-12-11 — SPEC-025 step 1: the measurement
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 1 of SPEC-025: measure the two ways in a collection.
+- Produced: `docs/measurements/2026-12-11-original-unchanged.md` and
+  `tests/measurements/collection-copy.sh`. No code of the plugin.
+- Measured: see that document. Both ways leave the file as it is; one of
+  them writes metadata into a later collection. ResourceSpace without a
+  plugin can lose an alternative file.
+- Reasoned: that AC7 cannot hold for the alternative files of files that
+  the plugin does not touch, because of that fault of ResourceSpace.
+- Decided by Maurice: approved SPEC-025, and with it this step.
