@@ -2378,3 +2378,19 @@ README are where the disclosure lives.
   red, corrected, and tested on the page.
 - Reasoned: nothing new. Not yet looked at in a browser.
 - Decided by Maurice: approved step 2.
+
+## 2026-12-11 — SPEC-024 in the browser
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: look at SPEC-024's screens in the browser.
+- Produced: this entry only.
+- Measured: in Chrome, in Dutch: the link in the report, the searches of a
+  level, a kind with a further word and a verdict, the titles, and a misspelt
+  kind (nothing found). "Edit all" opened and nothing was saved; its number
+  could not be read there: ResourceSpace's Dutch text shows `%aantal` instead
+  of the number. The integration test reads it in English.
+- Measured: with a further word the title names the kind only, and
+  ResourceSpace leaves its search box empty, so the word is not on the page.
+- Reasoned: `%aantal` is a fault in ResourceSpace's own translation; its
+  source was not looked up.
+- Decided by Maurice: approved looking at the screens.
