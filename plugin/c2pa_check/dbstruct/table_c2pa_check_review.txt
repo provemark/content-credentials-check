@@ -1,0 +1,7 @@
+resource,int(11),NO,PRI,,
+file_sha256,char(64),NO,,,
+places,text,NO,,,
+map_copied,tinyint(1),NO,,0,
+verdict,varchar(20),NO,,,
+reviewed_by,int(11),NO,,,
+reviewed_at,datetime,NO,,,

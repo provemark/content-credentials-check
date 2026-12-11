@@ -72,11 +72,9 @@ function c2pa_check_report_build(
         if (!is_numeric($ref) || (int) $ref <= 0) {
             continue;
         }
-        $status = $row['status'] ?? null;
-        $verdict = is_string($status) && in_array($status, C2PA_CHECK_REPORT_VERDICTS, true) ? $status : 'error';
+        ['verdict' => $verdict, 'shown' => $shown, 'places' => $places, 'map' => $mapped, 'listed' => $isListed]
+            = c2pa_check_report_row($row);
         $verdicts[$verdict]++;
-
-        [$places, $broken] = c2pa_check_report_places($row['pstatus'] ?? null, $row['findings'] ?? null);
         foreach ($places as $category => $where) {
             if (in_array('file', $where, true)) {
                 $inFile[$category]++;
@@ -85,8 +83,6 @@ function c2pa_check_report_build(
                 $inCredentials[$category]++;
             }
         }
-        $mapped = in_array('file', $places['location'] ?? [], true)
-            && is_numeric($row['geo_lat'] ?? null) && is_numeric($row['geo_long'] ?? null);
         if ($mapped) {
             $map++;
         }
@@ -96,11 +92,7 @@ function c2pa_check_report_build(
             $levels[$level]++;
         }
 
-        $shown = $broken ? 'error' : $verdict;
-        if (
-            (in_array($shown, ['invalid', 'expired', 'error'], true) || $places !== [] || $mapped)
-            && ($only === null || $level === $only)
-        ) {
+        if ($isListed && ($only === null || $level === $only)) {
             $checkedAt = $row['verified_at'] ?? null;
             $item = [
                 'ref' => (int) $ref,
@@ -127,6 +119,31 @@ function c2pa_check_report_build(
     }
     return ['verdicts' => $verdicts, 'categories' => $categories, 'map' => $map, 'levels' => $levels,
         'list' => $list, 'listed' => $listed];
+}
+
+/**
+ * What one row says: its verdict, the verdict as it is listed ("error" when
+ * the privacy row cannot be read), the findings, whether the map position has
+ * been copied, and whether the report lists it.
+ *
+ * @param array<array-key, mixed> $row
+ * @return array{verdict: string, shown: string, places: array<string, list<string>>, map: bool, listed: bool}
+ */
+function c2pa_check_report_row(array $row): array
+{
+    $status = $row['status'] ?? null;
+    $verdict = is_string($status) && in_array($status, C2PA_CHECK_REPORT_VERDICTS, true) ? $status : 'error';
+    [$places, $broken] = c2pa_check_report_places($row['pstatus'] ?? null, $row['findings'] ?? null);
+    $shown = $broken ? 'error' : $verdict;
+    $mapped = in_array('file', $places['location'] ?? [], true)
+        && is_numeric($row['geo_lat'] ?? null) && is_numeric($row['geo_long'] ?? null);
+    return [
+        'verdict' => $verdict,
+        'shown' => $shown,
+        'places' => $places,
+        'map' => $mapped,
+        'listed' => in_array($shown, ['invalid', 'expired', 'error'], true) || $places !== [],
+    ];
 }
 
 /**

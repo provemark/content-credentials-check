@@ -46,10 +46,10 @@ give_back() { root_sql "GRANT ALL PRIVILEGES ON \`$MYSQL_DATABASE\`.* TO '$MYSQL
 lock_there() { docker exec "$rs_app" test -e "$lock"; }
 no_lock() { ! lock_there; }
 table_there() { [ -n "$(rs_sql "SHOW TABLES LIKE '$1'")" ]; }
-# the two tables as they were, if they are still set aside
+# the tables as they were, if they are still set aside
 put_tables_back() {
     local t
-    for t in verification privacy; do
+    for t in verification privacy review; do
         if table_there "c2pa_test_aside_$t"; then
             rs_sql "DROP TABLE IF EXISTS c2pa_check_$t; RENAME TABLE c2pa_test_aside_$t TO c2pa_check_$t"
         fi
@@ -62,7 +62,7 @@ fi
 if lock_there; then
     echo "FAIL - ResourceSpace's update lock is in place; nothing done"; exit 1
 fi
-for t in verification privacy; do
+for t in verification privacy review; do
     if table_there "c2pa_test_aside_$t"; then
         echo "FAIL - c2pa_test_aside_$t exists, of a run that was cut off; nothing done"; exit 1
     fi
@@ -108,10 +108,10 @@ log_start="$(log_lines)"
 others="$(other_columns)"
 
 # --- AC3: missing tables are added by an upload ---
-for t in verification privacy; do rs_sql "RENAME TABLE c2pa_check_$t TO c2pa_test_aside_$t"; done
+for t in verification privacy review; do rs_sql "RENAME TABLE c2pa_check_$t TO c2pa_test_aside_$t"; done
 upload "$images/C-signed.jpg"
 check "AC3 without the tables: the upload succeeds" eq "$code" "204"
-check "AC3 both tables are there" eq "$(rs_sql "SHOW TABLES LIKE 'c2pa\\_check\\_%'" | wc -l | tr -d ' ')" "2"
+check "AC3 all three tables are there" eq "$(rs_sql "SHOW TABLES LIKE 'c2pa\\_check\\_%'" | wc -l | tr -d ' ')" "3"
 check "AC3 both rows are stored" eq "$(rows "$ref")" "2"
 put_tables_back
 check "AC3 no other table changed" eq "$(other_columns)" "$others"

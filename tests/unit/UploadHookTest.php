@@ -189,7 +189,7 @@ final class UploadHookTest extends TestCase
 
         sort($writes);
         self::assertSame([
-            'DELETE c2pa_check_privacy', 'DELETE c2pa_check_verification',
+            'DELETE c2pa_check_privacy', 'DELETE c2pa_check_review', 'DELETE c2pa_check_verification',
             'REPLACE c2pa_check_privacy', 'REPLACE c2pa_check_verification',
         ], $writes);
     }

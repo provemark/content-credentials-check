@@ -2219,3 +2219,17 @@ README are where the disclosure lives.
   no single place in ResourceSpace covers every way a file can leave, and
   the verifier does not sign.
 - Decided by Maurice: the plan; approved SPEC-022 with the five proposals.
+
+## 2026-12-11 — SPEC-022 step 1: the mark's table and rule
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-022.
+- Produced: the table `c2pa_check_review`; `include/review.php`, what there
+  is to review about a resource and whether a mark still counts; the mark
+  goes when ResourceSpace removes the resource. What the report reads from
+  a row is now a function of its own, `c2pa_check_report_row()`, so that
+  both use one rule. Nothing to be seen on a page yet.
+- Measured: 27 unit tests and 4 integration checks failed first. Full check
+  exit 0, 629 unit tests; 19 mutations, all caught.
+- Reasoned: nothing further.
+- Decided by Maurice: approved step 1.

@@ -40,7 +40,7 @@ final class DeleteHookTest extends TestCase
     }
 
     #[Test]
-    public function ac13DeletesTheResourcesRowFromBothTables(): void
+    public function ac13DeletesTheResourcesRowFromEveryTable(): void
     {
         // hook() passes array($ref) by position (include/resource_functions.php)
         HookC2pa_checkAllBeforedeleteresourcefromdb(42);
@@ -48,6 +48,7 @@ final class DeleteHookTest extends TestCase
         self::assertSame([
             ['DELETE FROM c2pa_check_verification WHERE resource = ?', ['i', 42]],
             ['DELETE FROM c2pa_check_privacy WHERE resource = ?', ['i', 42]],
+            ['DELETE FROM c2pa_check_review WHERE resource = ?', ['i', 42]], // SPEC-022 AC8
         ], self::queries());
         self::assertTrue(FakeResourceSpace::$queries[0]['exceptionMode'], 'query errors throw instead of exit()');
     }
@@ -71,7 +72,7 @@ final class DeleteHookTest extends TestCase
     }
 
     #[Test]
-    public function ac13AFailingDeleteNeverReachesTheDeletionAndTheOtherStillRuns(): void
+    public function ac13AFailingDeleteNeverReachesTheDeletionAndTheOthersStillRun(): void
     {
         FakeResourceSpace::$queryThrows = true;
         $GLOBALS['use_error_exception'] = 'before';
@@ -79,7 +80,7 @@ final class DeleteHookTest extends TestCase
         $result = HookC2pa_checkAllBeforedeleteresourcefromdb(42);
 
         self::assertFalse($result, 'returns false so ResourceSpace carries on');
-        self::assertCount(2, FakeResourceSpace::$queries, 'both deletes attempted, both caught');
+        self::assertCount(3, FakeResourceSpace::$queries, 'every delete attempted, every one caught');
         self::assertSame('before', $GLOBALS['use_error_exception']);
     }
 
@@ -100,7 +101,7 @@ final class DeleteHookTest extends TestCase
 
         foreach (FakeResourceSpace::$queries as $query) {
             self::assertMatchesRegularExpression(
-                '/^DELETE FROM c2pa_check_(verification|privacy) WHERE resource = \?$/',
+                '/^DELETE FROM c2pa_check_(verification|privacy|review) WHERE resource = \?$/',
                 $query['sql']
             );
         }

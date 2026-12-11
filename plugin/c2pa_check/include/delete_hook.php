@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 /**
  * SPEC-001 amendment 2: when ResourceSpace removes a resource from the
- * database, delete the resource's rows from the plugin's own two tables.
+ * database, delete the resource's rows from the plugin's own tables.
  * A resource moved to the deleted state is not removed and keeps its rows.
  *
  * Never lets anything reach ResourceSpace's deletion: each delete is caught
- * on its own, so a failure in one still runs the other, and while it runs
+ * on its own, so a failure in one still runs the others, and while it runs
  * errorhandler() is told to throw ($use_error_exception) instead of calling
  * exit() on a failed query.
  */
@@ -33,6 +33,7 @@ function c2pa_check_delete_hook(mixed $resourceRef): void
             [
                 'DELETE FROM c2pa_check_verification WHERE resource = ?',
                 'DELETE FROM c2pa_check_privacy WHERE resource = ?',
+                'DELETE FROM c2pa_check_review WHERE resource = ?', // SPEC-022 AC8
             ] as $sql
         ) {
             try {
