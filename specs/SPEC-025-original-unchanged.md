@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | —                                                 |
 
 ## Problem
@@ -117,6 +117,8 @@ have removed; AC8 tells the administrator. ResourceSpace's own removal leaves
 personal data that is inside Content Credentials either way.
 
 ## Open questions
+
+All resolved by Maurice van Loon, 2026-12-11: as proposed.
 
 1. **Off or on at first?** Proposed: off. On would silently undo a removal of
    metadata that an organisation relies on.

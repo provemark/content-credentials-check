@@ -2455,4 +2455,5 @@ README are where the disclosure lives.
   collection download can rename a file instead of copying it, and an
   offline job can handle several collections in one process. Both are to be
   measured in step 1.
-- Decided by Maurice: approved drafting it.
+- Decided by Maurice: approved drafting it. Approved SPEC-025 with its
+  four proposals.
