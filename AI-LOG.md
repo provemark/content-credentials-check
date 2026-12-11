@@ -2444,3 +2444,15 @@ README are where the disclosure lives.
   read in its source, not run.
 - Decided by Maurice: approved both measurements, with a temporary plugin in
   the local ResourceSpace.
+
+## 2026-12-11 — SPEC-025 drafted
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-025, delivering the original unchanged.
+- Produced: `specs/SPEC-025-original-unchanged.md`, status draft. No code.
+- Measured: nothing new.
+- Reasoned: from ResourceSpace's source: without PHP's zip extension a
+  collection download can rename a file instead of copying it, and an
+  offline job can handle several collections in one process. Both are to be
+  measured in step 1.
+- Decided by Maurice: approved drafting it.
