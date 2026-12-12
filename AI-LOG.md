@@ -2564,3 +2564,35 @@ README are where the disclosure lives.
   because it has the permissions of whoever made it (step 1). Block warns as
   warn does until step 3.
 - Decided by Maurice: approved step 2.
+
+## 2026-12-12 — SPEC-026 step 3: blocking, and amendment 1
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 3 of SPEC-026: block the original of a file to review, leave
+  it out of a collection's download, block what is not known; amendment 1.
+- Produced: the block in `HookC2pa_checkAllModifydownloadpath()`, the
+  collection filter in the new hooks `modifycollectiondownload` and
+  `collectiondownloadmessage`, the file left out in
+  `replacedownloadfile` as a second line, the texts; amendment 1 to
+  SPEC-026 (what a collection's download says, and its wording). Tests in
+  `GuardTest.php` and `tests/integration/download-guard.sh`.
+- Measured: first, with the measurement script of step 1, that
+  ResourceSpace makes no offline job for a shared collection (added to
+  `docs/measurements/2026-12-12-download-warning.md`). Red first: the new
+  unit tests (34 of 36 on the code of step 2), and 17 integration checks.
+  Building it showed that ResourceSpace ends with a PHP error when every
+  file of a zip is left out; the design moved the filter to the list of
+  resources, before the page and the archive, which led to amendment 1. 14
+  mutations, run by hand: 12 caught at first; of the other two, one gives
+  the same behaviour (an unreadable state leaves every file out either
+  way), and for the other a test was added that catches it.
+- Measured: the full check failed twice on the integration test of this
+  step, and passed when it ran alone. The cause, found by clearing parts of
+  ResourceSpace's query cache one by one: ResourceSpace caches the
+  collections a user may open for 30 minutes and clears that only through
+  its own functions; the test linked the test user to a collection with
+  SQL, just after `collection-report.sh` had filled that cache. The test
+  and the measurement script now clear it. Then the full check passed.
+- Reasoned: two guesses on the way were wrong and were not kept (the
+  user's current collection, the cache of preferences).
+- Decided by Maurice: approved step 3 and amendment 1.

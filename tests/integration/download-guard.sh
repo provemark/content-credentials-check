@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# SPEC-026 step 2 against the development ResourceSpace in docker/: the
-# setting, and the warning above the download options of a file with
-# personal data of level High that nobody has reviewed.
+# SPEC-026 steps 2 and 3 against the development ResourceSpace in docker/:
+# the setting; the warning above the download options of a file with
+# personal data of level High that nobody has reviewed; blocking the
+# download of its original, and leaving it out of a collection.
 #
 # One table of the plugin is renamed for a moment (AC7).
 #
@@ -24,11 +25,13 @@ admin_jar="$tmp/admin.txt"
 user_jar="$tmp/user.txt"
 setup_url="$rs_url/plugins/$plugin/pages/setup.php"
 key="c2pa$(openssl rand -hex 3)"
+ckey="c2pa$(openssl rand -hex 3)"
+collection=""
 fails=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
 check() { local name="$1"; shift; if "$@"; then pass "$name"; else fail "$name"; fi; }
-eq() { [ "$1" = "$2" ]; }
+eq() { [ "$1" = "$2" ] || { echo "     got: '$1'"; return 1; }; }
 not() { ! "$@"; }
 
 # save <cookie-jar> <field=value>...: the setup form, with the token; prints the HTTP code
@@ -48,7 +51,9 @@ cleanup() {
     rs_set_plugin "$admin_jar" activate "$plugin"
     save "$admin_jar" c2pa_check_profile=general c2pa_check_unchanged=off c2pa_check_guard=off >/dev/null
     rs_set_plugin "$admin_jar" deactivate "$plugin"
-    rs_sql "DELETE FROM external_access_keys WHERE access_key = '$key'"
+    rs_sql "DELETE FROM external_access_keys WHERE access_key IN ('$key', '$ckey')"
+    [ -n "$collection" ] && rs_api "function=delete_collection&param1=$collection" >/dev/null
+    [ -n "$collection" ] && rs_sql "DELETE FROM user_collection WHERE collection = $collection"
     rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -76,6 +81,42 @@ first() {
 w, o = h.find("data-c2pa-download-warning"), h.find("id=\"RecordDownloadTabContainer\"")
 sys.exit(0 if 0 <= w < o else 1)' "$tmp/view.html"
 }
+sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
+# get <cookie-jar|-> <resource> [extra query]: "<HTTP code> original|blocked-page|other"
+get() {
+    local jar=() code what
+    [ "$1" != - ] && jar=(-b "$1")
+    code="$(curl -s ${jar[@]+"${jar[@]}"} -o "$tmp/got" -w '%{http_code}' \
+        "$rs_url/pages/download.php?ref=$2&size=&ext=jpg${3:-}")"
+    if [ "$(sha "$tmp/got")" = "$(sha "$tmp/orig-$2")" ]; then what=original
+    elif grep -q 'cannot be downloaded until an administrator has reviewed it' "$tmp/got"; then what=blocked-page
+    else what=other; fi
+    echo "$code $what"
+}
+# zipped <cookie-jar|-> [k]: the resources in a collection's zip, as high, note, clear, new; "no zip" otherwise
+zipped() {
+    local args=() url="$rs_url/pages/collection_download.php" r out=""
+    if [ "$1" = - ]; then
+        url="$url?collection=$collection&k=$2"; args=(-c "$tmp/k.txt" -b "$tmp/k.txt" -d "k=$2")
+    else
+        args=(-b "$1" --data-urlencode "CSRFToken=$(rs_csrf "$1" pages/home.php)")
+    fi
+    curl -s -L -o "$tmp/c.zip" "$url" "${args[@]}" -d "collection=$collection&submitted=yes&size=original"
+    rm -rf "$tmp/x"; mkdir "$tmp/x"
+    unzip -qo "$tmp/c.zip" -d "$tmp/x" 2>/dev/null || { echo "no zip"; return; }
+    for r in "$r_high" "$r_note" "$r_clear" "$r_new"; do
+        if [ -n "$(find "$tmp/x" -type f -name "RS${r}_*")" ]; then out="$out $r"; fi
+    done
+    out="${out// $r_high/ high}"; out="${out// $r_note/ note}"; out="${out// $r_clear/ clear}"; out="${out// $r_new/ new}"
+    echo "${out# }"
+}
+# left_out <cookie-jar|-> [k]: what the page of the collection's download says: a number, unknown or none
+left_out() {
+    local jar=() url="$rs_url/pages/collection_download.php?collection=$collection"
+    if [ "$1" = - ]; then url="$url&k=$2"; else jar=(-b "$1"); fi
+    curl -s ${jar[@]+"${jar[@]}"} -o "$tmp/cpage.html" "$url"
+    grep -oE 'data-c2pa-left-out="[a-z0-9]+"' "$tmp/cpage.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none
+}
 form_token() { tr '\n' ' ' < "$1" | sed -nE 's/.*pages\/review.php">[^>]*name="CSRFToken" value="([^"]*)".*/\1/p'; }
 shown() { tr '\n' ' ' < "$1" | sed -nE 's/.*name="shown" value="([0-9a-f]{64})".*/\1/p'; }
 
@@ -92,6 +133,26 @@ r_new="$(upload "$images/B-exif-personal.jpg")"       # its findings are taken a
 rs_sql "DELETE FROM c2pa_check_privacy WHERE resource = $r_new"
 rs_sql "INSERT INTO external_access_keys (resource, access_key, user, usergroup, access, expires, date)
     VALUES ($r_high, '$key', 1, NULL, 0, DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW())"
+collection="$(rs_api 'function=create_collection&param1=c2pa_guard' | tr -dc '0-9')"
+for r in "$r_high" "$r_note" "$r_clear" "$r_new"; do
+    rs_sql "INSERT INTO collection_resource (collection, resource) VALUES ($collection, $r)"
+    rs_sql "INSERT INTO external_access_keys (resource, access_key, collection, user, usergroup, access, expires, date)
+        VALUES ($r, '$ckey', $collection, 1, NULL, 0, DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW())"
+done
+rs_sql "INSERT INTO user_collection (user, collection) SELECT ref, $collection FROM user WHERE username = 'c2pa_test_user'"
+# ResourceSpace keeps the collections a user may open in a cache for 30 minutes ('collection_access'
+# and the user) and clears it when its own functions share a collection; SQL did here.
+docker exec -u www-data "$rs_app" php -r "include '/var/www/html/include/boot.php';
+    clear_query_cache('collection_access' . $(rs_sql "SELECT ref FROM user WHERE username = 'c2pa_test_user'"));"
+cp "$images/D-signed-personal.jpg" "$tmp/orig-$r_high"
+cp "$images/H-maker-note.jpg" "$tmp/orig-$r_note"
+cp "$images/C-signed.jpg" "$tmp/orig-$r_clear"
+cp "$images/B-exif-personal.jpg" "$tmp/orig-$r_new"
+paths="$(docker exec -u www-data "$rs_app" php -r "include '/var/www/html/include/boot.php';
+    foreach ([$r_high, $r_note, $r_clear, $r_new] as \$r) { echo get_resource_path(\$r, true, '', false, 'jpg'), ' '; }")"
+# shellcheck disable=SC2086 # several paths
+store() { docker exec "$rs_app" sha256sum $paths | cut -d' ' -f1; }
+store_before="$(store)"
 pstatus() { rs_sql "SELECT IFNULL((SELECT status FROM c2pa_check_privacy WHERE resource = $1), 'none')"; }
 check "precondition: the scans" eq "$(pstatus "$r_high") $(pstatus "$r_note") $(pstatus "$r_clear") $(pstatus "$r_new")" \
     "done done done none"
@@ -144,10 +205,39 @@ save "$admin_jar" c2pa_check_profile=source >/dev/null
 check "AC3 ... in Source protection: to review" eq "$(warning "$admin_jar" "$r_note")" "to-review"
 save "$admin_jar" c2pa_check_profile=general >/dev/null
 save "$admin_jar" c2pa_check_guard=block >/dev/null
-check "AC3 block warns for now (step 2)" eq "$(warning "$user_jar" "$r_high")" "to-review"
-code="$(curl -s -b "$user_jar" -o /dev/null -w '%{http_code}' "$rs_url/pages/download.php?ref=$r_high&size=&ext=jpg")"
-check "AC3 ... and the download is as it was" eq "$code" "200"
+check "AC3 block warns as well" eq "$(warning "$user_jar" "$r_high")" "to-review"
 save "$admin_jar" c2pa_check_guard=warn >/dev/null
+check "AC3 warn: the download is as with off" eq "$(get "$user_jar" "$r_high")" "200 original"
+
+# --- AC4: block, one original ---
+save "$admin_jar" c2pa_check_guard=block >/dev/null
+check "AC4 user: blocked, with the page" eq "$(get "$user_jar" "$r_high")" "403 blocked-page"
+check "AC4 ... shown in the page as well" eq "$(get "$user_jar" "$r_high" "&noattach=true")" "403 blocked-page"
+check "AC4 share link made by an administrator: blocked" eq "$(get - "$r_high" "&k=$key")" "403 blocked-page"
+check "AC4 Dutch" grep -q 'Dit bestand kan pas worden gedownload' \
+    <<< "$(curl -s -b "$user_jar" "$rs_url/pages/download.php?ref=$r_high&size=&ext=jpg&language=nl")"
+check "AC4 administrator: the original" eq "$(get "$admin_jar" "$r_high")" "200 original"
+code="$(curl -s -b "$user_jar" -o "$tmp/pre" -w '%{http_code}' "$rs_url/pages/download.php?ref=$r_high&size=pre&ext=jpg")"
+check "AC4 user: another size is as with off" eq "$code $(file -b "$tmp/pre" | cut -d' ' -f1)" "200 JPEG"
+check "AC4 user: a file that is clear" eq "$(get "$user_jar" "$r_clear")" "200 original"
+check "AC4 user: a maker note in General" eq "$(get "$user_jar" "$r_note")" "200 original"
+save "$admin_jar" c2pa_check_unchanged=on >/dev/null
+check "AC4 with SPEC-025's setting on as well: blocked" eq "$(get "$user_jar" "$r_high")" "403 blocked-page"
+check "AC4 ... and the administrator gets the original unchanged" eq "$(get "$admin_jar" "$r_high")" "200 original"
+save "$admin_jar" c2pa_check_unchanged=off >/dev/null
+
+# --- AC5: block, a collection ---
+check "AC5 user: the page says how many are left out" eq "$(left_out "$user_jar")" "2"
+check "AC5 ... in those words" grep -q 'Files left out until an administrator has reviewed them: 2.' "$tmp/cpage.html"
+check "AC5 user: left out of the zip" eq "$(zipped "$user_jar")" "note clear"
+check "AC5 shared collection: the page" eq "$(left_out - "$ckey")" "2"
+check "AC5 shared collection: left out of the zip" eq "$(zipped - "$ckey")" "note clear"
+check "AC5 administrator: no line" eq "$(left_out "$admin_jar")" "none"
+check "AC5 administrator: every file" eq "$(zipped "$admin_jar")" "high note clear new"
+save "$admin_jar" c2pa_check_guard=warn >/dev/null
+check "AC5 warn: no line" eq "$(left_out "$user_jar")" "none"
+check "AC5 warn: every file" eq "$(zipped "$user_jar")" "high note clear new"
+save "$admin_jar" c2pa_check_guard=block >/dev/null
 
 # --- AC6: reviewed ---
 warning "$admin_jar" "$r_high" >/dev/null
@@ -159,18 +249,36 @@ check "AC6 precondition: marked" eq "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_r
 check "AC6 reviewed: no warning for an administrator" eq "$(warning "$admin_jar" "$r_high")" "none"
 check "AC6 ... nor for a user" eq "$(warning "$user_jar" "$r_high")" "none"
 check "AC6 ... nor with a share link" eq "$(warning - "$r_high" "&k=$key")" "none"
+check "AC6 block: the user gets the original" eq "$(get "$user_jar" "$r_high")" "200 original"
+check "AC6 block: the share link as well" eq "$(get - "$r_high" "&k=$key")" "200 original"
+check "AC6 block: in the zip" eq "$(zipped "$user_jar")" "high note clear"
+check "AC6 block: the page counts one" eq "$(left_out "$user_jar")" "1"
 rs_sql "UPDATE c2pa_check_review SET file_sha256 = REPEAT('0', 64) WHERE resource = $r_high"
 check "AC6 a mark that no longer counts: the warning is back" eq "$(warning "$user_jar" "$r_high")" "to-review"
+check "AC6 ... and the block" eq "$(get "$user_jar" "$r_high")" "403 blocked-page"
 rs_sql "DELETE FROM c2pa_check_review WHERE resource = $r_high"
 
 # --- AC7, with warn: not known ---
 check "AC7 not checked: says so" eq "$(warning "$user_jar" "$r_new")" "not-checked"
 check "AC7 ... in those words" says 'This file has not been checked for personal data yet.'
+check "AC7 block: not checked is blocked" eq "$(get "$user_jar" "$r_new")" "403 blocked-page"
 rs_sql "RENAME TABLE c2pa_check_privacy TO c2pa_check_privacy_away"
 check "AC7 without the table: not checked, and the page is there" eq "$(warning "$user_jar" "$r_high")" "not-checked"
 check "AC7 ... also for an administrator" eq "$(warning "$admin_jar" "$r_clear")" "not-checked"
+check "AC7 ... block: a clear file is blocked as well" eq "$(get "$user_jar" "$r_clear")" "403 blocked-page"
+left_out "$user_jar" >/dev/null
+check "AC7 ... the collection: ResourceSpace says nothing can be downloaded" \
+    grep -q 'You do not have access to download any of the resources in this collection' "$tmp/cpage.html"
+check "AC7 ... and sends no zip" eq "$(zipped "$user_jar")" "no zip"
+check "AC7 ... the administrator still gets the original" eq "$(get "$admin_jar" "$r_clear")" "200 original"
 rs_sql "RENAME TABLE c2pa_check_privacy_away TO c2pa_check_privacy"
 check "AC7 the table is back" eq "$(warning "$user_jar" "$r_high")" "to-review"
+check "AC7 ... and the clear file too" eq "$(get "$user_jar" "$r_clear")" "200 original"
+
+# --- AC8: nothing lasts ---
+check "AC8 the originals in the filestore are the same" eq "$(store)" "$store_before"
+check "AC8 no file left behind for the files left out" eq \
+    "$(docker exec "$rs_app" sh -c 'ls /tmp | grep -c c2pa_check_left_out')" "0"
 
 new_log="$(new_log_lines "$log_start")"
 check "no new PHP error-log entries" eq "$new_log" ""

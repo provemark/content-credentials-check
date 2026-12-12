@@ -279,3 +279,6 @@ $lang['c2pa_check_guard_block'] = 'Blokkeren';
 $lang['c2pa_check_guard_user'] = 'Dit bestand kan persoonsgegevens bevatten. Kijk wat erin staat voordat u het deelt.';
 $lang['c2pa_check_guard_admin'] = 'Dit bestand bevat persoonsgegevens van niveau Hoog en is nog niet beoordeeld.';
 $lang['c2pa_check_guard_not_checked'] = 'Dit bestand is nog niet op persoonsgegevens gecontroleerd.';
+$lang['c2pa_check_guard_blocked'] = 'Dit bestand kan pas worden gedownload als een beheerder het heeft beoordeeld.';
+// SPEC-026 amendment 1: the page of a collection's download.
+$lang['c2pa_check_guard_left_out'] = 'Bestanden die worden weggelaten tot een beheerder ze heeft beoordeeld: %n.';

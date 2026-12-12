@@ -117,3 +117,185 @@ function c2pa_check_render_guard_warning(string $state, bool $administrator, arr
         . htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
         . '</strong></p></div>';
 }
+
+/**
+ * Permission "a" without a share link: a share link has the permissions of
+ * whoever made it (docs/measurements/2026-12-12-download-warning.md).
+ */
+function c2pa_check_guard_administrator(): bool
+{
+    $shareKey = $GLOBALS['k'] ?? '';
+    return checkperm('a') && (!is_string($shareKey) || $shareKey === '');
+}
+
+/** AC4, AC5: whether downloads are blocked for this visitor. */
+function c2pa_check_guard_blocks(): bool
+{
+    return c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'block'
+        && !c2pa_check_guard_administrator();
+}
+
+/** A resource number from ResourceSpace (an int, or digits); 0 when it is none. */
+function c2pa_check_guard_ref(mixed $ref): int
+{
+    return is_int($ref) || (is_string($ref) && ctype_digit($ref)) ? max((int) $ref, 0) : 0;
+}
+
+/**
+ * AC4: whether pages/download.php, with these globals, is about to send the
+ * original of a file that is not clear, to a visitor who is blocked. Other
+ * sizes and alternative files are as with off.
+ *
+ * @param array<array-key, mixed> $globals
+ */
+function c2pa_check_guard_download_blocked(array $globals): bool
+{
+    require_once __DIR__ . '/levels.php';
+
+    $ref = c2pa_check_guard_ref($globals['ref'] ?? null);
+    $alternative = $globals['alternative'] ?? -1;
+    if (
+        $ref === 0 || ($globals['size'] ?? '') !== ''
+        || !is_numeric($alternative) || (int) $alternative !== -1
+        || !c2pa_check_guard_blocks()
+    ) {
+        return false;
+    }
+    return c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)) !== 'clear';
+}
+
+/**
+ * AC4: the page sent with HTTP 403 instead of the file.
+ *
+ * @param array<string, string> $lang
+ */
+function c2pa_check_render_blocked(array $lang): string
+{
+    $text = htmlspecialchars(
+        $lang['c2pa_check_guard_blocked'] ?? 'c2pa_check_guard_blocked',
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
+    );
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . $text . '</title></head>'
+        . '<body><p>' . $text . '</p></body></html>';
+}
+
+/**
+ * AC5: for process_collection_download(), a path where no file is, so that
+ * ResourceSpace leaves the original of a file that is not clear out; null:
+ * as with off. The original is used when no size is asked for, or when the
+ * size asked for is not there.
+ */
+function c2pa_check_guard_collection_file(mixed $resource, mixed $size, mixed $exists): ?string
+{
+    require_once __DIR__ . '/levels.php';
+
+    $ref = c2pa_check_guard_ref(is_array($resource) ? ($resource['ref'] ?? null) : null);
+    if ($ref === 0 || ($size !== '' && $exists !== false) || !c2pa_check_guard_blocks()) {
+        return null;
+    }
+    if (c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)) === 'clear') {
+        return null;
+    }
+    return sys_get_temp_dir() . '/c2pa_check_left_out_' . bin2hex(random_bytes(8));
+}
+
+/**
+ * AC5: the state of each resource of a collection, from one query; null
+ * when that cannot be read.
+ *
+ * @return array<int, 'clear'|'to_review'|'not_checked'>|null
+ */
+function c2pa_check_guard_collection_states(int $collection, string $profile): ?array
+{
+    require_once __DIR__ . '/database.php';
+
+    $hadMode = array_key_exists('use_error_exception', $GLOBALS);
+    $previousMode = $GLOBALS['use_error_exception'] ?? null;
+    $GLOBALS['use_error_exception'] = true;
+    try {
+        $rows = c2pa_check_query(
+            'SELECT cr.resource, p.status pstatus, p.findings, v.status, v.file_sha256, r.geo_lat, r.geo_long,'
+                . ' m.file_sha256 m_file_sha256, m.places m_places, m.map_copied m_map_copied, m.verdict m_verdict'
+                . ' FROM collection_resource cr JOIN resource r ON r.ref = cr.resource'
+                . ' LEFT JOIN c2pa_check_privacy p ON p.resource = cr.resource'
+                . ' LEFT JOIN c2pa_check_verification v ON v.resource = cr.resource'
+                . ' LEFT JOIN c2pa_check_review m ON m.resource = cr.resource'
+                . ' WHERE cr.collection = ?',
+            ['i', $collection]
+        );
+    } catch (Throwable) {
+        return null;
+    } finally {
+        if ($hadMode) {
+            $GLOBALS['use_error_exception'] = $previousMode;
+        } else {
+            unset($GLOBALS['use_error_exception']);
+        }
+    }
+    $states = [];
+    foreach ($rows as $row) {
+        $ref = is_array($row) ? c2pa_check_guard_ref($row['resource'] ?? null) : 0;
+        if ($ref === 0) {
+            continue;
+        }
+        $privacy = ($row['pstatus'] ?? null) === null ? null
+            : ['status' => $row['pstatus'], 'findings' => $row['findings'] ?? null];
+        $mark = ($row['m_file_sha256'] ?? null) === null ? null : [
+            'file_sha256' => $row['m_file_sha256'], 'places' => $row['m_places'] ?? null,
+            'map_copied' => $row['m_map_copied'] ?? null, 'verdict' => $row['m_verdict'] ?? null,
+        ];
+        $states[$ref] = c2pa_check_guard_state($privacy, $row, $row, $mark, $profile);
+    }
+    return $states;
+}
+
+/**
+ * AC5: the resources of a collection's download without those that are
+ * not clear, and how many were taken out; with $states null, none is kept.
+ * Null when $result is not a list of resources (ResourceSpace's search can
+ * give a string): then it is left as it is.
+ *
+ * @param array<int, string>|null $states
+ * @return array{list<mixed>, int}|null
+ */
+function c2pa_check_guard_filter(mixed $result, ?array $states): ?array
+{
+    if (!is_array($result)) {
+        return null;
+    }
+    $kept = [];
+    foreach ($result as $resource) {
+        $ref = is_array($resource) ? c2pa_check_guard_ref($resource['ref'] ?? null) : 0;
+        if ($states !== null && ($states[$ref] ?? null) === 'clear') {
+            $kept[] = $resource;
+        }
+    }
+    return [$kept, count($result) - count($kept)];
+}
+
+/**
+ * AC5: the line on the page of a collection's download; empty when nothing
+ * is left out.
+ *
+ * @param array<string, string> $lang
+ */
+function c2pa_check_render_left_out(int $count, array $lang): string
+{
+    if ($count <= 0) {
+        return '';
+    }
+    $text = str_replace('%n', (string) $count, $lang['c2pa_check_guard_left_out'] ?? 'c2pa_check_guard_left_out');
+    return '<div class="Question c2pa-check-left-out" data-c2pa-left-out="' . $count . '"><p><strong>'
+        . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></p></div>';
+}
+
+/** AC5: how many files the last call of the hook modifycollectiondownload left out; null: it did not run. */
+function c2pa_check_guard_left_out(?int $set = null, bool $reset = false): ?int
+{
+    static $count = null;
+    if ($reset || $set !== null) {
+        $count = $set;
+    }
+    return is_int($count) ? $count : null;
+}

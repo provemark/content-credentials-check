@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPEC-026 step 1: where a warning can go, which sizes keep personal data,
 # whether a collection's download can say that files are left out, and
-# whether a shared collection and an offline job pass the same hooks.
+# whether a shared collection and an offline job pass the same hooks, and
+# who an offline job of a shared collection runs as (SPEC-026 step 3).
 #
 # A temporary plugin, c2pa_probe, is put in the container of the development
 # ResourceSpace. Its hooks write a line to /tmp/c2pa_probe.log, with who is
@@ -124,6 +125,10 @@ for r in $refs; do
 done
 rs_sql "INSERT INTO user_collection (user, collection)
     SELECT ref, $collection FROM user WHERE username = 'c2pa_test_user'"
+# ResourceSpace keeps the collections a user may open in a cache for 30 minutes ('collection_access'
+# and the user) and clears it when its own functions share a collection; SQL did here.
+docker exec -u www-data "$rs_app" php -r "include '/var/www/html/include/boot.php';
+    clear_query_cache('collection_access' . $(rs_sql "SELECT ref FROM user WHERE username = 'c2pa_test_user'"));"
 rs_sql "INSERT INTO external_access_keys (resource, access_key, user, usergroup, access, expires, date)
     VALUES ($first, '$key', 1, NULL, 0, DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW())"
 echo "resources $refs; collection $collection"
@@ -211,5 +216,19 @@ echo "jobs made: $(rs_sql "SELECT COUNT(*) FROM job_queue WHERE ref > $jobs_befo
 hooks
 docker exec -u www-data "$rs_app" php "$web/pages/tools/offline_jobs.php" >/dev/null 2>&1
 echo "job status: $(rs_sql "SELECT status FROM job_queue WHERE ref > $jobs_before AND type = 'collection_download'" | tr '\n' ' ')"
+hooks
+
+echo
+echo "## 6. A shared collection's download as an offline job"
+jobs_mid="$(rs_sql "SELECT IFNULL(MAX(ref), 0) FROM job_queue")"
+curl -s -L -o /dev/null -c "$tmp/k6.txt" -b "$tmp/k6.txt" \
+    "$rs_url/pages/collection_download.php?collection=$collection&k=$ckey" \
+    -d "collection=$collection&k=$ckey&submitted=yes&size=original"
+echo "jobs made: $(rs_sql "SELECT COUNT(*) FROM job_queue WHERE ref > $jobs_mid AND type = 'collection_download'")," \
+    "for user: $(rs_sql "SELECT user FROM job_queue WHERE ref > $jobs_mid AND type = 'collection_download'" | tr '\n' ' ')," \
+    "with the share link in its data: $(rs_sql "SELECT COUNT(*) FROM job_queue WHERE ref > $jobs_mid AND job_data LIKE '%$ckey%'")"
+hooks
+docker exec -u www-data "$rs_app" php "$web/pages/tools/offline_jobs.php" >/dev/null 2>&1
+echo "job status: $(rs_sql "SELECT status FROM job_queue WHERE ref > $jobs_mid AND type = 'collection_download'" | tr '\n' ' ')"
 hooks
 docker exec "$rs_app" sh -c ': > /tmp/c2pa_probe.mode'

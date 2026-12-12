@@ -361,4 +361,360 @@ final class GuardTest extends TestCase
         }
         self::assertSame([], FakeResourceSpace::$queries);
     }
+
+    // --- AC4: block, one original ---
+
+    /** pages/download.php's globals for the original of resource 38 */
+    private static function download(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        $GLOBALS['ref'] = 38; // getval('ref', '', true)
+        $GLOBALS['size'] = '';
+        $GLOBALS['alternative'] = -1;
+        $GLOBALS['ext'] = 'jpg';
+        $GLOBALS['noattach'] = false;
+    }
+
+    #[Test]
+    public function ac4TheOriginalIsBlockedForAUser(): void
+    {
+        self::download();
+        self::assertTrue(c2pa_check_guard_download_blocked($GLOBALS));
+        $GLOBALS['noattach'] = true; // shown in the page
+        self::assertTrue(c2pa_check_guard_download_blocked($GLOBALS));
+        $GLOBALS['ref'] = '38';
+        $GLOBALS['alternative'] = '-1';
+        self::assertTrue(c2pa_check_guard_download_blocked($GLOBALS));
+    }
+
+    #[Test]
+    public function ac4AndForAShareLinkThatAnAdministratorMade(): void
+    {
+        self::download();
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['k'] = 'c2pa0abcde';
+        self::assertTrue(c2pa_check_guard_download_blocked($GLOBALS));
+    }
+
+    #[Test]
+    public function ac4AnAdministratorIsNeverBlocked(): void
+    {
+        self::download();
+        FakeResourceSpace::$permissions = ['a'];
+        self::assertFalse(c2pa_check_guard_download_blocked($GLOBALS));
+        self::assertSame([], FakeResourceSpace::$queries);
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function notTheOriginal(): array
+    {
+        return [
+            'a preview' => [['size' => 'pre']],
+            'screen size' => [['size' => 'scr']],
+            'an alternative file' => [['alternative' => 3]],
+            'an alternative file, as text' => [['alternative' => '3']],
+            'no resource' => [['ref' => 0]],
+            'a resource that is not a number' => [['ref' => 'x']],
+            'warn' => [['c2pa_check_guard' => 'warn']],
+            'off' => [['c2pa_check_guard' => 'off']],
+        ];
+    }
+
+    /** @param array<string, mixed> $changed */
+    #[Test]
+    #[DataProvider('notTheOriginal')]
+    public function ac4EverythingElseIsAsWithOff(array $changed): void
+    {
+        self::download();
+        foreach ($changed as $name => $value) {
+            $GLOBALS[$name] = $value;
+        }
+        self::assertFalse(c2pa_check_guard_download_blocked($GLOBALS));
+        self::assertSame([], FakeResourceSpace::$queries);
+    }
+
+    #[Test]
+    public function ac4AFileThatIsClearIsNotBlocked(): void
+    {
+        self::download();
+        FakeResourceSpace::$reviewRows = [self::mark()];
+        self::assertFalse(c2pa_check_guard_download_blocked($GLOBALS));
+        FakeResourceSpace::$reviewRows = [];
+        FakeResourceSpace::$privacyRows = [self::privacy('rights')];
+        self::assertFalse(c2pa_check_guard_download_blocked($GLOBALS));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function blockedWording(): array
+    {
+        return [
+            'en' => ['en', 'This file cannot be downloaded until an administrator has reviewed it.'],
+            'nl' => ['nl', 'Dit bestand kan pas worden gedownload als een beheerder het heeft beoordeeld.'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('blockedWording')]
+    public function ac4ThePageSaysWhy(string $language, string $text): void
+    {
+        $html = c2pa_check_render_blocked(self::lang($language));
+        self::assertStringStartsWith('<!DOCTYPE html>', $html);
+        self::assertStringContainsString('<p>' . $text . '</p>', $html);
+        self::assertStringContainsString('<title>' . $text . '</title>', $html);
+        self::assertStringContainsString(
+            '&lt;b&gt;',
+            c2pa_check_render_blocked(['c2pa_check_guard_blocked' => '<b>'])
+        );
+    }
+
+    // --- AC5: block, a collection ---
+
+    /** What the hook gives process_collection_download() for resource 38. */
+    private static function inCollection(string $size = '', mixed $exists = true): mixed
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        $function = 'HookC2pa_checkAllReplacedownloadfile';
+        return $function(['ref' => '38', 'file_extension' => 'jpg'], $size, 'jpg', $exists);
+    }
+
+    #[Test]
+    public function ac5TheOriginalIsLeftOutWithAPathThatIsNotThere(): void
+    {
+        $path = self::inCollection();
+        self::assertIsString($path);
+        self::assertFileDoesNotExist($path);
+        self::assertNotSame($path, self::inCollection(), 'a path of its own each time');
+    }
+
+    #[Test]
+    public function ac5AlsoWhenItTakesThePlaceOfASizeThatIsNotThere(): void
+    {
+        self::assertIsString(self::inCollection('scr', false));
+    }
+
+    #[Test]
+    public function ac5EveryOtherFileIsAsWithOff(): void
+    {
+        self::assertNull(self::inCollection('scr', true));
+        FakeResourceSpace::$reviewRows = [self::mark()];
+        self::assertNull(self::inCollection());
+        FakeResourceSpace::$reviewRows = [];
+        FakeResourceSpace::$permissions = ['a'];
+        self::assertNull(self::inCollection());
+        $GLOBALS['c2pa_check_guard'] = 'warn';
+        self::assertNull(HookC2pa_checkAllReplacedownloadfile(['ref' => '38'], '', 'jpg', true));
+    }
+
+    #[Test]
+    public function ac5ASharedCollectionThatAnAdministratorMadeIsBlocked(): void
+    {
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['k'] = 'c2pa0abcde';
+        self::assertIsString(self::inCollection());
+    }
+
+    #[Test]
+    public function ac5AResourceThatIsNotANumberIsAsWithOff(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        foreach ([null, 'x', [], ['ref' => 'x'], ['ref' => 0]] as $resource) {
+            self::assertNull(HookC2pa_checkAllReplacedownloadfile($resource, '', 'jpg', true));
+        }
+        self::assertSame([], FakeResourceSpace::$queries);
+    }
+
+    /** @return array<string, string|null> a row of the collection's query: a resource with these categories */
+    private static function member(string $ref, string ...$categories): array
+    {
+        return ['resource' => $ref, 'pstatus' => 'done', 'findings' => self::privacy(...$categories)['findings'],
+            'status' => 'valid', 'file_sha256' => self::SHA, 'geo_lat' => null, 'geo_long' => null,
+            'm_file_sha256' => null, 'm_places' => null, 'm_map_copied' => null, 'm_verdict' => null];
+    }
+
+    /**
+     * The collection's download page for these resources ($result, as
+     * do_search() gives them): what the hooks give back, and print.
+     *
+     * @param list<int> $refs
+     * @return array{mixed, string}
+     * @phpstan-impure
+     */
+    private static function collectionPage(array $refs = [1, 2, 3, 4]): array
+    {
+        $GLOBALS['c2pa_check_guard'] ??= 'block';
+        $GLOBALS['collection'] = 12;
+        $GLOBALS['result'] = array_map(static fn (int $ref): array => ['ref' => $ref, 'title' => 't'], $refs);
+        ob_start();
+        try {
+            $result = HookC2pa_checkAllModifycollectiondownload();
+            HookC2pa_checkAllCollectiondownloadmessage();
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+        return [$result, $html];
+    }
+
+    /** @return list<array<string, string|null>> four resources: to review, clear, reviewed, not checked */
+    private static function members(): array
+    {
+        $reviewed = ['m_file_sha256' => self::SHA, 'm_places' => 'location:file', 'm_map_copied' => '0',
+            'm_verdict' => 'valid'];
+        return [
+            self::member('1', 'location'),
+            self::member('2', 'rights'),
+            array_replace(self::member('3', 'location'), $reviewed),
+            array_replace(self::member('4'), ['pstatus' => null]),
+        ];
+    }
+
+    #[Test]
+    public function ac5TheFilesToReviewAreTakenOutAndThePageSaysHowMany(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        FakeResourceSpace::$selectRows = self::members();
+        [$result, $html] = self::collectionPage();
+        self::assertSame([['ref' => 2, 'title' => 't'], ['ref' => 3, 'title' => 't']], $result);
+        self::assertStringContainsString('data-c2pa-left-out="2"', $html);
+        self::assertStringContainsString('Files left out until an administrator has reviewed them: 2.', $html);
+        self::assertSame(['i', 12], FakeResourceSpace::$queries[0]['parameters']);
+        self::assertTrue(FakeResourceSpace::$queries[0]['exceptionMode']);
+        self::assertCount(1, FakeResourceSpace::$queries, 'one query for the whole collection');
+
+        $GLOBALS['lang'] = self::lang('nl');
+        self::assertStringContainsString(
+            'Bestanden die worden weggelaten tot een beheerder ze heeft beoordeeld: 2.',
+            self::collectionPage()[1]
+        );
+    }
+
+    #[Test]
+    public function ac5OnlyWhatTheVisitorMayDownloadIsCounted(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        FakeResourceSpace::$selectRows = self::members();
+        [$result, $html] = self::collectionPage([2, 4]); // 1 and 3 not in $result
+        self::assertSame([['ref' => 2, 'title' => 't']], $result);
+        self::assertStringContainsString('data-c2pa-left-out="1"', $html);
+    }
+
+    #[Test]
+    public function ac5NoneLeftOutSaysNothing(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        FakeResourceSpace::$selectRows = self::members();
+        [$result, $html] = self::collectionPage([2, 3]);
+        self::assertSame([['ref' => 2, 'title' => 't'], ['ref' => 3, 'title' => 't']], $result);
+        self::assertSame('', $html);
+    }
+
+    #[Test]
+    public function ac5NothingIsTakenOutWhenNotBlocking(): void
+    {
+        FakeResourceSpace::$selectRows = self::members();
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        self::assertSame([null, ''], self::collectionPage());
+        foreach (['warn', 'off'] as $mode) {
+            $GLOBALS['c2pa_check_guard'] = $mode;
+            FakeResourceSpace::$permissions = [];
+            self::assertSame([null, ''], self::collectionPage());
+        }
+        self::assertSame([], FakeResourceSpace::$queries);
+    }
+
+    #[Test]
+    public function ac5ACountOfAnEarlierCollectionIsNotShownAgain(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        FakeResourceSpace::$selectRows = self::members();
+        self::assertStringContainsString('data-c2pa-left-out="2"', self::collectionPage()[1]);
+        FakeResourceSpace::$permissions = ['a']; // the next one, for an administrator
+        self::assertSame([null, ''], self::collectionPage());
+    }
+
+    #[Test]
+    public function ac5ASharedCollectionThatAnAdministratorMadeIsFiltered(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        FakeResourceSpace::$selectRows = self::members();
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['k'] = 'c2pa0abcde';
+        self::assertStringContainsString('data-c2pa-left-out="2"', self::collectionPage()[1]);
+    }
+
+    #[Test]
+    public function ac5AResultThatIsNotAListIsLeftAsItIs(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        $GLOBALS['collection'] = 12;
+        $GLOBALS['result'] = 'an error of the search';
+        self::assertNull(HookC2pa_checkAllModifycollectiondownload());
+        ob_start();
+        HookC2pa_checkAllCollectiondownloadmessage();
+        self::assertSame('', ob_get_clean());
+    }
+
+    #[Test]
+    public function ac5WithoutACollectionNumberNothingIsRead(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        foreach (['', 'x', 0, null] as $collection) {
+            $GLOBALS['collection'] = $collection;
+            $GLOBALS['result'] = [['ref' => 1]];
+            self::assertNull(HookC2pa_checkAllModifycollectiondownload());
+        }
+        self::assertSame([], FakeResourceSpace::$queries);
+    }
+
+    #[Test]
+    public function ac5AndAc7WhenTheStatesCannotBeReadEveryFileIsTakenOut(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        FakeResourceSpace::$queryThrows = true;
+        [$result, $html] = self::collectionPage();
+        self::assertSame([], $result); // ResourceSpace then says that nothing can be downloaded
+        self::assertStringContainsString('data-c2pa-left-out="4"', $html);
+    }
+
+    // --- AC7, with block: not known ---
+
+    /** @param list<array<string, string|null>> $privacyRows */
+    #[Test]
+    #[DataProvider('notKnown')]
+    public function ac7NotKnownIsBlocked(array $privacyRows): void
+    {
+        self::download();
+        FakeResourceSpace::$privacyRows = $privacyRows;
+        self::assertTrue(c2pa_check_guard_download_blocked($GLOBALS));
+        self::assertIsString(self::inCollection());
+    }
+
+    #[Test]
+    #[DataProvider('tables')]
+    public function ac7ATableThatCannotBeReadBlocks(string $table): void
+    {
+        self::download();
+        FakeResourceSpace::$queryThrowsFor = $table;
+        self::assertTrue(c2pa_check_guard_download_blocked($GLOBALS));
+        self::assertIsString(self::inCollection());
+    }
+
+    // --- AC8: nothing lasts ---
+
+    #[Test]
+    public function ac8BlockingChangesNoSetting(): void
+    {
+        $GLOBALS['exiftool_write'] = true;
+        $GLOBALS['exiftool_remove_existing'] = true;
+        $GLOBALS['exiftool_write_option'] = true;
+        $GLOBALS['exiftool_no_process'] = ['pdf'];
+        $GLOBALS['c2pa_check_unchanged'] = 'on';
+        $before = [$GLOBALS['exiftool_write'], $GLOBALS['exiftool_remove_existing'],
+            $GLOBALS['exiftool_write_option'], $GLOBALS['exiftool_no_process']];
+        self::download();
+        self::assertTrue(c2pa_check_guard_download_blocked($GLOBALS));
+        self::assertIsString(self::inCollection());
+        self::assertSame($before, [$GLOBALS['exiftool_write'], $GLOBALS['exiftool_remove_existing'],
+            $GLOBALS['exiftool_write_option'], $GLOBALS['exiftool_no_process']]);
+    }
 }

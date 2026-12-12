@@ -64,8 +64,15 @@ called `collectiondownloadmessage`; the job, run with
 on the command line, as the user who asked for it (user 2, no permission
 `a`), and ended with status 2.
 
-Not measured: a shared collection as an offline job, e-mailing a file, and
-the API.
+## 6. A shared collection's download, with the offline job queue on
+
+Added for SPEC-026 step 3, measured the same day with the same script. No
+job was made: ResourceSpace sent the zip at once, and
+`replacedownloadfile` was called for each file with the share link, as in
+section 4. So an offline job always runs as a logged-in user, without a
+share link.
+
+Not measured: e-mailing a file, and the API.
 
 ## What this means for SPEC-026
 
@@ -78,3 +85,5 @@ the API.
   before the download (open question 5).
 - A shared collection and an offline job pass `replacedownloadfile`, so the
   block reaches them.
+- An offline job is never made for a share link (section 6), so in a job
+  "administrator" can only mean the user who asked for it.

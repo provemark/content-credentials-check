@@ -214,18 +214,16 @@ function HookC2pa_checkViewRenderbeforerecorddownload(): void // phpcs:ignore PS
 {
     require_once __DIR__ . '/../include/guard.php';
 
-    $ref = $GLOBALS['ref'] ?? null; // an int on pages/view.php
-    $ref = is_int($ref) || (is_string($ref) && ctype_digit($ref)) ? (int) $ref : 0;
+    $ref = c2pa_check_guard_ref($GLOBALS['ref'] ?? null); // an int on pages/view.php
     if (c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'off' || $ref <= 0) {
         return;
     }
     require_once __DIR__ . '/../include/levels.php';
     require_once __DIR__ . '/../include/setup_page.php';
 
-    $shareKey = $GLOBALS['k'] ?? '';
     echo c2pa_check_render_guard_warning(
         c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)),
-        checkperm('a') && (!is_string($shareKey) || $shareKey === ''),
+        c2pa_check_guard_administrator(),
         c2pa_check_lang_strings($GLOBALS['lang'] ?? [])
     );
 }

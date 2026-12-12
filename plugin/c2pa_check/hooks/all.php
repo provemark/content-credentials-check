@@ -139,10 +139,19 @@ function c2pa_check_unchanged_on(): bool
 
 /**
  * SPEC-025 AC3: fired by pages/download.php just before it decides whether
- * to remove or write metadata, in the copy that it sends.
+ * to remove or write metadata, in the copy that it sends. SPEC-026 AC4:
+ * first, the original of a file to review is not sent to a visitor who is
+ * blocked: HTTP 403, a short page, and the request ends.
  */
 function HookC2pa_checkAllModifydownloadpath(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
 {
+    require_once __DIR__ . '/../include/guard.php';
+    if (c2pa_check_guard_download_blocked($GLOBALS)) {
+        require_once __DIR__ . '/../include/setup_page.php';
+        http_response_code(403);
+        echo c2pa_check_render_blocked(c2pa_check_lang_strings($GLOBALS['lang'] ?? []));
+        exit();
+    }
     if (!c2pa_check_unchanged_on()) {
         return;
     }
@@ -157,7 +166,9 @@ function HookC2pa_checkAllModifydownloadpath(): void // phpcs:ignore PSR1.Method
 /**
  * SPEC-025 AC4: fired by process_collection_download()
  * (include/collections_functions.php) for each file, before metadata is
- * written. Returns nothing: the file is not replaced.
+ * written. SPEC-026 AC5: returns a path where no file is, so that the
+ * original of a file to review is left out for a visitor who is blocked;
+ * otherwise null: the file is not replaced.
  *
  * @param mixed $resource
  * @param mixed $size
@@ -169,18 +180,66 @@ function HookC2pa_checkAllReplacedownloadfile( // phpcs:ignore PSR1.Methods.Came
     $size = null,
     $extension = null,
     $exists = null
-): void {
-    if (!c2pa_check_unchanged_on()) {
-        return;
+): ?string {
+    if (c2pa_check_unchanged_on()) {
+        require_once __DIR__ . '/../include/unchanged.php';
+        c2pa_check_leave_extension(null);
     }
-    require_once __DIR__ . '/../include/unchanged.php';
-    c2pa_check_leave_extension(null);
+    require_once __DIR__ . '/../include/guard.php';
+    $leftOut = c2pa_check_guard_collection_file($resource, $size, $exists);
+    if ($leftOut !== null || !c2pa_check_unchanged_on()) {
+        return $leftOut;
+    }
     if (!($GLOBALS['exiftool_write_option'] ?? false)) {
-        return; // nothing would be written
+        return null; // nothing would be written
     }
     $original = c2pa_check_collection_original($resource, $size, $extension, $exists);
     if ($original !== null && c2pa_check_credentials_intact($original[0])) {
         c2pa_check_leave_extension($original[1]);
+    }
+    return null;
+}
+
+/**
+ * SPEC-026 AC5: fired on pages/collection_download.php with the resources
+ * that the visitor may download ($result), before the page or the download
+ * is made: those that are not clear are taken out for a visitor who is
+ * blocked. When none is left, ResourceSpace says that nothing can be
+ * downloaded. Null: $result is left as it is.
+ *
+ * @return list<mixed>|null
+ */
+function HookC2pa_checkAllModifycollectiondownload(): ?array // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    require_once __DIR__ . '/../include/guard.php';
+    c2pa_check_guard_left_out(null, true);
+    $collection = c2pa_check_guard_ref($GLOBALS['collection'] ?? null);
+    if ($collection === 0 || !c2pa_check_guard_blocks()) {
+        return null;
+    }
+    require_once __DIR__ . '/../include/levels.php';
+    $filtered = c2pa_check_guard_filter(
+        $GLOBALS['result'] ?? null,
+        c2pa_check_guard_collection_states($collection, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null))
+    );
+    if ($filtered === null) {
+        return null;
+    }
+    c2pa_check_guard_left_out($filtered[1]);
+    return $filtered[0];
+}
+
+/**
+ * SPEC-026 AC5: fired on pages/collection_download.php, in the form, before
+ * the choice of size: how many files are left out for this visitor.
+ */
+function HookC2pa_checkAllCollectiondownloadmessage(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    require_once __DIR__ . '/../include/guard.php';
+    $count = c2pa_check_guard_left_out();
+    if ($count !== null) {
+        require_once __DIR__ . '/../include/setup_page.php';
+        echo c2pa_check_render_left_out($count, c2pa_check_lang_strings($GLOBALS['lang'] ?? []));
     }
 }
 

@@ -187,11 +187,49 @@ Filled when status becomes `implemented`.
 | AC1 | `tests/unit/GuardTest.php` :: `ac1*`; `tests/integration/download-guard.sh` (AC1) | `include/guard.php` :: `c2pa_check_guard_mode()`; `include/levels.php` :: `c2pa_check_settings_to_save()`; `include/setup_page.php` :: `c2pa_check_render_profile()`; `pages/setup.php` |
 | AC2 | `tests/unit/GuardTest.php` :: `ac2*`; `tests/integration/download-guard.sh` (AC2) | `hooks/view.php` :: `HookC2pa_checkViewRenderbeforerecorddownload()` |
 | AC3 | `tests/unit/GuardTest.php` :: `ac3*`; `tests/integration/download-guard.sh` (AC3) | `include/guard.php` :: `c2pa_check_guard_state()`, `c2pa_check_render_guard_warning()`; `hooks/view.php` :: `HookC2pa_checkViewRenderbeforerecorddownload()` |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6 | `tests/unit/GuardTest.php` :: `ac6*`; `tests/integration/download-guard.sh` (AC6) — the block: step 3 | `include/guard.php` :: `c2pa_check_guard_state()` |
-| AC7 | with warn: `tests/unit/GuardTest.php` :: `ac7*`; `tests/integration/download-guard.sh` (AC7) — with block: step 3 | `include/guard.php` :: `c2pa_check_guard_resource()` |
-| AC8                  | —                           | —                    |
+| AC4 | `tests/unit/GuardTest.php` :: `ac4*`; `tests/integration/download-guard.sh` (AC4) | `include/guard.php` :: `c2pa_check_guard_download_blocked()`, `c2pa_check_render_blocked()`, `c2pa_check_guard_administrator()`; `hooks/all.php` :: `HookC2pa_checkAllModifydownloadpath()` |
+| AC5 (amendment 1) | `tests/unit/GuardTest.php` :: `ac5*`; `tests/integration/download-guard.sh` (AC5) | `include/guard.php` :: `c2pa_check_guard_collection_states()`, `c2pa_check_guard_filter()`, `c2pa_check_render_left_out()`, `c2pa_check_guard_collection_file()`; `hooks/all.php` :: `HookC2pa_checkAllModifycollectiondownload()`, `HookC2pa_checkAllCollectiondownloadmessage()`, `HookC2pa_checkAllReplacedownloadfile()` |
+| AC6 | `tests/unit/GuardTest.php` :: `ac6*`, `ac4AFileThatIsClear*`; `tests/integration/download-guard.sh` (AC6) | `include/guard.php` :: `c2pa_check_guard_state()` |
+| AC7 | `tests/unit/GuardTest.php` :: `ac7*`, `ac5AndAc7*`; `tests/integration/download-guard.sh` (AC7) | `include/guard.php` :: `c2pa_check_guard_resource()`, `c2pa_check_guard_collection_states()` |
+| AC8 | `tests/unit/GuardTest.php` :: `ac8*`; `tests/integration/download-guard.sh` (AC8) | `hooks/all.php` :: `HookC2pa_checkAllReplacedownloadfile()` |
 | AC9                  | —                           | —                    |
 
-Step 1 (measurement) and step 2 (AC1 to AC3, AC6, AC7 with warn) done 2026-12-12.
+Step 1 (measurement), step 2 (AC1 to AC3, AC6, AC7 with warn) and step 3
+(AC4 to AC8) done 2026-12-12.
+
+## Amendment 1 — what a collection's download says
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-12                    |
+| Approved | Maurice van Loon, 2026-12-12  |
+
+**Why.** Open question 5 left the way to tell a user about files left out
+to step 1, and the wording to an amendment. Step 1 found a place on the
+page of a collection's download, before the download
+(`docs/measurements/2026-12-12-download-warning.md`, section 3). Building
+step 3 showed that ResourceSpace ends with a PHP error when every file of a
+collection's zip is left out: it opens an archive that it never made
+(`pages/collection_download.php`). AC7 does not allow that.
+
+**Change to AC5.** Its last sentence becomes:
+
+> The files to review are taken out of the resources of the collection's
+> download, before its page and its archive are made, so that an offline
+> job gets the same list. The page says, before the download, how many
+> files are left out, counting only files the user could otherwise have
+> downloaded. When none is left, ResourceSpace's own message says that the
+> user cannot download any of the resources in the collection.
+
+**Wording.**
+
+| English | Dutch |
+|---|---|
+| Files left out until an administrator has reviewed them: %n. | Bestanden die worden weggelaten tot een beheerder ze heeft beoordeeld: %n. |
+
+**References.** ResourceSpace 11.0 r30336: `pages/collection_download.php`,
+hooks `modifycollectiondownload` (the list of resources) and
+`collectiondownloadmessage` (the line on the page). The hook
+`replacedownloadfile` still leaves out a file that is not clear when it gets
+there by another way.
