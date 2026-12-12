@@ -2505,3 +2505,19 @@ README are where the disclosure lives.
   no longer holds for files with intact credentials, but no criterion asks
   to change it.
 - Decided by Maurice: approved step 3.
+
+## 2026-12-12 — SPEC-026 drafted
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-026, warning about or blocking downloads, with the
+  section on downloads of SPEC-005 while SPEC-025's setting is on.
+- Produced: `specs/SPEC-026-warn-or-block-downloads.md`, status draft. No
+  code.
+- Measured: nothing new; the spec rests on
+  `docs/measurements/2026-12-11-safe-downloads.md`. Seen in the
+  development ResourceSpace's source that `pages/view.php` calls the hook
+  `renderbeforerecorddownload` before the download options.
+- Reasoned: that this hook is also reached through a share link; to be
+  measured in step 1, with other sizes, a count of left-out files in a
+  collection, and sharing a collection.
+- Decided by Maurice: approved drafting it.
