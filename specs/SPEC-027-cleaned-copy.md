@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-12                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -202,6 +202,8 @@ The copy loses its Content Credentials. Whoever receives it cannot see
 where it came from; the text on the resource page says so.
 
 ## Open questions
+
+All resolved by Maurice van Loon, 2026-12-12: as proposed.
 
 1. **Instead of block, or next to it?** Proposed: a fourth choice of
    SPEC-026's setting, so an organisation chooses one of warn, block or
