@@ -2614,3 +2614,18 @@ README are where the disclosure lives.
 - Reasoned: that `pages/setup.php` passes the setting of SPEC-025 is
   covered by the integration check only; it was not mutated.
 - Decided by Maurice: approved step 4.
+
+## 2026-12-12 — SPEC-027 drafted: a cleaned copy
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the draft of SPEC-027, the cleaned copy; no code.
+- Produced: `specs/SPEC-027-cleaned-copy.md` (draft): a fourth choice of
+  SPEC-026's setting, *clean*; a strict check of the copy before it is
+  sent; blocked when in doubt; six open questions with proposals.
+- Measured: nothing new. The design rests on the measurement of
+  2026-12-11 (`docs/measurements/2026-12-11-safe-downloads.md`): what each
+  way of cleaning leaves, and that the plugin's own checks missed some of
+  it. The two ResourceSpace functions named were looked up in the source.
+- Reasoned: that the check of AC3 catches every leftover is not yet
+  shown; step 1 measures it on the same 41 test files.
+- Decided by Maurice: to have the draft written.
