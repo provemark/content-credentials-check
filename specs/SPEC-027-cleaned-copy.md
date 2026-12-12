@@ -242,9 +242,12 @@ least one test; every source file maps back to this spec.
 |----------------------|-----------------------------|----------------------|
 | AC1                  | —                           | —                    |
 | AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
+| AC3 | `tests/unit/CleanCopyTest.php` :: `ac3*` — through a download: step 3 | `include/clean.php` :: `c2pa_check_clean_copy()`, `c2pa_check_copy_passes()`, `c2pa_check_tags_outside()`, `c2pa_check_parts_wrong()` |
+| AC4 | `tests/unit/CleanCopyTest.php` :: `ac4*`, `theFormatsThatCanBeCleaned` — the block page: step 3 | `include/clean.php` :: `c2pa_check_clean_format()`, `c2pa_check_clean_copy()` |
 | AC5                  | —                           | —                    |
 | AC6                  | —                           | —                    |
 | AC7                  | —                           | —                    |
 | AC8                  | —                           | —                    |
+
+Step 1 (measurement) and step 2 (AC3 and AC4 as functions, without a
+download) done 2026-12-12.

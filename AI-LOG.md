@@ -2657,3 +2657,30 @@ README are where the disclosure lives.
   file after sending it was reasoned, and is wrong for one original; the
   measurement says so, the acceptance criteria are not affected.
 - Decided by Maurice: approved step 1.
+
+## 2026-12-12 — SPEC-027 step 2: cleaning and the check, as functions
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 2 of SPEC-027: the cleaning and the check of the copy (AC3,
+  AC4) as functions, without a download; tests first.
+- Produced: `plugin/c2pa_check/include/clean.php`
+  (`c2pa_check_clean_copy()` and the five checks, with the lists of step
+  1) and `tests/unit/CleanCopyTest.php` (50 tests). The PNG, WebP and TIFF
+  test files are put together in the test, with fictitious values; a few
+  stand-in programs play an ExifTool or ImageMagick that misbehaves. No
+  hook uses the functions yet: nothing changes for a user.
+- Measured: the tests failed first (the file did not exist), then passed
+  on the host (PHP 8.5, ExifTool 13.55, ImageMagick 7) and in the
+  ResourceSpace image (PHP 8.3, ExifTool 12.76, ImageMagick 6). Without the
+  bundled verifier loaded, every copy failed, as it should; the check now
+  loads it as SPEC-001 does. Ten mutations of the code: at first only five
+  were caught, because the checks overlap; tests that let one check alone
+  see a leftover (stand-in ExifTools) brought it to nine. The tenth, taking
+  out SPEC-021's check of data after the image, cannot be caught: check 3
+  already refuses anything after the end of the three formats SPEC-021
+  reads. It is kept because AC3 names it.
+- Reasoned: that the copy's name, random in ResourceSpace's temporary
+  folder, cannot clash or be guessed; that ExifTool's own temporary file
+  (`_exiftool_tmp`) must be removed as well when it is stopped (a test
+  shows it).
+- Decided by Maurice: approved step 2.
