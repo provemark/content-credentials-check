@@ -2629,3 +2629,31 @@ README are where the disclosure lives.
 - Reasoned: that the check of AC3 catches every leftover is not yet
   shown; step 1 measures it on the same 41 test files.
 - Decided by Maurice: to have the draft written.
+
+## 2026-12-12 — SPEC-027 step 1: measuring a cleaned copy
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 1 of SPEC-027: whether the proposed check of a cleaned copy
+  catches every leftover, how long it takes, and whether ResourceSpace
+  sends and removes a copy the plugin hands it.
+- Produced: `tests/measurements/copy-check.py` (the check on the 41 test
+  files of `clean-copy.py`, and `--time` for large files),
+  `tests/measurements/copy-download.sh` (a temporary plugin in the
+  development ResourceSpace), and
+  `docs/measurements/2026-12-12-cleaned-copy.md`.
+- Measured: no copy with a leftover passed the check (20 stopped, 17 clean
+  copies passed, 4 TIFF of several pages blocked by design). Eight
+  leftovers, unknown parts of a PNG or WebP, were stopped only by the
+  check of the parts. The first run also stopped 16 clean copies, for
+  tags ExifTool writes back with the orientation and colour space; they
+  were added to the lists. ImageMagick 6 crashed on an original TIFF, so
+  the original's size is read with ExifTool. Times: under a second for
+  ordinary files, 18 seconds for a PNG of 237 MB. For one original,
+  ResourceSpace does not remove the copy (in a collection it does); the
+  plugin's own removal at the end of PHP worked, also for a download
+  broken off. Part 3 was run twice with the same results.
+- Reasoned: that checks 2, 4 and 5 guard against what the test set does
+  not hold. The line of SPEC-027 that ResourceSpace removes a replacement
+  file after sending it was reasoned, and is wrong for one original; the
+  measurement says so, the acceptance criteria are not affected.
+- Decided by Maurice: approved step 1.
