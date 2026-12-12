@@ -258,3 +258,12 @@ $lang['c2pa_check_unchanged_on'] = 'Files with intact Content Credentials are do
     . 'ResourceSpace writes or removes no metadata in them.';
 $lang['c2pa_check_unchanged_note'] = 'Note: ResourceSpace is set to remove metadata on download. With this option '
     . 'on, it does not do so for these files, so their personal data, such as a GPS location, stays in.';
+
+// SPEC-026: warning about or blocking downloads. Wording as approved.
+$lang['c2pa_check_guard'] = 'Downloads of files with personal data of level High that have not been reviewed';
+$lang['c2pa_check_guard_off'] = 'Off';
+$lang['c2pa_check_guard_warn'] = 'Warn';
+$lang['c2pa_check_guard_block'] = 'Block';
+$lang['c2pa_check_guard_user'] = 'This file may contain personal data. Check what is in it before you share it.';
+$lang['c2pa_check_guard_admin'] = 'This file contains personal data of level High and has not been reviewed.';
+$lang['c2pa_check_guard_not_checked'] = 'This file has not been checked for personal data yet.';

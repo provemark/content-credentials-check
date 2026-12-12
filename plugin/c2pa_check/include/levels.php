@@ -105,12 +105,13 @@ function c2pa_check_profile_to_save(bool $active, mixed $method, mixed $posted):
 }
 
 /**
- * SPEC-025 AC1: the plugin's settings after a request to the setup page, all
- * of them, because ResourceSpace saves them as one; null when there is
- * nothing to save. $profile and $unchanged are the settings now.
+ * SPEC-025 AC1, SPEC-026 AC1: the plugin's settings after a request to the
+ * setup page, all of them, because ResourceSpace saves them as one; null
+ * when there is nothing to save. $profile, $unchanged and $guard are the
+ * settings now.
  *
  * @param array<mixed> $posted
- * @return array{c2pa_check_profile: string, c2pa_check_unchanged: string}|null
+ * @return array{c2pa_check_profile: string, c2pa_check_unchanged: string, c2pa_check_guard: string}|null
  */
 function c2pa_check_settings_to_save(
     bool $active,
@@ -118,16 +119,23 @@ function c2pa_check_settings_to_save(
     array $posted,
     mixed $profile,
     mixed $unchanged,
+    mixed $guard = null,
 ): ?array {
+    require_once __DIR__ . '/guard.php';
+
+    $post = $active && $method === 'POST';
     $newProfile = c2pa_check_profile_to_save($active, $method, $posted['c2pa_check_profile'] ?? null);
     $asked = $posted['c2pa_check_unchanged'] ?? null;
-    $newUnchanged = $active && $method === 'POST' && in_array($asked, ['on', 'off'], true) ? $asked : null;
-    if ($newProfile === null && $newUnchanged === null) {
+    $newUnchanged = $post && in_array($asked, ['on', 'off'], true) ? $asked : null;
+    $asked = $posted['c2pa_check_guard'] ?? null;
+    $newGuard = $post && in_array($asked, ['off', 'warn', 'block'], true) ? $asked : null;
+    if ($newProfile === null && $newUnchanged === null && $newGuard === null) {
         return null;
     }
     return [
         'c2pa_check_profile' => $newProfile ?? c2pa_check_profile($profile),
         'c2pa_check_unchanged' => $newUnchanged ?? ($unchanged === 'on' ? 'on' : 'off'),
+        'c2pa_check_guard' => $newGuard ?? c2pa_check_guard_mode($guard),
     ];
 }
 

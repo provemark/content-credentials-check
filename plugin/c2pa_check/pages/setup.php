@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 // SPEC-001: the plugin's setup page. Administrators only; changes nothing but
 // the plugin's own tables when a part is missing (SPEC-018) and the plugin's
-// settings, the profile (SPEC-019) and unchanged downloads (SPEC-025): shows
+// settings, the profile (SPEC-019), unchanged downloads (SPEC-025) and
+// warning about downloads (SPEC-026): shows
 // whether the plugin can work in this installation, and (SPEC-005) whether
 // downloads can break Content Credentials, and (SPEC-006) how many resources
 // are not yet checked, and (SPEC-009, SPEC-011) how many are checked or
@@ -21,6 +22,7 @@ require_once __DIR__ . '/../include/report_data.php';
 require_once __DIR__ . '/../include/verification.php';
 require_once __DIR__ . '/../include/library_scan.php';
 require_once __DIR__ . '/../include/privacy.php';
+require_once __DIR__ . '/../include/guard.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
@@ -43,7 +45,8 @@ $c2pa_check_save = c2pa_check_settings_to_save(
     $_SERVER['REQUEST_METHOD'] ?? null,
     $_POST,
     $GLOBALS['c2pa_check_profile'] ?? null,
-    $GLOBALS['c2pa_check_unchanged'] ?? null
+    $GLOBALS['c2pa_check_unchanged'] ?? null,
+    $GLOBALS['c2pa_check_guard'] ?? null
 );
 if ($c2pa_check_save !== null) {
     set_plugin_config('c2pa_check', $c2pa_check_save);
@@ -80,7 +83,8 @@ if ($c2pa_check_active) {
         (string) ob_get_clean(),
         $c2pa_check_save !== null,
         ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on',
-        in_array('strip', $c2pa_check_downloads ?? [], true) // SPEC-025 AC8
+        in_array('strip', $c2pa_check_downloads ?? [], true), // SPEC-025 AC8
+        c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) // SPEC-026 AC1
     );
 }
 

@@ -270,3 +270,12 @@ $lang['c2pa_check_unchanged_on'] = 'Bestanden met geldige Content Credentials wo
 $lang['c2pa_check_unchanged_note'] = 'Let op: ResourceSpace is ingesteld om bij downloaden metadata te verwijderen. '
     . 'Met deze optie aan gebeurt dat bij deze bestanden niet: persoonsgegevens, zoals een GPS-locatie, '
     . 'blijven er dan in staan.';
+
+// SPEC-026: warning about or blocking downloads. Wording as approved.
+$lang['c2pa_check_guard'] = 'Downloads van niet-beoordeelde bestanden met persoonsgegevens van niveau Hoog';
+$lang['c2pa_check_guard_off'] = 'Uit';
+$lang['c2pa_check_guard_warn'] = 'Waarschuwen';
+$lang['c2pa_check_guard_block'] = 'Blokkeren';
+$lang['c2pa_check_guard_user'] = 'Dit bestand kan persoonsgegevens bevatten. Kijk wat erin staat voordat u het deelt.';
+$lang['c2pa_check_guard_admin'] = 'Dit bestand bevat persoonsgegevens van niveau Hoog en is nog niet beoordeeld.';
+$lang['c2pa_check_guard_not_checked'] = 'Dit bestand is nog niet op persoonsgegevens gecontroleerd.';

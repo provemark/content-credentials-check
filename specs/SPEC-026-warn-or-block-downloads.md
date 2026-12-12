@@ -184,12 +184,14 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
+| AC1 | `tests/unit/GuardTest.php` :: `ac1*`; `tests/integration/download-guard.sh` (AC1) | `include/guard.php` :: `c2pa_check_guard_mode()`; `include/levels.php` :: `c2pa_check_settings_to_save()`; `include/setup_page.php` :: `c2pa_check_render_profile()`; `pages/setup.php` |
+| AC2 | `tests/unit/GuardTest.php` :: `ac2*`; `tests/integration/download-guard.sh` (AC2) | `hooks/view.php` :: `HookC2pa_checkViewRenderbeforerecorddownload()` |
+| AC3 | `tests/unit/GuardTest.php` :: `ac3*`; `tests/integration/download-guard.sh` (AC3) | `include/guard.php` :: `c2pa_check_guard_state()`, `c2pa_check_render_guard_warning()`; `hooks/view.php` :: `HookC2pa_checkViewRenderbeforerecorddownload()` |
 | AC4                  | —                           | —                    |
 | AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
+| AC6 | `tests/unit/GuardTest.php` :: `ac6*`; `tests/integration/download-guard.sh` (AC6) — the block: step 3 | `include/guard.php` :: `c2pa_check_guard_state()` |
+| AC7 | with warn: `tests/unit/GuardTest.php` :: `ac7*`; `tests/integration/download-guard.sh` (AC7) — with block: step 3 | `include/guard.php` :: `c2pa_check_guard_resource()` |
 | AC8                  | —                           | —                    |
 | AC9                  | —                           | —                    |
+
+Step 1 (measurement) and step 2 (AC1 to AC3, AC6, AC7 with warn) done 2026-12-12.

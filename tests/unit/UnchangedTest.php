@@ -106,7 +106,13 @@ final class UnchangedTest extends TestCase
         bool $active = true,
         mixed $method = 'POST',
     ): ?array {
-        return c2pa_check_settings_to_save($active, $method, $posted, $profile, $unchanged);
+        $saved = c2pa_check_settings_to_save($active, $method, $posted, $profile, $unchanged);
+        if ($saved === null) {
+            return null;
+        }
+        self::assertSame('off', $saved['c2pa_check_guard'], 'SPEC-026: never saved, so off');
+        unset($saved['c2pa_check_guard']);
+        return $saved;
     }
 
     #[Test]

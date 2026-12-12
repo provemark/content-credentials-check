@@ -2543,3 +2543,24 @@ README are where the disclosure lives.
   user's permissions; from `include/image_processing.php`, that previews are
   made with `-strip` by default. Not measured: `scr` and larger sizes.
 - Decided by Maurice: approved SPEC-026, and with it this step.
+
+## 2026-12-12 — SPEC-026 step 2: the setting and the warning
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 2 of SPEC-026: the setting (off, warn, block) and the warning
+  on the resource page.
+- Produced: `include/guard.php`, the hook `renderbeforerecorddownload` in
+  `hooks/view.php`, the choice on the setup page, the approved wording;
+  `GuardTest.php` and `tests/integration/download-guard.sh`. The settings
+  that are saved now hold three values; the helper of `UnchangedTest.php`
+  checks that the third is off there.
+- Measured: red first: every new unit test, and 21 checks of the integration
+  test against the old code. The first green run of the integration test
+  failed 17 checks: `pages/view.php` holds the resource number as an int,
+  which the hook did not accept and the unit tests had not tried; a unit
+  test was added (red), then the hook was fixed. Then all passed, and the
+  full check. 12 mutations, run by hand: all caught.
+- Reasoned: a share link counts as a user, never as an administrator,
+  because it has the permissions of whoever made it (step 1). Block warns as
+  warn does until step 3.
+- Decided by Maurice: approved step 2.

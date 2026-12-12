@@ -162,7 +162,7 @@ function c2pa_check_render_scan_status(
  * hidden field with ResourceSpace's CSRF token, as ResourceSpace made it.
  * SPEC-025 AC8: while the setting is on, what it does; and whenever
  * ResourceSpace removes metadata on download ($removes), the note that these
- * files then keep their personal data.
+ * files then keep their personal data. SPEC-026 AC1: the choice of $guard.
  *
  * @param array<string, string> $lang
  */
@@ -174,6 +174,7 @@ function c2pa_check_render_profile(
     bool $saved,
     bool $unchanged = false,
     bool $removes = false,
+    string $guard = 'off',
 ): string {
     require_once __DIR__ . '/levels.php';
 
@@ -184,6 +185,11 @@ function c2pa_check_render_profile(
     foreach (array_keys(C2PA_CHECK_PROFILES) as $name) {
         $options .= '<option value="' . $name . '"' . ($name === $profile ? ' selected' : '') . '>'
             . $t('c2pa_check_profile_' . $name) . '</option>';
+    }
+    $guards = '';
+    foreach (['off', 'warn', 'block'] as $name) {
+        $guards .= '<option value="' . $name . '"' . ($name === $guard ? ' selected' : '') . '>'
+            . $t('c2pa_check_guard_' . $name) . '</option>';
     }
     return '<form method="post" action="' . $e($action) . '" class="c2pa-check-profile">' . $tokenHtml
         . '<div class="Question"><label for="c2pa_check_profile">' . $t('c2pa_check_profile') . '</label>'
@@ -197,6 +203,9 @@ function c2pa_check_render_profile(
         . ($unchanged ? '<p data-c2pa-unchanged="on">' . $t('c2pa_check_unchanged_on') . '</p>' : '')
         . ($removes ? '<p data-c2pa-unchanged-note><strong>' . $t('c2pa_check_unchanged_note') . '</strong></p>' : '')
         . '</div>'
+        . '<div class="Question"><label for="c2pa_check_guard">' . $t('c2pa_check_guard') . '</label>'
+        . '<select class="stdwidth" id="c2pa_check_guard" name="c2pa_check_guard">' . $guards . '</select>'
+        . '<div class="clearerleft"></div></div>'
         . '<div class="Question"><input type="submit" value="' . $t('save') . '">'
         . ($saved ? ' <span role="status">' . $t('saved') . '</span>' : '')
         . '<div class="clearerleft"></div></div></form>';

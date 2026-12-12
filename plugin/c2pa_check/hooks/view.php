@@ -203,3 +203,29 @@ function c2pa_check_view_values(int $ref, ?array $privacy): string
         (string) ob_get_clean()
     );
 }
+
+/**
+ * SPEC-026 AC3: the warning above the download options (pages/view.php, hook
+ * "renderbeforerecorddownload"), for everyone who can see them, also through
+ * a share link. Off: nothing is read (AC2). A share link has the permissions
+ * of whoever made it, so with one nobody counts as an administrator.
+ */
+function HookC2pa_checkViewRenderbeforerecorddownload(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
+{
+    require_once __DIR__ . '/../include/guard.php';
+
+    $ref = $GLOBALS['ref'] ?? null; // an int on pages/view.php
+    $ref = is_int($ref) || (is_string($ref) && ctype_digit($ref)) ? (int) $ref : 0;
+    if (c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'off' || $ref <= 0) {
+        return;
+    }
+    require_once __DIR__ . '/../include/levels.php';
+    require_once __DIR__ . '/../include/setup_page.php';
+
+    $shareKey = $GLOBALS['k'] ?? '';
+    echo c2pa_check_render_guard_warning(
+        c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)),
+        checkperm('a') && (!is_string($shareKey) || $shareKey === ''),
+        c2pa_check_lang_strings($GLOBALS['lang'] ?? [])
+    );
+}
