@@ -2596,3 +2596,21 @@ README are where the disclosure lives.
 - Reasoned: two guesses on the way were wrong and were not kept (the
   user's current collection, the cache of preferences).
 - Decided by Maurice: approved step 3 and amendment 1.
+
+## 2026-12-12 — SPEC-026 step 4: what the setup page says
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 4 of SPEC-026 (AC9): the texts on the setup page.
+- Produced: with warn or block, the line under the setting that names the
+  ways to a file it does not stop; while unchanged downloads (SPEC-025) are
+  on, a first line in the section on downloads that says so and that the
+  rest is about the other files. Wording as approved in the spec. Tests in
+  `GuardTest.php` and `tests/integration/download-guard.sh`. SPEC-026 set
+  to implemented.
+- Measured: red first: the 4 new unit tests, and 5 of the 6 new
+  integration checks against the code of step 3 (the sixth checks that
+  nothing shows when both are off). Then all passed. 7 mutations of the
+  new code, run by hand: 7 caught.
+- Reasoned: that `pages/setup.php` passes the setting of SPEC-025 is
+  covered by the integration check only; it was not mutated.
+- Decided by Maurice: approved step 4.

@@ -717,4 +717,67 @@ final class GuardTest extends TestCase
         self::assertSame($before, [$GLOBALS['exiftool_write'], $GLOBALS['exiftool_remove_existing'],
             $GLOBALS['exiftool_write_option'], $GLOBALS['exiftool_no_process']]);
     }
+
+    // --- AC9: what the administrator reads ---
+
+    /** @return array<string, array{string, string, string}> */
+    public static function texts(): array
+    {
+        return [
+            'en' => ['en',
+                'These ways to a file are not stopped: the file\'s address in the filestore, the API when '
+                . '$hide_real_filepath is off, alternative files in a collection, IIIF, and other plugins. '
+                . 'Only the web server can close the first.',
+                'Files with intact Content Credentials are downloaded unchanged (see below). '
+                . 'What follows applies to the other files.'],
+            'nl' => ['nl',
+                'Deze wegen naar een bestand worden niet tegengehouden: het adres van het bestand in de '
+                . 'filestore, de API als $hide_real_filepath uit staat, alternatieve bestanden in een collectie, '
+                . 'IIIF en andere plugins. Alleen de webserver kan de eerste afsluiten.',
+                'Bestanden met geldige Content Credentials worden ongewijzigd gedownload (zie hieronder). '
+                . 'Wat volgt geldt voor de andere bestanden.'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('texts')]
+    public function ac9WithWarnOrBlockTheSetupPageNamesTheWaysNotStopped(
+        string $language,
+        string $gaps,
+        string $first
+    ): void {
+        $lang = self::lang($language);
+        $line = '<p data-c2pa-guard-gaps>' . htmlspecialchars($gaps, ENT_QUOTES) . '</p>';
+        foreach (['warn', 'block'] as $guard) {
+            $html = c2pa_check_render_profile('general', $lang, '/a', '', false, false, false, $guard);
+            self::assertStringContainsString($line, $html, $guard);
+            self::assertLessThan(strpos($html, '<input type="submit"'), strpos($html, $line)); // with the choice
+        }
+        $html = c2pa_check_render_profile('general', $lang, '/a', '', false, false, false, 'off');
+        self::assertStringNotContainsString('data-c2pa-guard-gaps', $html);
+    }
+
+    #[Test]
+    #[DataProvider('texts')]
+    public function ac9WithUnchangedDownloadsOnTheSectionSaysSoFirst(
+        string $language,
+        string $gaps,
+        string $first
+    ): void {
+        $lang = self::lang($language);
+        $title = '<h2>' . htmlspecialchars($lang['c2pa_check_downloads_title'], ENT_QUOTES) . '</h2>';
+        $line = '<p data-c2pa-downloads-unchanged-first>' . htmlspecialchars($first, ENT_QUOTES) . '</p>';
+        foreach ([['strip'], [], null] as $causes) {
+            $html = c2pa_check_render_downloads($causes, $lang, true);
+            self::assertStringContainsString($title . $line, $html, var_export($causes, true));
+            self::assertStringNotContainsString(
+                'data-c2pa-downloads-unchanged-first',
+                c2pa_check_render_downloads($causes, $lang, false)
+            );
+            self::assertSame(
+                c2pa_check_render_downloads($causes, $lang, false),
+                c2pa_check_render_downloads($causes, $lang)
+            );
+        }
+    }
 }

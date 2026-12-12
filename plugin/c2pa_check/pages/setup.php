@@ -92,7 +92,11 @@ include __DIR__ . '/../../../include/header.php';
 echo '<div class="BasicsBox">'
     . '<h1>' . escape($c2pa_check_lang['c2pa_check_title'] ?? 'c2pa_check_title') . '</h1>'
     . c2pa_check_render_environment($c2pa_check_result, $c2pa_check_lang)
-    . c2pa_check_render_downloads($c2pa_check_downloads, $c2pa_check_lang)
+    . c2pa_check_render_downloads(
+        $c2pa_check_downloads,
+        $c2pa_check_lang,
+        ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on' // SPEC-026 AC9
+    )
     . c2pa_check_render_scan_status(
         $c2pa_check_scope === null ? null : $c2pa_check_scope['not_checked'],
         $c2pa_check_lang,

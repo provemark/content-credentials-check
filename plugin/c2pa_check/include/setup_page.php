@@ -71,19 +71,23 @@ function c2pa_check_lang_strings(mixed $lang): array
  * SPEC-005: the setup page section on downloads, as HTML. $causes from
  * c2pa_check_download_causes(); null: the settings could not be read. Only
  * causes from the fixed list are shown, each with its advice; every string
- * is escaped.
+ * is escaped. SPEC-026 AC9: while unchanged downloads (SPEC-025) are on,
+ * the section first says so, and that the rest is about the other files.
  *
  * @param list<string>|null     $causes
  * @param array<string, string> $lang
  */
-function c2pa_check_render_downloads(?array $causes, array $lang): string
+function c2pa_check_render_downloads(?array $causes, array $lang, bool $unchanged = false): string
 {
     $t = static fn (string $key): string => htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $known = array_values(array_intersect(['strip', 'write_forced', 'write_optional'], $causes ?? []));
     $state = $causes === null ? 'unknown' : ($known === [] ? 'unchanged' : 'can-break');
 
     $html = '<div class="c2pa-check-downloads" data-c2pa-downloads="' . $state . '">'
-        . '<h2>' . $t('c2pa_check_downloads_title') . '</h2>';
+        . '<h2>' . $t('c2pa_check_downloads_title') . '</h2>'
+        . ($unchanged
+            ? '<p data-c2pa-downloads-unchanged-first>' . $t('c2pa_check_downloads_unchanged_first') . '</p>'
+            : '');
     if ($state === 'unknown') {
         return $html . '<p><strong>' . $t('c2pa_check_downloads_unknown') . '</strong></p></div>';
     }
@@ -162,7 +166,8 @@ function c2pa_check_render_scan_status(
  * hidden field with ResourceSpace's CSRF token, as ResourceSpace made it.
  * SPEC-025 AC8: while the setting is on, what it does; and whenever
  * ResourceSpace removes metadata on download ($removes), the note that these
- * files then keep their personal data. SPEC-026 AC1: the choice of $guard.
+ * files then keep their personal data. SPEC-026 AC1: the choice of $guard;
+ * AC9: with warn or block, the ways to a file that are not stopped.
  *
  * @param array<string, string> $lang
  */
@@ -205,7 +210,9 @@ function c2pa_check_render_profile(
         . '</div>'
         . '<div class="Question"><label for="c2pa_check_guard">' . $t('c2pa_check_guard') . '</label>'
         . '<select class="stdwidth" id="c2pa_check_guard" name="c2pa_check_guard">' . $guards . '</select>'
-        . '<div class="clearerleft"></div></div>'
+        . '<div class="clearerleft"></div>'
+        . ($guard === 'off' ? '' : '<p data-c2pa-guard-gaps>' . $t('c2pa_check_guard_gaps') . '</p>')
+        . '</div>'
         . '<div class="Question"><input type="submit" value="' . $t('save') . '">'
         . ($saved ? ' <span role="status">' . $t('saved') . '</span>' : '')
         . '<div class="clearerleft"></div></div></form>';

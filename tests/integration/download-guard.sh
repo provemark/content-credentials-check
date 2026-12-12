@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# SPEC-026 steps 2 and 3 against the development ResourceSpace in docker/:
+# SPEC-026 steps 2 to 4 against the development ResourceSpace in docker/:
 # the setting; the warning above the download options of a file with
 # personal data of level High that nobody has reviewed; blocking the
-# download of its original, and leaving it out of a collection.
+# download of its original, and leaving it out of a collection; what the
+# setup page says.
 #
 # One table of the plugin is renamed for a moment (AC7).
 #
@@ -176,6 +177,23 @@ save "$admin_jar" c2pa_check_guard=nonsense >/dev/null
 check "AC1 nor something that is not a choice" eq "$(stored)" "$before"
 curl -s -b "$admin_jar" -o "$tmp/setup.html" "$setup_url?language=nl"
 check "AC1 in Dutch" grep -q '<option value="warn" selected>Waarschuwen</option>' "$tmp/setup.html"
+
+# --- AC9: what the administrator reads ---
+gaps='<p data-c2pa-guard-gaps>These ways to a file are not stopped: '
+first='<p data-c2pa-downloads-unchanged-first>Files with intact Content Credentials are downloaded unchanged'
+save "$admin_jar" c2pa_check_guard=warn c2pa_check_unchanged=off >/dev/null
+check "AC9 warn: the ways not stopped" grep -qF "$gaps" "$tmp/saved.html"
+check "AC9 unchanged downloads off: no line in the section" not grep -qF "$first" "$tmp/saved.html"
+save "$admin_jar" c2pa_check_guard=block c2pa_check_unchanged=on >/dev/null
+check "AC9 block: the ways not stopped" grep -qF "$gaps" "$tmp/saved.html"
+check "AC9 unchanged downloads on: the line in the section" \
+    grep -qF '<h2>Downloads and Content Credentials</h2>'"$first" "$tmp/saved.html"
+curl -s -b "$admin_jar" -o "$tmp/setup.html" "$setup_url?language=nl"
+check "AC9 in Dutch: the ways not stopped" grep -qF '<p data-c2pa-guard-gaps>Deze wegen naar een bestand' "$tmp/setup.html"
+check "AC9 in Dutch: the line in the section" \
+    grep -qF '<p data-c2pa-downloads-unchanged-first>Bestanden met geldige Content Credentials' "$tmp/setup.html"
+save "$admin_jar" c2pa_check_guard=off c2pa_check_unchanged=off >/dev/null
+check "AC9 off: neither" not grep -qE 'data-c2pa-(guard-gaps|downloads-unchanged-first)' "$tmp/saved.html"
 
 # --- AC2: off ---
 save "$admin_jar" c2pa_check_guard=off >/dev/null

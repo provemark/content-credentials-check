@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-12                      |
 | Supersedes | —                                                 |
@@ -192,10 +192,10 @@ Filled when status becomes `implemented`.
 | AC6 | `tests/unit/GuardTest.php` :: `ac6*`, `ac4AFileThatIsClear*`; `tests/integration/download-guard.sh` (AC6) | `include/guard.php` :: `c2pa_check_guard_state()` |
 | AC7 | `tests/unit/GuardTest.php` :: `ac7*`, `ac5AndAc7*`; `tests/integration/download-guard.sh` (AC7) | `include/guard.php` :: `c2pa_check_guard_resource()`, `c2pa_check_guard_collection_states()` |
 | AC8 | `tests/unit/GuardTest.php` :: `ac8*`; `tests/integration/download-guard.sh` (AC8) | `hooks/all.php` :: `HookC2pa_checkAllReplacedownloadfile()` |
-| AC9                  | —                           | —                    |
+| AC9 | `tests/unit/GuardTest.php` :: `ac9*`; `tests/integration/download-guard.sh` (AC9) | `include/setup_page.php` :: `c2pa_check_render_profile()`, `c2pa_check_render_downloads()`; `pages/setup.php` |
 
-Step 1 (measurement), step 2 (AC1 to AC3, AC6, AC7 with warn) and step 3
-(AC4 to AC8) done 2026-12-12.
+Step 1 (measurement), step 2 (AC1 to AC3, AC6, AC7 with warn), step 3
+(AC4 to AC8) and step 4 (AC9) done 2026-12-12.
 
 ## Amendment 1 — what a collection's download says
 
