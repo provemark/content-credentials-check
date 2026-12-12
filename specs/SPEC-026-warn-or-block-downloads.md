@@ -2,9 +2,9 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | draft                                             |
+| Status     | approved                                          |
 | Author     | Maurice van Loon                                  |
-| Approved   | —                                                 |
+| Approved   | Maurice van Loon, 2026-12-12                      |
 | Supersedes | —                                                 |
 
 > Lifecycle: `draft` → maintainer approves → `approved` → tests-first →
@@ -149,6 +149,8 @@ A block makes fewer copies of personal data leave ResourceSpace, but not
 none: the setup page names the ways it cannot stop.
 
 ## Open questions
+
+All resolved by Maurice van Loon, 2026-12-12: as proposed.
 
 1. **Off at first?** Proposed: off. Warn or block changes what users see,
    and an organisation should choose it.

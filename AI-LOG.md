@@ -2520,4 +2520,5 @@ README are where the disclosure lives.
 - Reasoned: that this hook is also reached through a share link; to be
   measured in step 1, with other sizes, a count of left-out files in a
   collection, and sharing a collection.
-- Decided by Maurice: approved drafting it.
+- Decided by Maurice: approved drafting it. Approved SPEC-026 with its six
+  proposals.
