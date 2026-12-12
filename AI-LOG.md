@@ -2522,3 +2522,24 @@ README are where the disclosure lives.
   collection, and sharing a collection.
 - Decided by Maurice: approved drafting it. Approved SPEC-026 with its six
   proposals.
+
+## 2026-12-12 — SPEC-026 step 1: the measurement
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 1 of SPEC-026: where a warning can go, which sizes keep
+  personal data, and which ways to download pass the hooks.
+- Produced: `docs/measurements/2026-12-12-download-warning.md` and
+  `tests/measurements/download-warning.sh`. No code of the plugin.
+- Measured: see that document. The warning's hook is reached by every way to
+  the resource page tried, before the download options; a share link
+  passes `checkperm('a')` when an administrator made it; the smaller sizes
+  measured hold none of the personal data found in the original; a
+  collection's download page has a hook before the download; a shared
+  collection and an offline job pass the hook of the collection download.
+  The first run left two archives in ResourceSpace's temporary folder and a
+  row of `user_collection`; they were removed, the script now removes them,
+  and two more runs gave the same results and left nothing.
+- Reasoned: from `check_access_key()`, why a share link has the sharing
+  user's permissions; from `include/image_processing.php`, that previews are
+  made with `-strip` by default. Not measured: `scr` and larger sizes.
+- Decided by Maurice: approved SPEC-026, and with it this step.
