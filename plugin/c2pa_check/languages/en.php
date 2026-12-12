@@ -254,3 +254,7 @@ $lang['c2pa_check_search_credentials'] = 'Content Credentials: %s';
 
 // SPEC-025: unchanged downloads, on the setup page. Wording as approved.
 $lang['c2pa_check_unchanged'] = 'Download files with Content Credentials unchanged';
+$lang['c2pa_check_unchanged_on'] = 'Files with intact Content Credentials are downloaded unchanged. '
+    . 'ResourceSpace writes or removes no metadata in them.';
+$lang['c2pa_check_unchanged_note'] = 'Note: ResourceSpace is set to remove metadata on download. With this option '
+    . 'on, it does not do so for these files, so their personal data, such as a GPS location, stays in.';

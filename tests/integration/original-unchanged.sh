@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPEC-025 AC1 to AC7 against the development ResourceSpace in docker/: with
+# SPEC-025 AC1 to AC8 against the development ResourceSpace in docker/: with
 # the plugin's setting on, originals with intact Content Credentials are
 # downloaded unchanged while ResourceSpace is set to remove or write
 # metadata; every other file is handled as without the plugin.
@@ -36,6 +36,7 @@ fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
 check() { local name="$1"; shift; if "$@"; then pass "$name"; else fail "$name"; fi; }
 eq() { [ "$1" = "$2" ]; }
 not() { ! "$@"; }
+does() { "$@"; }
 
 # set_config "<PHP lines>": replace the marked lines; prints nothing of config.php
 set_config() {
@@ -187,6 +188,18 @@ for mode in strip write add; do
     for on in off on; do
         save "$admin_jar" "c2pa_check_unchanged=$on" >/dev/null
         if [ "$on" = on ]; then want=unchanged; else want=changed; fi
+        # AC8, on the page that saved the setting and on the resource page
+        if [ "$on" = on ]; then has=does; else has=not; fi
+        check "AC8 $mode, setting $on: the setup page says what it does" \
+            $has grep -q 'data-c2pa-unchanged="on"' "$tmp/saved.html"
+        if [ "$mode" = add ]; then note=not; else note=does; fi
+        check "AC8 $mode, setting $on: the note when ResourceSpace removes metadata" \
+            $note grep -q 'data-c2pa-unchanged-note' "$tmp/saved.html"
+        if [ "$on" = on ]; then line=none; else line=can-break; fi
+        curl -s -b "$admin_jar" -o "$tmp/view.html" "$rs_url/pages/view.php?ref=$r_valid"
+        check "AC8 $mode, setting $on: the resource page shows the panel" grep -q 'data-c2pa-status="valid"' "$tmp/view.html"
+        check "AC8 $mode, setting $on: the line on the resource page: $line" eq \
+            "$(grep -oE 'data-c2pa-download-line="[a-z-]+"' "$tmp/view.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none)" "$line"
         check "AC2/AC3 $mode, setting $on: the original is $want" eq "$(how "$r_valid")" "$want"
         check "AC3 $mode, setting $on: share link: $want" eq "$(how "$r_valid" "&k=$key" no)" "$want"
         check "AC5 $mode, setting $on: invalid is changed" eq "$(how "$r_invalid")" "changed"

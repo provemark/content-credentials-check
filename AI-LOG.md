@@ -2485,3 +2485,23 @@ README are where the disclosure lives.
 - Reasoned: ResourceSpace's job queue was not run; the integration test
   handles several collections in one process instead.
 - Decided by Maurice: approved amendment 1 and step 2.
+
+## 2026-12-12 — SPEC-025 step 3: what the administrator reads
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 3 of SPEC-025 (AC8).
+- Produced: the text next to the checkbox while the setting is on, the
+  note whenever ResourceSpace removes metadata on download, both in the
+  approved wording; no line on the resource page about breaking the
+  credentials while the setting is on. Tests in `UnchangedTest.php` and
+  `tests/integration/original-unchanged.sh`. SPEC-025 is implemented.
+- Measured: red first: 7 new unit tests, and the 10 new integration checks
+  that the old code cannot pass. Then all passed, and the full check. One
+  mutation was run by hand: a setting never saved, read as on. It was not
+  caught by the first tests; a case was added, and it is now caught.
+- Reasoned: when the settings cannot be read, the note is not shown: it
+  would claim a setting that is not known. The section on downloads from
+  SPEC-005 still lists what can break credentials; with the setting on that
+  no longer holds for files with intact credentials, but no criterion asks
+  to change it.
+- Decided by Maurice: approved step 3.

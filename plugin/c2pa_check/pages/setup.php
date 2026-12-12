@@ -79,7 +79,8 @@ if ($c2pa_check_active) {
         $c2pa_check_base . 'plugins/c2pa_check/pages/setup.php',
         (string) ob_get_clean(),
         $c2pa_check_save !== null,
-        ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on'
+        ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on',
+        in_array('strip', $c2pa_check_downloads ?? [], true) // SPEC-025 AC8
     );
 }
 

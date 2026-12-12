@@ -93,6 +93,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
  * break its Content Credentials, 'unknown' when that cannot be worked out
  * (settings or field count unreadable, no resource row), null otherwise.
  * Only for the verdicts trusted, valid and expired (SPEC-013); no query for any other.
+ * SPEC-025 AC8: none while those files are downloaded unchanged.
  *
  * @param array<array-key, mixed>|null $row
  * @param array<array-key, mixed>|null $resource
@@ -100,6 +101,9 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
 function c2pa_check_view_download_state(?array $row, ?array $resource): ?string
 {
     if ($row === null || !in_array($row['status'] ?? null, ['trusted', 'valid', 'expired'], true)) {
+        return null;
+    }
+    if (($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on') {
         return null;
     }
     if ($resource === null) {

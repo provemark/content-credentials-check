@@ -342,4 +342,131 @@ final class UnchangedTest extends TestCase
         HookC2pa_checkAllModifydownloadfile();
         self::assertSame(['pdf', 'jpg'], $GLOBALS['exiftool_no_process']);
     }
+
+    // --- AC8: what the administrator reads ---
+
+    /** @return array<string, string> the language strings of $language */
+    private static function lang(string $language): array
+    {
+        $lang = [];
+        require self::PLUGIN . '/languages/' . $language . '.php';
+        return c2pa_check_lang_strings($lang);
+    }
+
+    /** @return array<string, array{string, string, string}> */
+    public static function wording(): array
+    {
+        return [
+            'en' => [
+                'en',
+                'Files with intact Content Credentials are downloaded unchanged. '
+                    . 'ResourceSpace writes or removes no metadata in them.',
+                'Note: ResourceSpace is set to remove metadata on download. With this option on, it does not do so '
+                    . 'for these files, so their personal data, such as a GPS location, stays in.',
+            ],
+            'nl' => [
+                'nl',
+                'Bestanden met geldige Content Credentials worden ongewijzigd gedownload. '
+                    . 'ResourceSpace schrijft of verwijdert er geen metadata in.',
+                'Let op: ResourceSpace is ingesteld om bij downloaden metadata te verwijderen. Met deze optie aan '
+                    . 'gebeurt dat bij deze bestanden niet: persoonsgegevens, zoals een GPS-locatie, blijven er dan '
+                    . 'in staan.',
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('wording')]
+    public function ac8TheSetupPageSaysWhatTheSettingDoesWhileItIsOn(string $language, string $on, string $note): void
+    {
+        $lang = self::lang($language);
+        $html = c2pa_check_render_profile('general', $lang, '/a', '', false, true);
+        self::assertStringContainsString('<p data-c2pa-unchanged="on">' . $on . '</p>', $html);
+        foreach ([false, true] as $removes) {
+            $html = c2pa_check_render_profile('general', $lang, '/a', '', false, false, $removes);
+            self::assertStringNotContainsString('data-c2pa-unchanged="on"', $html);
+            self::assertStringNotContainsString($on, $html);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('wording')]
+    public function ac8TheNoteIsThereWheneverResourceSpaceRemovesMetadata(
+        string $language,
+        string $on,
+        string $note,
+    ): void {
+        $lang = self::lang($language);
+        foreach ([true, false] as $unchanged) {
+            $html = c2pa_check_render_profile('general', $lang, '/a', '', false, $unchanged, true);
+            $box = strpos($html, 'id="c2pa_check_unchanged"');
+            $at = strpos($html, '<p data-c2pa-unchanged-note><strong>' . $note . '</strong></p>');
+            self::assertNotFalse($at, 'the note, setting ' . ($unchanged ? 'on' : 'off'));
+            self::assertGreaterThan($box, $at, 'next to the checkbox');
+            self::assertLessThan(strpos($html, 'type="submit"'), $at);
+
+            $html = c2pa_check_render_profile('general', $lang, '/a', '', false, $unchanged, false);
+            self::assertStringNotContainsString('data-c2pa-unchanged-note', $html);
+            self::assertStringNotContainsString($note, $html);
+        }
+    }
+
+    #[Test]
+    public function ac8TheTextsAreEscaped(): void
+    {
+        $lang = ['c2pa_check_unchanged_on' => '<b>on</b>', 'c2pa_check_unchanged_note' => '<i>note</i>'];
+        $html = c2pa_check_render_profile('general', $lang, '/a', '', false, true, true);
+        self::assertStringContainsString('&lt;b&gt;on&lt;/b&gt;', $html);
+        self::assertStringContainsString('&lt;i&gt;note&lt;/i&gt;', $html);
+    }
+
+    /** The panel on the resource page of a valid file, for an administrator; the line as data-c2pa-download-line. */
+    private static function resourcePage(): string
+    {
+        require_once self::PLUGIN . '/hooks/view.php';
+        $GLOBALS['lang'] = self::lang('en');
+        $GLOBALS['k'] = '';
+        $GLOBALS['exiftool_write'] = false;
+        $GLOBALS['exiftool_write_option'] = false;
+        $GLOBALS['force_exiftool_write_metadata'] = false;
+        $GLOBALS['exiftool_remove_existing'] = true;
+        FakeResourceSpace::$selectRows = [[
+            'status' => 'valid', 'format' => 'jpeg', 'failure_codes' => '[]', 'error' => null,
+            'file_sha256' => str_repeat('cd', 32), 'verifier_version' => '0.12.1',
+            'verified_at' => '2026-12-08 11:04:47',
+        ]];
+        FakeResourceSpace::$resourceRows = [['geo_lat' => null, 'geo_long' => null, 'file_extension' => 'jpg']];
+        FakeResourceSpace::$permissions = ['a'];
+        ob_start();
+        try {
+            self::assertFalse(self::hook('HookC2pa_checkViewCustompanels'));
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+        self::assertStringContainsString('data-c2pa-status="valid"', $html);
+        return $html;
+    }
+
+    #[Test]
+    public function ac8TheResourcePageHasNoLineAboutBreakingWhileItIsOn(): void
+    {
+        $GLOBALS['c2pa_check_unchanged'] = 'off';
+        self::assertStringContainsString('data-c2pa-download-line="can-break"', self::resourcePage());
+        unset($GLOBALS['c2pa_check_unchanged']); // never saved: off
+        self::assertStringContainsString('data-c2pa-download-line="can-break"', self::resourcePage());
+
+        $GLOBALS['c2pa_check_unchanged'] = 'on';
+        self::assertStringNotContainsString('data-c2pa-download-line', self::resourcePage());
+    }
+
+    #[Test]
+    public function ac8NorTheLineThatItCannotBeTold(): void
+    {
+        FakeResourceSpace::$queryThrowsFor = 'resource_type_field';
+        $GLOBALS['c2pa_check_unchanged'] = 'off';
+        self::assertStringContainsString('data-c2pa-download-line="unknown"', self::resourcePage());
+
+        $GLOBALS['c2pa_check_unchanged'] = 'on';
+        self::assertStringNotContainsString('data-c2pa-download-line', self::resourcePage());
+    }
 }

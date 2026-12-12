@@ -160,6 +160,9 @@ function c2pa_check_render_scan_status(
  * SPEC-025 AC1 ($unchanged: checked). A checkbox that is not checked is not
  * sent; the hidden field before it then says "off". $tokenHtml is the
  * hidden field with ResourceSpace's CSRF token, as ResourceSpace made it.
+ * SPEC-025 AC8: while the setting is on, what it does; and whenever
+ * ResourceSpace removes metadata on download ($removes), the note that these
+ * files then keep their personal data.
  *
  * @param array<string, string> $lang
  */
@@ -170,6 +173,7 @@ function c2pa_check_render_profile(
     string $tokenHtml,
     bool $saved,
     bool $unchanged = false,
+    bool $removes = false,
 ): string {
     require_once __DIR__ . '/levels.php';
 
@@ -189,7 +193,10 @@ function c2pa_check_render_profile(
         . '<input type="hidden" name="c2pa_check_unchanged" value="off">'
         . '<input type="checkbox" id="c2pa_check_unchanged" name="c2pa_check_unchanged" value="on"'
         . ($unchanged ? ' checked' : '') . '>'
-        . '<div class="clearerleft"></div></div>'
+        . '<div class="clearerleft"></div>'
+        . ($unchanged ? '<p data-c2pa-unchanged="on">' . $t('c2pa_check_unchanged_on') . '</p>' : '')
+        . ($removes ? '<p data-c2pa-unchanged-note><strong>' . $t('c2pa_check_unchanged_note') . '</strong></p>' : '')
+        . '</div>'
         . '<div class="Question"><input type="submit" value="' . $t('save') . '">'
         . ($saved ? ' <span role="status">' . $t('saved') . '</span>' : '')
         . '<div class="clearerleft"></div></div></form>';

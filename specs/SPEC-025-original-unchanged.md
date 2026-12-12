@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-11                      |
 | Supersedes | —                                                 |
@@ -149,9 +149,10 @@ Filled when status becomes `implemented`.
 | AC5 | `tests/unit/UnchangedTest.php` :: `ac5*`, `ac3Ac4Ac5*`; `tests/integration/original-unchanged.sh` (AC5) | `include/unchanged.php` :: `c2pa_check_download_original()`, `c2pa_check_collection_original()` |
 | AC6 | `tests/unit/UnchangedTest.php` :: `ac6*`; `tests/integration/original-unchanged.sh` (AC6) | `include/unchanged.php` :: `c2pa_check_credentials_intact()` |
 | AC7 (amendment 1) | `tests/unit/UnchangedTest.php` :: `ac7*`, `ac4TheNextFile*`; `tests/integration/original-unchanged.sh` (AC7) | `include/unchanged.php` :: `c2pa_check_leave_extension()`; `hooks/all.php` :: `HookC2pa_checkAllModifydownloadfile()`, `HookC2pa_checkAllChangecollectiondownloadname()` |
-| AC8 | — (step 3) | — |
+| AC8 | `tests/unit/UnchangedTest.php` :: `ac8*`; `tests/integration/original-unchanged.sh` (AC8) | `include/setup_page.php` :: `c2pa_check_render_profile()`; `pages/setup.php`; `hooks/view.php` :: `c2pa_check_view_download_state()`; `languages/en.php`, `nl.php` |
 
-Step 1 (measurement) and step 2 (AC1 to AC7) done 2026-12-11.
+Step 1 (measurement) and step 2 (AC1 to AC7) done 2026-12-11; step 3 (AC8)
+done 2026-12-12.
 
 ## Amendment 1 — what AC7 says about the filestore
 
