@@ -2974,3 +2974,37 @@ README are where the disclosure lives.
   the integration tests had passed with the same plugin code.
 - Reasoned: nothing further.
 - Decided by Maurice: step 4 (akkoord).
+
+## 2026-12-13 — SPEC-028 step 5: redacted thumbnails
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a thumbnail whose assertion a claim lists as redacted is no
+  longer reported; when the redactions cannot be read, report as before.
+- Produced: `c2pa_check_redacted()` reads the `redacted_assertions` of
+  every claim (`claim.v2` or `claim`) in the verifier's `toCrJson()`;
+  what is not JSON, has no list of manifests, or is not a list of strings
+  gives nothing for that part. `c2pa_check_redacted_of()` gives nothing
+  when `toCrJson()` throws a JsonException, so the verdict still stands.
+  `c2pa_check_manifest_findings()`, `c2pa_check_manifest_found()` and
+  `c2pa_check_earlier_versions()` take the list; an ingredient or claim
+  thumbnail whose identifier is in it is not counted. Rules version stays
+  7. Tests: `tests/unit/RedactedThumbnailTest.php` (22, including fixtures
+  L and I through the verifier) and fixture L in
+  `tests/integration/earlier-signers.sh`. The spec's interface sketch
+  named a function that takes the report; the plugin takes the crJSON
+  text instead, so the odd shapes can be tested without a report. The
+  values page passes the redactions with the signers in step 6.
+- Measured: the verifier's `toArray()` gives every thumbnail identifier as
+  an absolute URI, and the crJSON's `redacted_assertions` of fixture L
+  holds exactly the identifier of the parent's ingredient thumbnail. Before
+  the code, 11 errors and 4 failures in the unit tests and 1 failure in
+  the integration test. Mutations: the list not passed on, the list check
+  dropped, the v1 claim not read, the list not passed in the verification,
+  no catch, the claim thumbnail ignoring the list, and every thumbnail with
+  an identifier dropped are each caught. Full check with integration
+  tests: all passed, exit 0.
+- Reasoned: a thumbnail the claim has redacted is no longer in the file;
+  reporting it would send an administrator looking for nothing. Exact
+  string comparison misses a relative entry; that is reported as before
+  (a false finding over a missed one).
+- Decided by Maurice: step 5 (akkoord).

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# SPEC-028, AC5 (the row) and AC8, against the development ResourceSpace in
-# docker/: fixture K (a parent signed by a test signer whose certificate
-# names a fictitious person, and an action text, as ingredient) gives the
-# earlier signer and the action text as findings at the ingredient's
-# manifest, with rules version 7; no name or text is stored or logged; the
-# stored original is unchanged.
+# SPEC-028, AC4, AC5 (the row), AC7 and AC8, against the development
+# ResourceSpace in docker/: fixture K (a parent signed by a test signer whose
+# certificate names a fictitious person, and an action text, as ingredient)
+# gives the earlier signer and the action text as findings at the
+# ingredient's manifest, with rules version 7; no name or text is stored or
+# logged; the stored original is unchanged. Fixture L (fixture I signed again with the
+# parent's ingredient thumbnail redacted) gives no ingredient thumbnail at
+# the earlier version (AC4).
 #
 # Usage: tests/integration/earlier-signers.sh
-# Leaves behind: the uploaded test resource and its rows. The plugin ends
+# Leaves behind: the uploaded test resources and their rows. The plugin ends
 # deactivated.
 
 set -uo pipefail
@@ -87,6 +89,16 @@ check "AC5 K action_text at the ingredient's manifest" has_finding "$(pcol "$k" 
     '{"category":"action_text","where":"ingredient_manifest","item":"action.description"}'
 check "AC5 K the active signer is no finding" eq "$(pcol "$k" findings | grep -c '"earlier_signer","where":"manifest"')" 0
 
+# --- AC4: fixture L, the parent's ingredient thumbnail redacted ---
+l="$(upload "$images/L-signed-redacted-thumbnail.jpg")"
+check "AC4 L is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $l")" "valid"
+check "AC4 L scanned, manifests included" eq "$(pcol "$l" "CONCAT(status, '/', manifest_scanned)")" "done/1"
+check "AC4 L no ingredient thumbnail at the earlier version" eq \
+    "$(pcol "$l" findings | grep -c '"embedded_image","where":"ingredient_manifest","item":"ingredient.thumbnail"')" 0
+check "AC4 L the earlier versions' own thumbnails remain" has_finding "$(pcol "$l" findings)" \
+    '{"category":"embedded_image","where":"ingredient_manifest","item":"claim.thumbnail"}'
+check "AC4 L stored original unchanged" eq "$(stored_sha "$l")" "$(sha "$images/L-signed-redacted-thumbnail.jpg")"
+
 # --- AC7: a row of the former rules is checked once more by cron ---
 k_findings="$(pcol "$k" findings)"
 rs_sql "UPDATE c2pa_check_privacy SET rules_version = 6, findings = '[]' WHERE resource = $k"
@@ -97,6 +109,7 @@ check "AC7 K has its findings again" same_findings "$(pcol "$k" findings)" "$k_f
 
 # --- AC8: no values ---
 check "AC8 no name stored in the privacy row" no_values "$(row_text "$k")"
+check "AC8 no redaction URI stored for L" no_values "$(row_text "$l")"
 check "AC8 stored original unchanged" eq "$(stored_sha "$k")" "$(sha "$images/K-signed-earlier-signer.jpg")"
 new_log="$(new_log_lines "$log_start")"
 check "AC8 nothing of K in the error log" no_values "$new_log"

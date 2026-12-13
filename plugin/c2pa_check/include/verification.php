@@ -187,6 +187,49 @@ function c2pa_check_signers(array $evidence): array
     return $signers;
 }
 
+/**
+ * SPEC-028: the URIs of the redacted assertions, from every claim of a
+ * verifier report's crJSON (`toCrJson()`). What cannot be read gives
+ * nothing, so its thumbnails are reported as before.
+ *
+ * @return list<string>
+ */
+function c2pa_check_redacted(string $crJson): array
+{
+    $document = json_decode($crJson, true);
+    $manifests = is_array($document) ? ($document['manifests'] ?? null) : null;
+    $redacted = [];
+    foreach (is_array($manifests) ? $manifests : [] as $manifest) {
+        foreach (['claim.v2', 'claim'] as $key) {
+            $claim = is_array($manifest) ? ($manifest[$key] ?? null) : null;
+            $list = is_array($claim) ? ($claim['redacted_assertions'] ?? null) : null;
+            foreach (is_array($list) && array_is_list($list) ? $list : [] as $uri) {
+                if (is_string($uri)) {
+                    $redacted[] = $uri;
+                }
+            }
+        }
+    }
+    return array_values(array_unique($redacted));
+}
+
+/**
+ * SPEC-028: c2pa_check_redacted() of the crJSON that $crJson gives; nothing
+ * when the verifier cannot write it (`toCrJson()` throws a JsonException),
+ * so that the verdict still stands and thumbnails are reported as before.
+ *
+ * @param Closure(): string $crJson
+ * @return list<string>
+ */
+function c2pa_check_redacted_of(Closure $crJson): array
+{
+    try {
+        return c2pa_check_redacted($crJson());
+    } catch (JsonException) {
+        return [];
+    }
+}
+
 /** SPEC-016: the most characters of a signer's name that are stored (the columns' length). */
 const C2PA_CHECK_NAME_LENGTH = 200;
 
@@ -364,10 +407,11 @@ function c2pa_check_verify_stream($stream): array
         'signer_organization' => c2pa_check_clean_name($report->signatureInfo['issuer'] ?? null),
         'signer_name' => c2pa_check_clean_name($report->signatureInfo['common_name'] ?? null),
         // SPEC-003: from the same report, so the file is verified once
-        // SPEC-028: with the signers of the earlier versions
+        // SPEC-028: with the signers of the earlier versions, without redacted thumbnails
         'manifest_findings' => c2pa_check_manifest_findings(
             $report->toArray(),
-            c2pa_check_signers($report->evidence())
+            c2pa_check_signers($report->evidence()),
+            c2pa_check_redacted_of($report->toCrJson(...))
         ),
     ];
 }

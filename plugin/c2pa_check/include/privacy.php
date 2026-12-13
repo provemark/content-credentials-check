@@ -346,27 +346,30 @@ function c2pa_check_file_found(array $exiftoolJson): array
  * Findings in the manifests of a verifier report (`toArray()`): the active
  * manifest first, then the others (`ingredient_manifest`). An assertion
  * label's instance suffix (`__1`) is ignored. Duplicates are dropped.
- * SPEC-028: $signers, by manifest label, as c2pa_check_signers() gives them.
+ * SPEC-028: $signers, by manifest label, as c2pa_check_signers() gives them;
+ * $redacted, the redacted assertions' URIs, as c2pa_check_redacted() gives them.
  *
  * @param array<mixed> $report
  * @param array<mixed> $signers
+ * @param list<string> $redacted
  * @return list<array{category: string, where: string, item: string}>
  */
-function c2pa_check_manifest_findings(array $report, array $signers = []): array
+function c2pa_check_manifest_findings(array $report, array $signers = [], array $redacted = []): array
 {
-    return c2pa_check_without_values(c2pa_check_manifest_found($report, $signers));
+    return c2pa_check_without_values(c2pa_check_manifest_found($report, $signers, $redacted));
 }
 
 /**
  * SPEC-023: the findings in the manifests of a verifier report, each with
- * its values: those of all earlier versions together. SPEC-028: $signers as
- * for c2pa_check_manifest_findings().
+ * its values: those of all earlier versions together. SPEC-028: $signers and
+ * $redacted as for c2pa_check_manifest_findings().
  *
  * @param array<mixed> $report
  * @param array<mixed> $signers
+ * @param list<string> $redacted
  * @return list<array{category: string, where: string, item: string, values: list<mixed>}>
  */
-function c2pa_check_manifest_found(array $report, array $signers = []): array
+function c2pa_check_manifest_found(array $report, array $signers = [], array $redacted = []): array
 {
     $manifests = $report['manifests'] ?? null;
     if (!is_array($manifests)) {
@@ -384,7 +387,7 @@ function c2pa_check_manifest_found(array $report, array $signers = []): array
             continue;
         }
         // the plugin's items found in this manifest
-        $items = c2pa_check_earlier_versions($manifest, $where === 'manifest');
+        $items = c2pa_check_earlier_versions($manifest, $where === 'manifest', $redacted);
         // SPEC-028: the signer of an earlier version; the active signer is SPEC-016's
         $signer = $signers[(string) $label] ?? null;
         if ($where === 'ingredient_manifest' && is_array($signer)) {
@@ -465,14 +468,18 @@ function c2pa_check_manifest_found(array $report, array $signers = []): array
  * the plugin's items: its ingredients' titles and thumbnails, and, for a
  * manifest other than the active one, its own title and claim thumbnail.
  * The active manifest's own title and thumbnail show the file itself and
- * are not counted.
+ * are not counted. SPEC-028: a thumbnail whose assertion is in $redacted is
+ * gone and not counted either.
  *
  * @param array<mixed> $manifest
+ * @param list<string> $redacted the redacted assertions' absolute URIs
  * @return array<string, list<mixed>> per item: the titles; true for a thumbnail
  */
-function c2pa_check_earlier_versions(array $manifest, bool $isActive): array
+function c2pa_check_earlier_versions(array $manifest, bool $isActive, array $redacted = []): array
 {
     $isTitle = static fn (mixed $title): bool => is_string($title) && trim($title) !== '';
+    $isThumbnail = static fn (mixed $thumbnail): bool => isset($thumbnail)
+        && !(is_array($thumbnail) && in_array($thumbnail['identifier'] ?? null, $redacted, true));
     $titles = [];
     $thumbnails = [];
     $ingredients = $manifest['ingredients'] ?? null;
@@ -483,7 +490,7 @@ function c2pa_check_earlier_versions(array $manifest, bool $isActive): array
         if ($isTitle($ingredient['title'] ?? null)) {
             $titles[] = $ingredient['title'];
         }
-        if (isset($ingredient['thumbnail'])) {
+        if ($isThumbnail($ingredient['thumbnail'] ?? null)) {
             $thumbnails[] = true;
         }
     }
@@ -491,7 +498,7 @@ function c2pa_check_earlier_versions(array $manifest, bool $isActive): array
     if (!$isActive && $isTitle($manifest['title'] ?? null)) {
         $items['claim.title'] = [$manifest['title']];
     }
-    if (!$isActive && isset($manifest['thumbnail'])) {
+    if (!$isActive && $isThumbnail($manifest['thumbnail'] ?? null)) {
         $items['claim.thumbnail'] = [true];
     }
     return $items;
