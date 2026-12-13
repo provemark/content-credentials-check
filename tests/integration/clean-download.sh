@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# SPEC-027 step 3 against the development ResourceSpace in docker/: the
-# choice "clean", and the download of one original of a file to review as
-# a checked copy, by a user and through a share link; blocked when no copy
-# passes; nothing left behind.
+# SPEC-027 steps 3 and 4 against the development ResourceSpace in docker/:
+# the choice "clean", and the download of one original of a file to review
+# as a checked copy, by a user and through a share link; blocked when no
+# copy passes; a collection's zip with checked copies, also shared and made
+# by an offline job; nothing left behind.
 #
 # Usage: tests/integration/clean-download.sh
 # Needs on the host: ImageMagick 7 and ExifTool (to make a TIFF of two pages
 # and to read the copies).
-# Leaves behind: five test resources. Restores the settings (profile
+# Offline jobs are switched on, and the field "Named person(s)" made writable, for a moment (AC5).
+# Leaves behind: six test resources. Restores the settings (profile
 # General, unchanged downloads off, downloads off). The plugin ends
 # deactivated.
 
@@ -25,6 +27,8 @@ admin_jar="$tmp/admin.txt"
 user_jar="$tmp/user.txt"
 setup_url="$rs_url/plugins/$plugin/pages/setup.php"
 key="c2pa$(openssl rand -hex 3)"
+ckey="c2pa$(openssl rand -hex 3)"
+persons_read_only="$(rs_sql "SELECT read_only FROM resource_type_field WHERE ref = 29")"
 collection=""
 fails=0
 pass() { echo "ok   - $1"; }
@@ -47,13 +51,20 @@ cleanup() {
     rs_set_plugin "$admin_jar" activate "$plugin"
     save "$admin_jar" c2pa_check_profile=general c2pa_check_unchanged=off c2pa_check_guard=off >/dev/null
     rs_set_plugin "$admin_jar" deactivate "$plugin"
-    rs_sql "DELETE FROM external_access_keys WHERE access_key = '$key'"
+    rs_sql "DELETE FROM user_preferences WHERE user IS NULL AND usergroup IS NULL AND parameter = 'offline_job_queue'"
+    clear_cache preferences
+    rs_sql "UPDATE resource_type_field SET read_only = $persons_read_only WHERE ref = 29"
+    rs_sql "DELETE FROM external_access_keys WHERE access_key IN ('$key', '$ckey')"
     [ -n "$collection" ] && rs_api "function=delete_collection&param1=$collection" >/dev/null
     [ -n "$collection" ] && rs_sql "DELETE FROM user_collection WHERE collection = $collection"
     rm -rf "$tmp"
 }
 trap cleanup EXIT
 
+# clear_cache <name>: one of ResourceSpace's query caches, which SQL here does not clear
+clear_cache() {
+    docker exec -u www-data "$rs_app" php -r "include '/var/www/html/include/boot.php'; clear_query_cache('$1');"
+}
 log_lines() { docker exec "$rs_app" sh -c 'wc -l < /var/log/apache2/error.log'; }
 new_log_lines() { docker exec "$rs_app" sh -c "tail -n +$(( $1 + 1 )) /var/log/apache2/error.log"; }
 upload() {
@@ -64,9 +75,16 @@ upload() {
 }
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 pixels() { magick identify -format '%#' "$1" 2>/dev/null; }
-# get <cookie-jar|-> <resource> <ext> [extra query]: "<HTTP code> original|copy|blocked-page|other";
-# a copy is another file of the original's pixels, without the original's personal data and
-# Content Credentials. The headers go to $tmp/headers.
+# is_copy <file> <resource>: another file of the original's pixels, without the original's personal
+# data and Content Credentials, and without anything ResourceSpace writes (XMP, IPTC)
+is_copy() {
+    [ -n "$(pixels "$1")" ] && [ "$(pixels "$1")" = "$(pixels "$tmp/orig-$2")" ] \
+        && ! grep -aq -e 'Test Person' -e 'jumb' -e 'c2pa' "$1" \
+        && [ -z "$(exiftool -s3 -GPSLatitude -Artist -SerialNumber "$1")" ] \
+        && [ "$(exiftool -s -G1 -a -u "$1" | grep -cE '^\[(XMP[^]]*|IPTC|GPS|MakerNotes|Canon|Photoshop|IFD1|JUMBF|C2PA)\]')" = 0 ]
+}
+# get <cookie-jar|-> <resource> <ext> [extra query]: "<HTTP code> original|copy|blocked-page|other".
+# The headers go to $tmp/headers.
 get() {
     local jar=() code what
     [ "$1" != - ] && jar=(-b "$1")
@@ -74,9 +92,7 @@ get() {
         "$rs_url/pages/download.php?ref=$2&size=&ext=$3${4:-}")"
     if [ "$(sha "$tmp/got")" = "$(sha "$tmp/orig-$2")" ]; then what=original
     elif grep -q 'cannot be downloaded until an administrator has reviewed it' "$tmp/got"; then what=blocked-page
-    elif [ -n "$(pixels "$tmp/got")" ] && [ "$(pixels "$tmp/got")" = "$(pixels "$tmp/orig-$2")" ] \
-        && ! grep -aq -e 'Test Person' -e 'jumb' -e 'c2pa' "$tmp/got" \
-        && [ -z "$(exiftool -s3 -GPSLatitude -Artist -SerialNumber "$tmp/got")" ]; then what=copy
+    elif is_copy "$tmp/got" "$2"; then what=copy
     else what=other; fi
     echo "$code $what"
 }
@@ -85,6 +101,43 @@ name() { tr -d '\r' < "$tmp/headers" | sed -nE 's/^[Cc]ontent-[Dd]isposition:.*f
 left() {
     docker exec "$rs_app" sh -c "ls /var/www/html/filestore/tmp | grep -cE '^c2pa_check_|_exiftool_tmp$'"
 }
+# zipped <cookie-jar|-> [k] [size]: a collection's zip, with ResourceSpace asked to write its fields
+# into the files; prints what it holds, as in_zip
+zipped() {
+    local args=() url="$rs_url/pages/collection_download.php"
+    if [ "$1" = - ]; then
+        url="$url?collection=$collection&k=$2"; args=(-c "$tmp/k.txt" -b "$tmp/k.txt" -d "k=$2")
+    else
+        args=(-b "$1" --data-urlencode "CSRFToken=$(rs_csrf "$1" pages/home.php)")
+    fi
+    curl -s -L -o "$tmp/c.zip" "$url" "${args[@]}" \
+        -d "collection=$collection&submitted=yes&size=${3:-original}&write_metadata_on_download=yes"
+    in_zip
+}
+# in_zip: what $tmp/c.zip holds of r_high, r_clear, r_pages and r_gif, each as none, original,
+# copy, written (with ResourceSpace's fields in it) or other; "no zip" when it is none
+in_zip() {
+    rm -rf "$tmp/x"; mkdir "$tmp/x"
+    unzip -qo "$tmp/c.zip" -d "$tmp/x" 2>/dev/null || { echo "no zip"; return; }
+    echo "$(entry "$r_high") $(entry "$r_clear") $(entry "$r_pages") $(entry "$r_gif")"
+}
+entry() {
+    local file
+    file="$(find "$tmp/x" -type f -name "RS${1}_*" | head -1)"
+    if [ -z "$file" ]; then echo none
+    elif [ "$(sha "$file")" = "$(sha "$tmp/orig-$1")" ]; then echo original
+    elif is_copy "$file" "$1"; then echo copy
+    elif grep -aq c2pa-field-marker "$file"; then echo written
+    else echo other; fi
+}
+# counted <cookie-jar|-> [k]: what the page of the collection's download says: "<copies> <left out>"
+counted() {
+    local jar=() url="$rs_url/pages/collection_download.php?collection=$collection"
+    if [ "$1" = - ]; then url="$url&k=$2"; else jar=(-b "$1"); fi
+    curl -s ${jar[@]+"${jar[@]}"} -o "$tmp/cpage.html" "$url"
+    echo "$(attribute cleaned) $(attribute left-out)"
+}
+attribute() { grep -oE "data-c2pa-$1=\"[0-9]+\"" "$tmp/cpage.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none; }
 form_token() { tr '\n' ' ' < "$1" | sed -nE 's/.*pages\/review.php">[^>]*name="CSRFToken" value="([^"]*)".*/\1/p'; }
 shown() { tr '\n' ' ' < "$1" | sed -nE 's/.*name="shown" value="([0-9a-f]{64})".*/\1/p'; }
 
@@ -107,12 +160,21 @@ r_pages="$(upload "$tmp/pages.tif")"
 magick -size 3000x2000 -seed 1 plasma: -quality 95 "$tmp/big.jpg"
 exiftool -q -overwrite_original -GPSLatitude=52.4 -GPSLatitudeRef=N "$tmp/big.jpg"
 r_big="$(upload "$tmp/big.jpg")"
-rs_sql "DELETE FROM c2pa_check_privacy WHERE resource = $r_new"
+# a format that cannot be cleaned; not yet checked, so to review
+magick -size 32x24 'gradient:#2b5876-#4e4376' "$tmp/other.gif"
+r_gif="$(upload "$tmp/other.gif")"
+rs_sql "DELETE FROM c2pa_check_privacy WHERE resource IN ($r_new, $r_gif)"
+# a marker in a field that ResourceSpace writes into a file of a collection when asked (XMP:PersonInImage)
+for r in "$r_high" "$r_clear" "$r_pages" "$r_gif"; do
+    rs_api "function=update_field&param1=$r&param2=29&param3=c2pa-field-marker" >/dev/null
+done
 rs_sql "INSERT INTO external_access_keys (resource, access_key, user, usergroup, access, expires, date)
     VALUES ($r_high, '$key', 1, NULL, 0, DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW())"
 collection="$(rs_api 'function=create_collection&param1=c2pa_clean' | tr -dc '0-9')"
-for r in "$r_high" "$r_clear"; do
+for r in "$r_high" "$r_clear" "$r_pages" "$r_gif"; do
     rs_sql "INSERT INTO collection_resource (collection, resource) VALUES ($collection, $r)"
+    rs_sql "INSERT INTO external_access_keys (resource, access_key, collection, user, usergroup, access, expires, date)
+        VALUES ($r, '$ckey', $collection, 1, NULL, 0, DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW())"
 done
 rs_sql "INSERT INTO user_collection (user, collection) SELECT ref, $collection FROM user WHERE username = 'c2pa_test_user'"
 # ResourceSpace keeps the collections a user may open in a cache; SQL does not clear it
@@ -123,6 +185,7 @@ cp "$images/C-signed.jpg" "$tmp/orig-$r_clear"
 cp "$images/B-exif-personal.jpg" "$tmp/orig-$r_new"
 cp "$tmp/pages.tif" "$tmp/orig-$r_pages"
 cp "$tmp/big.jpg" "$tmp/orig-$r_big"
+cp "$tmp/other.gif" "$tmp/orig-$r_gif"
 paths="$(docker exec -u www-data "$rs_app" php -r "include '/var/www/html/include/boot.php';
     foreach ([[$r_high, 'jpg'], [$r_clear, 'jpg'], [$r_new, 'jpg'], [$r_pages, 'tif'], [$r_big, 'jpg']] as [\$r, \$e]) {
         echo get_resource_path(\$r, true, '', false, \$e), ' '; }")"
@@ -132,8 +195,8 @@ store_before="$(store)"
 left_before="$(left)"
 pstatus() { rs_sql "SELECT IFNULL((SELECT status FROM c2pa_check_privacy WHERE resource = $1), 'none')"; }
 check "precondition: the scans" eq \
-    "$(pstatus "$r_high") $(pstatus "$r_clear") $(pstatus "$r_new") $(pstatus "$r_pages") $(pstatus "$r_big")" \
-    "done done none done done"
+    "$(pstatus "$r_high") $(pstatus "$r_clear") $(pstatus "$r_new") $(pstatus "$r_pages") $(pstatus "$r_big") $(pstatus "$r_gif")" \
+    "done done none done done none"
 check "precondition: the TIFF has two pages" eq "$(magick identify "$tmp/pages.tif" | wc -l | tr -d ' ')" "2"
 
 # --- AC1: the setting ---
@@ -165,12 +228,43 @@ check "AC4 a TIFF of two pages: blocked, with the page" eq "$(get "$user_jar" "$
 check "AC4 ... the administrator gets the original" eq "$(get "$admin_jar" "$r_pages" tif)" "200 original"
 check "AC4 not yet checked: a copy" eq "$(get "$user_jar" "$r_new" jpg)" "200 copy"
 
-# --- until step 4: a collection is as with block ---
-token="$(rs_csrf "$user_jar" pages/home.php)"
-curl -s -L -o "$tmp/c.zip" -b "$user_jar" "$rs_url/pages/collection_download.php" \
-    --data-urlencode "CSRFToken=$token" -d "collection=$collection&submitted=yes&size=original"
-check "a collection: the file to review is left out for now" eq \
-    "$(unzip -Z1 "$tmp/c.zip" 2>/dev/null | grep -c "^RS${r_high}_")$(unzip -Z1 "$tmp/c.zip" 2>/dev/null | grep -c "^RS${r_clear}_")" "01"
+# --- AC5: a collection ---
+# ResourceSpace writes no field into a file while each is read-only, as all are here: one is not, for now
+rs_sql "UPDATE resource_type_field SET read_only = 0 WHERE ref = 29"
+# the TIFF of two pages is counted as a copy: that it fails the check is only known when the zip is made
+check "AC5 user: the page counts the copies and the files left out" eq "$(counted "$user_jar")" "2 1"
+check "AC5 ... in those words" grep -q \
+    'Files downloaded as a copy without personal data in their metadata: 2.' "$tmp/cpage.html"
+check "AC5 ... in Dutch" grep -q 'Bestanden die worden gedownload als kopie zonder persoonsgegevens in de metadata: 2.' \
+    <<< "$(curl -s -b "$user_jar" "$rs_url/pages/collection_download.php?collection=$collection&language=nl")"
+check "AC5 user: the zip holds a checked copy, the others as without this spec" eq \
+    "$(zipped "$user_jar")" "copy written none none"
+# r_high and r_clear have no size scr, r_pages has; r_clear's original takes its place
+check "AC5 user: another size of a file to review is left out, as with block; no copy takes its place" eq \
+    "$(zipped "$user_jar" "" "scr&use_original=yes")" "none written none none"
+check "AC5 shared collection: the page" eq "$(counted - "$ckey")" "2 1"
+check "AC5 shared collection: the zip" eq "$(zipped - "$ckey")" "copy written none none"
+check "AC5 administrator: no line" eq "$(counted "$admin_jar")" "none none"
+check "AC5 administrator: every file, as without this spec" eq "$(zipped "$admin_jar")" \
+    "written written written written"
+# An offline job makes the zip, with the user's rights; the user fetches it later. Switched on as
+# ResourceSpace's system configuration page does, for this section only.
+rs_sql "INSERT INTO user_preferences (user, usergroup, parameter, value) VALUES (NULL, NULL, 'offline_job_queue', '1')"
+clear_cache preferences
+messages="$(rs_sql "SELECT IFNULL(MAX(ref), 0) FROM message")"
+curl -s -L -o /dev/null -b "$user_jar" "$rs_url/pages/collection_download.php" \
+    --data-urlencode "CSRFToken=$(rs_csrf "$user_jar" pages/home.php)" \
+    -d "collection=$collection&submitted=yes&size=original&write_metadata_on_download=yes"
+docker exec -u www-data "$rs_app" php /var/www/html/pages/tools/offline_jobs.php >/dev/null 2>&1
+url="$(rs_sql "SELECT m.url FROM message m JOIN user_message um ON um.message = m.ref
+    JOIN user u ON u.ref = um.user WHERE u.username = 'c2pa_test_user' AND m.ref > $messages
+    AND m.url LIKE '%userfile=%' ORDER BY m.ref DESC LIMIT 1")"
+check "AC5 offline job: the job made the zip" test -n "$url"
+code="$(curl -s -b "$user_jar" -o "$tmp/c.zip" -w '%{http_code}' "$rs_url$url")"
+check "AC5 offline job: the zip holds a checked copy" eq "$code $(in_zip)" "200 copy written none none"
+rs_sql "DELETE FROM user_preferences WHERE user IS NULL AND usergroup IS NULL AND parameter = 'offline_job_queue'"
+clear_cache preferences
+rs_sql "UPDATE resource_type_field SET read_only = $persons_read_only WHERE ref = 29"
 
 # --- AC8: reviewed ---
 curl -s -b "$admin_jar" -o "$tmp/marking.html" "$rs_url/pages/view.php?ref=$r_high"

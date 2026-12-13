@@ -34,6 +34,7 @@ final class CleanDownloadTest extends TestCase
         require_once self::PLUGIN . '/hooks/all.php';
         require_once self::PLUGIN . '/include/levels.php';
         require_once self::PLUGIN . '/include/guard.php';
+        require_once self::PLUGIN . '/include/setup_page.php';
         FakeResourceSpace::reset('');
         $this->temp = sys_get_temp_dir() . '/c2pa-clean-download.' . bin2hex(random_bytes(6));
         self::assertTrue(mkdir($this->temp, 0700));
@@ -195,13 +196,199 @@ final class CleanDownloadTest extends TestCase
         self::assertIsString(c2pa_check_guard_clean_download($GLOBALS));
     }
 
-    // Until step 4, a collection is as with block
+    // AC5: a collection
+
+    /** What the hook replacedownloadfile gives process_collection_download() for resource 38. */
+    private static function inCollection(string $extension = 'jpg', string $size = '', bool $exists = true): mixed
+    {
+        $function = 'HookC2pa_checkAllReplacedownloadfile';
+        return $function(['ref' => '38', 'file_extension' => $extension], $size, $extension, $exists);
+    }
 
     #[Test]
-    public function aCollectionIsAsWithBlockForNow(): void
+    public function ac5TheOriginalOfAFileToReviewIsReplacedByACheckedCopy(): void
     {
-        self::assertTrue(c2pa_check_guard_blocks());
+        FakeResourceSpace::$path = $this->original;
+        $GLOBALS['exiftool_no_process'] = ['pdf'];
+        $before = hash_file('sha256', $this->original);
+
+        $copy = self::inCollection();
+
+        self::assertIsString($copy);
+        self::assertSame([basename($copy)], $this->leftInTemp(), 'in the temporary folder, emptied by ResourceSpace');
+        self::assertStringNotContainsString('Test Person', (string) file_get_contents($copy));
+        self::assertStringNotContainsString('c2pa', (string) file_get_contents($copy));
+        self::assertSame([38, true, '', false, 'jpg'], FakeResourceSpace::$paths[0] ?? null, 'made from the original');
+        self::assertSame($before, hash_file('sha256', $this->original));
+        // ResourceSpace would otherwise write its own fields into the copy
+        self::assertSame(['pdf', 'jpg'], $GLOBALS['exiftool_no_process']);
+        HookC2pa_checkAllModifydownloadfile();
+        self::assertSame(['pdf'], $GLOBALS['exiftool_no_process'], 'and only for this file');
+    }
+
+    #[Test]
+    public function ac5NoCopyTakesThePlaceOfASizeThatIsNotThere(): void
+    {
+        // ResourceSpace would then check the right to that size, not the right to the original
+        FakeResourceSpace::$path = $this->original;
+
+        $leftOut = self::inCollection('jpg', 'scr', false);
+
+        self::assertIsString($leftOut);
+        self::assertFileDoesNotExist($leftOut);
+        self::assertSame([], $this->leftInTemp());
+    }
+
+    #[Test]
+    public function ac5AFileThatCannotBeCleanedIsLeftOut(): void
+    {
+        FakeResourceSpace::$path = $this->original;
+        $GLOBALS['exiftool_no_process'] = ['pdf'];
+        FakeResourceSpace::$exiftool = false;
+        $failed = self::inCollection();
+        FakeResourceSpace::$exiftool = escapeshellarg('exiftool');
+        $gif = self::inCollection('gif');
+
+        foreach ([$failed, $gif] as $path) {
+            self::assertIsString($path);
+            self::assertFileDoesNotExist($path);
+        }
+        self::assertSame([], $this->leftInTemp());
+        self::assertSame(['pdf'], $GLOBALS['exiftool_no_process']);
+    }
+
+    #[Test]
+    public function ac5AnotherSizeOfAFileToReviewIsLeftOutAsWithBlock(): void
+    {
+        FakeResourceSpace::$path = $this->original;
+
+        $leftOut = self::inCollection('jpg', 'scr', true);
+
+        self::assertIsString($leftOut);
+        self::assertFileDoesNotExist($leftOut);
+        self::assertSame([], $this->leftInTemp());
+    }
+
+    #[Test]
+    public function ac5EveryOtherFileIsAsWithoutThisSpec(): void
+    {
+        FakeResourceSpace::$path = $this->original;
         FakeResourceSpace::$permissions = ['a'];
-        self::assertFalse(c2pa_check_guard_blocks());
+        self::assertNull(self::inCollection());
+        FakeResourceSpace::$permissions = [];
+        FakeResourceSpace::$privacyRows = [[
+            'status' => 'done',
+            'findings' => (string) json_encode([['category' => 'rights', 'where' => 'file', 'item' => 'x']]),
+        ]];
+        self::assertNull(self::inCollection());
+        self::assertSame([], $this->leftInTemp());
+    }
+
+    /** @return array<string, string> */
+    private static function lang(string $language): array
+    {
+        $lang = [];
+        require self::PLUGIN . '/languages/' . $language . '.php';
+        return c2pa_check_lang_strings($lang);
+    }
+
+    /** @return array<string, string|null> a row of the collection's query: resource $ref, to review or not */
+    private static function member(int $ref, bool $toReview): array
+    {
+        $findings = $toReview ? [['category' => 'location', 'where' => 'file', 'item' => 'x']] : [];
+        return ['resource' => (string) $ref, 'pstatus' => 'done', 'findings' => (string) json_encode($findings),
+            'status' => 'valid', 'file_sha256' => self::SHA, 'geo_lat' => null, 'geo_long' => null,
+            'm_file_sha256' => null, 'm_places' => null, 'm_map_copied' => null, 'm_verdict' => null];
+    }
+
+    /**
+     * The collection's download page for these resources ($result, as
+     * do_search() gives them: [ref, file_extension]): what the hooks give
+     * back, and print.
+     *
+     * @param list<array{int, string}> $resources
+     * @return array{mixed, string}
+     * @phpstan-impure
+     */
+    private static function collectionPage(array $resources): array
+    {
+        $GLOBALS['collection'] = 12;
+        $GLOBALS['result'] = array_map(
+            static fn (array $resource): array => ['ref' => $resource[0], 'file_extension' => $resource[1]],
+            $resources
+        );
+        ob_start();
+        try {
+            $result = HookC2pa_checkAllModifycollectiondownload();
+            HookC2pa_checkAllCollectiondownloadmessage();
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+        return [$result, $html];
+    }
+
+    #[Test]
+    public function ac5ThePageCountsTheCopiesAndTheFilesLeftOut(): void
+    {
+        // 1, 2, 3 and 6 to review; 4 clear; 5 not checked
+        FakeResourceSpace::$selectRows = [self::member(1, true), self::member(2, true), self::member(3, true),
+            self::member(4, false), array_replace(self::member(5, true), ['pstatus' => null]), self::member(6, true)];
+        $resources = [[1, 'jpg'], [2, 'gif'], [3, 'PNG'], [4, 'pdf'], [5, 'tiff'], [6, 'webp']];
+        $GLOBALS['lang'] = self::lang('en');
+
+        [$result, $html] = self::collectionPage($resources);
+
+        self::assertSame([1, 3, 4, 5, 6], array_column(is_array($result) ? $result : [], 'ref'));
+        self::assertStringContainsString('data-c2pa-cleaned="4"', $html);
+        self::assertStringContainsString('data-c2pa-left-out="1"', $html);
+        self::assertStringContainsString(
+            'Files downloaded as a copy without personal data in their metadata: 4.',
+            $html
+        );
+        $GLOBALS['lang'] = self::lang('nl');
+        self::assertStringContainsString(
+            'Bestanden die worden gedownload als kopie zonder persoonsgegevens in de metadata: 4.',
+            self::collectionPage($resources)[1]
+        );
+    }
+
+    #[Test]
+    public function ac5NoneToCleanSaysNothingOfCopies(): void
+    {
+        FakeResourceSpace::$selectRows = [self::member(1, true), self::member(4, false)];
+
+        [$result, $html] = self::collectionPage([[1, 'gif'], [4, 'jpg']]);
+
+        self::assertSame([4], array_column(is_array($result) ? $result : [], 'ref'));
+        self::assertStringNotContainsString('data-c2pa-cleaned', $html);
+        self::assertStringContainsString('data-c2pa-left-out="1"', $html);
+    }
+
+    #[Test]
+    public function ac5WhenTheFindingsCannotBeReadTheFourFormatsAreCleaned(): void
+    {
+        FakeResourceSpace::$queryThrows = true;
+
+        [$result, $html] = self::collectionPage([[1, 'jpg'], [2, 'gif'], [3, '']]);
+
+        self::assertSame([1], array_column(is_array($result) ? $result : [], 'ref'));
+        self::assertStringContainsString('data-c2pa-cleaned="1"', $html);
+        self::assertStringContainsString('data-c2pa-left-out="2"', $html);
+    }
+
+    #[Test]
+    public function ac5WithBlockACollectionIsUnchanged(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        FakeResourceSpace::$selectRows = [self::member(1, true), self::member(4, false)];
+
+        [$result, $html] = self::collectionPage([[1, 'jpg'], [4, 'jpg']]);
+
+        self::assertSame([4], array_column(is_array($result) ? $result : [], 'ref'));
+        self::assertStringNotContainsString('data-c2pa-cleaned', $html);
+        FakeResourceSpace::$path = $this->original;
+        $leftOut = self::inCollection();
+        self::assertIsString($leftOut);
+        self::assertFileDoesNotExist($leftOut);
     }
 }

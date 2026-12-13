@@ -178,7 +178,9 @@ function HookC2pa_checkAllModifydownloadpath(): void // phpcs:ignore PSR1.Method
  * (include/collections_functions.php) for each file, before metadata is
  * written. SPEC-026 AC5: returns a path where no file is, so that the
  * original of a file to review is left out for a visitor who is blocked;
- * otherwise null: the file is not replaced.
+ * otherwise null: the file is not replaced. SPEC-027 AC5: with clean, a
+ * checked copy instead when one can be made; ResourceSpace does not write
+ * its fields into it (as SPEC-025 AC4 leaves a file unchanged).
  *
  * @param mixed $resource
  * @param mixed $size
@@ -191,14 +193,19 @@ function HookC2pa_checkAllReplacedownloadfile( // phpcs:ignore PSR1.Methods.Came
     $extension = null,
     $exists = null
 ): ?string {
-    if (c2pa_check_unchanged_on()) {
-        require_once __DIR__ . '/../include/unchanged.php';
-        c2pa_check_leave_extension(null);
-    }
+    require_once __DIR__ . '/../include/unchanged.php';
+    c2pa_check_leave_extension(null);
     require_once __DIR__ . '/../include/guard.php';
-    $leftOut = c2pa_check_guard_collection_file($resource, $size, $exists);
-    if ($leftOut !== null || !c2pa_check_unchanged_on()) {
-        return $leftOut;
+    $replacement = c2pa_check_guard_collection_file($resource, $size, $exists);
+    if ($replacement !== null) {
+        $resourceExtension = is_array($resource) ? ($resource['file_extension'] ?? null) : null;
+        if (is_file($replacement) && is_string($resourceExtension)) {
+            c2pa_check_leave_extension($resourceExtension); // write_metadata() goes by the resource's extension
+        }
+        return $replacement;
+    }
+    if (!c2pa_check_unchanged_on()) {
+        return null;
     }
     if (!($GLOBALS['exiftool_write_option'] ?? false)) {
         return null; // nothing would be written
@@ -214,15 +221,16 @@ function HookC2pa_checkAllReplacedownloadfile( // phpcs:ignore PSR1.Methods.Came
  * SPEC-026 AC5: fired on pages/collection_download.php with the resources
  * that the visitor may download ($result), before the page or the download
  * is made: those that are not clear are taken out for a visitor who is
- * blocked. When none is left, ResourceSpace says that nothing can be
- * downloaded. Null: $result is left as it is.
+ * blocked; with clean (SPEC-027 AC5), those that can be cleaned are kept.
+ * When none is left, ResourceSpace says that nothing can be downloaded.
+ * Null: $result is left as it is.
  *
  * @return list<mixed>|null
  */
 function HookC2pa_checkAllModifycollectiondownload(): ?array // phpcs:ignore PSR1.Methods.CamelCapsMethodName
 {
     require_once __DIR__ . '/../include/guard.php';
-    c2pa_check_guard_left_out(null, true);
+    c2pa_check_guard_counts(null, true);
     $collection = c2pa_check_guard_ref($GLOBALS['collection'] ?? null);
     if ($collection === 0 || !c2pa_check_guard_blocks()) {
         return null;
@@ -230,40 +238,42 @@ function HookC2pa_checkAllModifycollectiondownload(): ?array // phpcs:ignore PSR
     require_once __DIR__ . '/../include/levels.php';
     $filtered = c2pa_check_guard_filter(
         $GLOBALS['result'] ?? null,
-        c2pa_check_guard_collection_states($collection, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null))
+        c2pa_check_guard_collection_states($collection, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)),
+        c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean'
     );
     if ($filtered === null) {
         return null;
     }
-    c2pa_check_guard_left_out($filtered[1]);
+    c2pa_check_guard_counts(['left_out' => $filtered[1], 'cleaned' => $filtered[2]]);
     return $filtered[0];
 }
 
 /**
  * SPEC-026 AC5: fired on pages/collection_download.php, in the form, before
- * the choice of size: how many files are left out for this visitor.
+ * the choice of size: how many files are left out for this visitor, and
+ * (SPEC-027 AC5) how many will be cleaned copies.
  */
 function HookC2pa_checkAllCollectiondownloadmessage(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
 {
     require_once __DIR__ . '/../include/guard.php';
-    $count = c2pa_check_guard_left_out();
-    if ($count !== null) {
+    $counts = c2pa_check_guard_counts();
+    if ($counts !== null) {
         require_once __DIR__ . '/../include/setup_page.php';
-        echo c2pa_check_render_left_out($count, c2pa_check_lang_strings($GLOBALS['lang'] ?? []));
+        $lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
+        echo c2pa_check_render_cleaned($counts['cleaned'], $lang),
+            c2pa_check_render_left_out($counts['left_out'], $lang);
     }
 }
 
 /**
- * SPEC-025 AC7: fired after metadata was written into a file of a
- * collection. Also fired by pages/download.php, where there is nothing to
- * take back.
+ * SPEC-025 AC7, SPEC-027 AC5: fired after metadata was written into a file
+ * of a collection. Also fired by pages/download.php, where there is nothing
+ * to take back.
  */
 function HookC2pa_checkAllModifydownloadfile(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
 {
-    if (c2pa_check_unchanged_on()) {
-        require_once __DIR__ . '/../include/unchanged.php';
-        c2pa_check_leave_extension(null);
-    }
+    require_once __DIR__ . '/../include/unchanged.php';
+    c2pa_check_leave_extension(null);
 }
 
 /**

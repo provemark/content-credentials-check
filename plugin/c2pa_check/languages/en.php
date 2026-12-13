@@ -271,6 +271,8 @@ $lang['c2pa_check_guard_not_checked'] = 'This file has not been checked for pers
 $lang['c2pa_check_guard_blocked'] = 'This file cannot be downloaded until an administrator has reviewed it.';
 // SPEC-026 amendment 1: the page of a collection's download.
 $lang['c2pa_check_guard_left_out'] = 'Files left out until an administrator has reviewed them: %n.';
+// SPEC-027 AC5: the page of a collection's download.
+$lang['c2pa_check_guard_cleaned'] = 'Files downloaded as a copy without personal data in their metadata: %n.';
 // SPEC-026 AC9: the setup page.
 $lang['c2pa_check_guard_gaps'] = 'These ways to a file are not stopped: the file\'s address in the filestore, the API '
     . 'when $hide_real_filepath is off, alternative files in a collection, IIIF, and other plugins. Only the web '

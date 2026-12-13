@@ -2742,3 +2742,45 @@ README are where the disclosure lives.
   copy is required: it would otherwise write its own fields, which can
   hold personal data, back into it.
 - Decided by Maurice: approved step 3.
+
+## 2026-12-13 — SPEC-027 step 4: a collection
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 4 of SPEC-027: in a collection's download, files to review
+  in the four formats as checked copies, the others left out as with
+  block, and the page saying how many of each (AC5); tests first.
+- Produced: with *clean*, the hook `modifycollectiondownload` keeps the
+  files to review that can be cleaned and counts them
+  (`c2pa_check_guard_filter()`, `c2pa_check_guard_counts()`); the page
+  says "Files downloaded as a copy without personal data in their
+  metadata: %n." (Dutch: "Bestanden die worden gedownload als kopie
+  zonder persoonsgegevens in de metadata: %n.") above the line of files
+  left out. The hook `replacedownloadfile` gives ResourceSpace a checked
+  copy of the original (`c2pa_check_guard_copy()`, shared with one
+  original), and keeps ResourceSpace from writing its fields into it, for
+  that file only. Unit tests in `CleanDownloadTest.php`; an AC5 section in
+  `tests/integration/clean-download.sh` (38 checks), which also gets the
+  file mode of the other integration tests.
+- Measured: the unit tests failed 5 tests and the integration test 7
+  checks against the old code; against the new code all pass: a copy in
+  the zip of a user, of a shared collection and of an offline job; the
+  page counts 2 copies and 1 file left out, in English and Dutch; the
+  administrator gets every file as before; nothing left in the temporary
+  folder; the filestore unchanged. All fields that ResourceSpace can
+  write into a file are read-only in this ResourceSpace, so the test
+  makes one writable for the section ("Named person(s)", XMP
+  PersonInImage) and restores it. Six mutations in the unit tests were
+  caught; in the integration test, letting ResourceSpace write into the
+  copy put the field's value in it, in all three zips, and was caught.
+- Reasoned: when the size asked for is not there, ResourceSpace may put
+  the original in its place, but it then checks the right to that size,
+  not the right to the original. A copy there could give a user who may
+  only download previews a full-size file; so with *clean* a file to
+  review is a copy only when the original is asked for, and any other
+  size of it is left out, as with block (the scope: other sizes stay as
+  in SPEC-026, which leaves such a file out of a collection). The page
+  counts the copies before the zip is made, so a TIFF of two pages is
+  counted and then left out without a word, as open question 4 accepted.
+  Not changed: the text file that a collection's download can include
+  lists ResourceSpace's fields of every file, as without this spec.
+- Decided by Maurice: approved step 4.

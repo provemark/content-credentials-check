@@ -283,6 +283,9 @@ $lang['c2pa_check_guard_not_checked'] = 'Dit bestand is nog niet op persoonsgege
 $lang['c2pa_check_guard_blocked'] = 'Dit bestand kan pas worden gedownload als een beheerder het heeft beoordeeld.';
 // SPEC-026 amendment 1: the page of a collection's download.
 $lang['c2pa_check_guard_left_out'] = 'Bestanden die worden weggelaten tot een beheerder ze heeft beoordeeld: %n.';
+// SPEC-027 AC5: the page of a collection's download.
+$lang['c2pa_check_guard_cleaned'] = 'Bestanden die worden gedownload als kopie zonder persoonsgegevens '
+    . 'in de metadata: %n.';
 // SPEC-026 AC9: the setup page.
 $lang['c2pa_check_guard_gaps'] = 'Deze wegen naar een bestand worden niet tegengehouden: het adres van het bestand in '
     . 'de filestore, de API als $hide_real_filepath uit staat, alternatieve bestanden in een collectie, IIIF en '

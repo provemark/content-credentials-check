@@ -132,7 +132,7 @@ function c2pa_check_guard_administrator(): bool
 /**
  * AC4, AC5: whether downloads are blocked for this visitor. With SPEC-027's
  * clean as well: the original is then sent as a cleaned copy when one can be
- * made, and a collection is as with block until SPEC-027 step 4.
+ * made, also in a collection.
  */
 function c2pa_check_guard_blocks(): bool
 {
@@ -151,13 +151,23 @@ function c2pa_check_guard_blocks(): bool
  */
 function c2pa_check_guard_clean_download(array $globals): ?string
 {
-    require_once __DIR__ . '/clean.php';
-
     $path = $globals['path'] ?? null;
     $extension = $globals['ext'] ?? null;
+    return is_string($path) && is_string($extension) ? c2pa_check_guard_copy($path, $extension) : null;
+}
+
+/**
+ * SPEC-027 AC2, AC5: a checked copy of $path in ResourceSpace's temporary
+ * folder, removed at the end of the request if it is still there; null when
+ * no copy passes (AC4).
+ */
+function c2pa_check_guard_copy(string $path, string $extension): ?string
+{
+    require_once __DIR__ . '/clean.php';
+
     $exiftool = get_utility_path('exiftool');
     $identify = get_utility_path('im-identify');
-    if (!is_string($path) || !is_string($extension) || !is_string($exiftool) || !is_string($identify)) {
+    if (!is_string($exiftool) || !is_string($identify)) {
         return null;
     }
     $copy = c2pa_check_clean_copy($path, $extension, get_temp_dir(), $exiftool, $identify);
@@ -223,17 +233,32 @@ function c2pa_check_render_blocked(array $lang): string
  * ResourceSpace leaves the original of a file that is not clear out; null:
  * as with off. The original is used when no size is asked for, or when the
  * size asked for is not there.
+ *
+ * SPEC-027 AC5: with clean, a checked copy of the original when the
+ * original is asked for ($size ''); any other size of a file that is not
+ * clear is left out, as the hook modifycollectiondownload leaves it out
+ * with block. No copy takes the place of a size that is not there:
+ * ResourceSpace would then check the right to that size, not to the
+ * original.
  */
 function c2pa_check_guard_collection_file(mixed $resource, mixed $size, mixed $exists): ?string
 {
     require_once __DIR__ . '/levels.php';
 
     $ref = c2pa_check_guard_ref(is_array($resource) ? ($resource['ref'] ?? null) : null);
-    if ($ref === 0 || ($size !== '' && $exists !== false) || !c2pa_check_guard_blocks()) {
+    $clean = c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean';
+    if ($ref === 0 || ($size !== '' && $exists !== false && !$clean) || !c2pa_check_guard_blocks()) {
         return null;
     }
     if (c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)) === 'clear') {
         return null;
+    }
+    $extension = is_array($resource) ? ($resource['file_extension'] ?? null) : null;
+    if ($clean && $size === '' && is_string($extension)) {
+        $copy = c2pa_check_guard_copy(get_resource_path($ref, true, '', false, $extension), $extension);
+        if ($copy !== null) {
+            return $copy;
+        }
     }
     return sys_get_temp_dir() . '/c2pa_check_left_out_' . bin2hex(random_bytes(8));
 }
@@ -290,26 +315,35 @@ function c2pa_check_guard_collection_states(int $collection, string $profile): ?
 
 /**
  * AC5: the resources of a collection's download without those that are
- * not clear, and how many were taken out; with $states null, none is kept.
+ * not clear, how many were taken out, and how many will be cleaned copies;
+ * with $states null, none is clear. With $clean (SPEC-027 AC5), those not
+ * clear in a format that can be cleaned are kept, to be cleaned copies.
  * Null when $result is not a list of resources (ResourceSpace's search can
  * give a string): then it is left as it is.
  *
  * @param array<int, string>|null $states
- * @return array{list<mixed>, int}|null
+ * @return array{list<mixed>, int, int}|null
  */
-function c2pa_check_guard_filter(mixed $result, ?array $states): ?array
+function c2pa_check_guard_filter(mixed $result, ?array $states, bool $clean = false): ?array
 {
+    require_once __DIR__ . '/clean.php';
+
     if (!is_array($result)) {
         return null;
     }
     $kept = [];
+    $cleaned = 0;
     foreach ($result as $resource) {
         $ref = is_array($resource) ? c2pa_check_guard_ref($resource['ref'] ?? null) : 0;
+        $extension = is_array($resource) ? ($resource['file_extension'] ?? null) : null;
         if ($states !== null && ($states[$ref] ?? null) === 'clear') {
             $kept[] = $resource;
+        } elseif ($clean && $ref !== 0 && is_string($extension) && c2pa_check_clean_format($extension) !== null) {
+            $kept[] = $resource;
+            $cleaned++;
         }
     }
-    return [$kept, count($result) - count($kept)];
+    return [$kept, count($result) - count($kept), $cleaned];
 }
 
 /**
@@ -328,12 +362,37 @@ function c2pa_check_render_left_out(int $count, array $lang): string
         . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></p></div>';
 }
 
-/** AC5: how many files the last call of the hook modifycollectiondownload left out; null: it did not run. */
-function c2pa_check_guard_left_out(?int $set = null, bool $reset = false): ?int
+/**
+ * SPEC-027 AC5: the line on the page of a collection's download that says
+ * how many files will be cleaned copies; empty when none will.
+ *
+ * @param array<string, string> $lang
+ */
+function c2pa_check_render_cleaned(int $count, array $lang): string
 {
-    static $count = null;
-    if ($reset || $set !== null) {
-        $count = $set;
+    if ($count <= 0) {
+        return '';
     }
-    return is_int($count) ? $count : null;
+    $text = str_replace('%n', (string) $count, $lang['c2pa_check_guard_cleaned'] ?? 'c2pa_check_guard_cleaned');
+    return '<div class="Question c2pa-check-cleaned" data-c2pa-cleaned="' . $count . '"><p><strong>'
+        . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></p></div>';
+}
+
+/**
+ * AC5: how many files the last call of the hook modifycollectiondownload
+ * left out, and (SPEC-027) how many will be cleaned copies; null: it did not
+ * run.
+ *
+ * @param array{left_out: int, cleaned: int}|null $set
+ * @return array{left_out: int, cleaned: int}|null
+ */
+function c2pa_check_guard_counts(?array $set = null, bool $reset = false): ?array
+{
+    static $counts = null;
+    if ($reset || $set !== null) {
+        $counts = $set;
+    }
+    $leftOut = is_array($counts) ? ($counts['left_out'] ?? null) : null;
+    $cleaned = is_array($counts) ? ($counts['cleaned'] ?? null) : null;
+    return is_int($leftOut) && is_int($cleaned) ? ['left_out' => $leftOut, 'cleaned' => $cleaned] : null;
 }
