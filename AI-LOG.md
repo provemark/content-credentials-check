@@ -2839,3 +2839,25 @@ README are where the disclosure lives.
   Conformance Program for the plugin. Not confirmed: whether a CA refuses
   a certificate to a product that is not conforming.
 - Decided by Maurice: the measurement first, before version 0.1.0.
+
+## 2026-12-13 — Prepare version 0.1: the README and the description
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: prepare version 0.1 locally before signing again is built: the
+  release check, the archive, the publication copy and the README;
+  nothing published or tagged.
+- Produced: the README describes the searches and the three download
+  settings (unchanged, warn or block, clean), the requirement of
+  ImageMagick's `identify` for clean, and two limitations: the ways to a
+  file that warn, block and clean do not reach, and what a cleaned copy
+  keeps and loses. The plugin's description on the Plugins page no longer
+  says "Read-only", which no longer described what it does; it says that
+  it never changes a resource file.
+- Measured: a search of all tracked files except the proposal for private
+  keys, local paths, personal addresses and business terms found only the
+  authors' addresses of third-party packages in `composer.lock` and the
+  licence option already known in SPEC-001. Full check with integration
+  tests: exit 0.
+- Reasoned: nothing further.
+- Decided by Maurice: option B, version 0.1 first, then a decision on
+  signing again.

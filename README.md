@@ -4,10 +4,13 @@ A [ResourceSpace](https://www.resourcespace.com/) plugin, `c2pa_check`, that
 verifies the Content Credentials (C2PA) of uploaded files and tells
 administrators where files and their credentials hold personal data.
 
-The plugin is **read-only**: it never changes a resource file, a field, a
-map position or a setting of ResourceSpace. It stores its findings, and which
-resources have been reviewed, in three tables of its own, and one setting of
-its own: the profile.
+The plugin never changes a resource file, a field, a map position or a
+setting of ResourceSpace. It stores its findings, and which resources have
+been reviewed, in three tables of its own, and three settings of its own:
+the profile, unchanged downloads, and what happens to downloads of files
+that have not been reviewed. When an administrator chooses so, a user
+downloads a cleaned copy of a file instead of the original; the original
+in the filestore stays as it is.
 
 **Status:** version 0.1, in development, not yet released. Tested with
 ResourceSpace 11.0 (SVN r30336) on Linux.
@@ -73,6 +76,30 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   the review as its last columns. The report of one collection is in the
   menu with that collection's actions. It contains resource numbers, fixed words and
   dates only.
+- **Searching**: administrators can type `!c2pahigh`, `!c2pamedium`,
+  `!c2palow`, `!c2pakind:<kind>` (for example `!c2pakind:location`),
+  `!c2painvalid` or `!c2paexpired` in ResourceSpace's search box, and work
+  on the results as on any search: edit them together or put them in a
+  collection. ResourceSpace's own access rules apply.
+- **Downloads**, three settings on the setup page:
+  - *Download files with Content Credentials unchanged* (off unless chosen):
+    the original of a file whose Content Credentials are intact is sent as
+    it is stored, without ResourceSpace writing or removing metadata in it,
+    so its Content Credentials stay valid; also in a collection's download.
+  - *Downloads of files with personal data of level High that have not been
+    reviewed*: off (the default), warn, block or clean. Warn puts a line
+    above the download options of the resource page. Block refuses the
+    original to users and share links, and leaves such files out of a
+    collection's download; administrators still get them. Clean sends
+    users and share links a copy instead: without metadata and without
+    Content Credentials, the pixels, colour profile and orientation kept.
+    The copy is made in ResourceSpace's temporary folder, checked again by
+    the plugin (no tag outside a fixed list, no unknown part, nothing after
+    the image, no Content Credentials, the same size), and removed after
+    the download; when it does not pass, the file is blocked. JPEG, PNG,
+    WebP and TIFF of one page can be cleaned; other files are blocked.
+    The page of a collection's download says how many files are copies and
+    how many are left out.
 - When a resource is deleted, its rows are deleted too.
 
 ## Requirements
@@ -80,6 +107,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
 - ResourceSpace 11.0.
 - PHP 8.3 or newer, with the `openssl` and `mbstring` extensions.
 - ExifTool, configured in ResourceSpace (`$exiftool_path`).
+- For *clean* only: ImageMagick's `identify`, as ResourceSpace already uses
+  it.
 - ResourceSpace's cron job running, for resources that were there before
   the plugin.
 - Linux or another POSIX system. On Windows the plugin has not been tested,
@@ -143,6 +172,15 @@ operational. The plugin is active for all user groups or none.
 - After a verifier update, ResourceSpace's cron job checks every resource
   again once, after the resources that were never checked; after an
   ExifTool update it reads every file's metadata again once, last.
+- **Downloads are not stopped everywhere.** Warn, block and clean do not
+  reach: the file's address in the filestore, the API when
+  `$hide_real_filepath` is off, alternative files in a collection, IIIF,
+  and other plugins. Only the web server can close the first. Previews and
+  other sizes are not cleaned; in a collection's download they are left
+  out with block and clean.
+- **A cleaned copy keeps what is in the picture itself** (a face, a number
+  plate, a name on a sign), and loses its Content Credentials: whoever
+  receives it cannot see where it came from.
 - Strings are in English and Dutch.
 
 ## Privacy
