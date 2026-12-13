@@ -2861,3 +2861,22 @@ README are where the disclosure lives.
 - Reasoned: nothing further.
 - Decided by Maurice: option B, version 0.1 first, then a decision on
   signing again.
+
+## 2026-12-13 — SPEC-028: earlier signers, action texts and redacted parts
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a spec that repairs what the re-signing measurement found wrong in
+  the plugin's manifest findings, as the first step towards signing again.
+- Produced: SPEC-028 (approved): a category for the name of an earlier
+  signer, one for the text of a recorded action, and no finding for a
+  thumbnail whose assertion was redacted; rules version 7; fixtures J and K.
+- Measured: on two files of the measurement, with the bundled verifier
+  v0.13.0 in the development container, the verifier's `evidence()` gives a
+  certificate chain for the active manifest and every ingredient manifest,
+  and `toCrJson()` gives each claim's `redacted_assertions`, including the
+  redacted ingredient thumbnail that `toArray()` still references.
+- Reasoned: that `evidence()` covers every ingredient manifest in other
+  files too; to be measured on the corpus in step 1.
+- Decided by Maurice: SPEC-028 approved with the proposed wording and
+  levels, action texts in the active manifest reported too, the redactions
+  read from `toCrJson()`, and the number 028 taken from the links spec.
