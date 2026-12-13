@@ -273,3 +273,26 @@ earlier signer whose name is a fictitious person, and an action text); the
 fixture called K above is **L** (`L-signed-redacted-thumbnail.jpg`: fixture
 I signed again with the parent's ingredient thumbnail redacted). AC4 uses
 L, AC5 uses K, the oracle runs on K and L. Nothing else changes.
+
+## Amendment 2 — fixture I has an earlier signer
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-13                    |
+| Approved | Maurice van Loon, 2026-12-13  |
+
+### Problem
+
+AC2 says fixtures A to I give exactly the findings they give now. The
+parent in fixture I is signed too, by the usual test signer, so under AC1
+I has an earlier signer. AC1 and AC2 contradict each other.
+
+### Change
+
+AC2 reads: fixtures A to H and J give exactly the findings they give now;
+I gains `earlier_signer` at `ingredient_manifest` (items
+`signer.organization` and `signer.name`) and nothing else; the active
+signer is in no case a finding. The integration test of SPEC-015 for I
+(`tests/integration/earlier-versions.sh`) expects that finding and rules
+version 7.

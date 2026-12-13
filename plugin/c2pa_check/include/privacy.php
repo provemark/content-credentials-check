@@ -77,9 +77,10 @@ function c2pa_check_file_rules(): array
  * SPEC-003 amendment 1: the version of the rules, stored with every privacy
  * row. 3: SPEC-014 (maker notes, embedded images). 4: SPEC-015 (earlier
  * versions in the credentials). 5: SPEC-017 (people in the picture, rights
- * owners, places by name). 6: SPEC-021 (data after the image).
+ * owners, places by name). 6: SPEC-021 (data after the image). 7: SPEC-028
+ * (earlier signers).
  */
-const C2PA_CHECK_PRIVACY_RULES = 6;
+const C2PA_CHECK_PRIVACY_RULES = 7;
 
 /**
  * SPEC-003 amendment 1: the namespaces whose keys count in stds.exif and the
@@ -345,23 +346,27 @@ function c2pa_check_file_found(array $exiftoolJson): array
  * Findings in the manifests of a verifier report (`toArray()`): the active
  * manifest first, then the others (`ingredient_manifest`). An assertion
  * label's instance suffix (`__1`) is ignored. Duplicates are dropped.
+ * SPEC-028: $signers, by manifest label, as c2pa_check_signers() gives them.
  *
  * @param array<mixed> $report
+ * @param array<mixed> $signers
  * @return list<array{category: string, where: string, item: string}>
  */
-function c2pa_check_manifest_findings(array $report): array
+function c2pa_check_manifest_findings(array $report, array $signers = []): array
 {
-    return c2pa_check_without_values(c2pa_check_manifest_found($report));
+    return c2pa_check_without_values(c2pa_check_manifest_found($report, $signers));
 }
 
 /**
  * SPEC-023: the findings in the manifests of a verifier report, each with
- * its values: those of all earlier versions together.
+ * its values: those of all earlier versions together. SPEC-028: $signers as
+ * for c2pa_check_manifest_findings().
  *
  * @param array<mixed> $report
+ * @param array<mixed> $signers
  * @return list<array{category: string, where: string, item: string, values: list<mixed>}>
  */
-function c2pa_check_manifest_found(array $report): array
+function c2pa_check_manifest_found(array $report, array $signers = []): array
 {
     $manifests = $report['manifests'] ?? null;
     if (!is_array($manifests)) {
@@ -380,6 +385,15 @@ function c2pa_check_manifest_found(array $report): array
         }
         // the plugin's items found in this manifest
         $items = c2pa_check_earlier_versions($manifest, $where === 'manifest');
+        // SPEC-028: the signer of an earlier version; the active signer is SPEC-016's
+        $signer = $signers[(string) $label] ?? null;
+        if ($where === 'ingredient_manifest' && is_array($signer)) {
+            foreach (['organization', 'name'] as $part) {
+                if (is_string($signer[$part] ?? null) && $signer[$part] !== '') {
+                    $items['signer.' . $part][] = $signer[$part];
+                }
+            }
+        }
         $assertions = $manifest['assertions'] ?? null;
         foreach (is_array($assertions) ? $assertions : [] as $assertion) {
             if (!is_array($assertion) || !is_string($assertion['label'] ?? null)) {
@@ -420,6 +434,9 @@ function c2pa_check_manifest_found(array $report): array
         $order[] = ['file_name', 'claim.title'];
         $order[] = ['embedded_image', 'ingredient.thumbnail'];
         $order[] = ['embedded_image', 'claim.thumbnail'];
+        // SPEC-028
+        $order[] = ['earlier_signer', 'signer.organization'];
+        $order[] = ['earlier_signer', 'signer.name'];
         foreach ($order as [$category, $item]) {
             if (isset($items[$item])) {
                 $finding = $findings["$where $item"]

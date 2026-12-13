@@ -78,7 +78,7 @@ log_start="$(log_lines)"
 j="$(upload "$images/J-signed-people-places.jpg")"
 check "AC6 J is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $j")" "valid"
 check "AC6 J scanned, manifest included" eq "$(pcol "$j" "CONCAT(status, '/', manifest_scanned)")" "done/1"
-check "AC6 J rules_version 6" eq "$(pcol "$j" rules_version)" "6"
+check "AC6 J rules_version 7" eq "$(pcol "$j" rules_version)" "7"
 j_expected='[
  {"category":"place","where":"file","item":"IPTC:City"},
  {"category":"place","where":"file","item":"XMP-iptcCore:Location"},

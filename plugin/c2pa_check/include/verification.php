@@ -145,6 +145,48 @@ function c2pa_check_verify_resource(
     return in_array($status, ['trusted', 'valid', 'expired', 'invalid', 'none'], true) ? $summary : null;
 }
 
+/**
+ * SPEC-028: the organisation (O) and the name (CN) in a certificate given as
+ * DER, each cleaned as c2pa_check_clean_name(); both empty when it does not
+ * parse. Read only to be judged, never stored.
+ *
+ * @return array{organization: string, name: string}
+ */
+function c2pa_check_signer_of(string $der): array
+{
+    $pem = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END CERTIFICATE-----\n";
+    // gives false, without a warning, for what does not parse (measured on PHP 8.3 and 8.5)
+    $parsed = $der === '' ? false : openssl_x509_parse($pem);
+    $subject = is_array($parsed) && is_array($parsed['subject'] ?? null) ? $parsed['subject'] : [];
+    return [
+        'organization' => c2pa_check_clean_name($subject['O'] ?? null),
+        'name' => c2pa_check_clean_name($subject['CN'] ?? null),
+    ];
+}
+
+/**
+ * SPEC-028: the signer of every manifest the verifier judged, by label, from
+ * its evidence() (the leaf certificate first). An entry that is not evidence
+ * or has no certificate gives none.
+ *
+ * @param array<mixed> $evidence
+ * @return array<string, array{organization: string, name: string}>
+ */
+function c2pa_check_signers(array $evidence): array
+{
+    $signers = [];
+    foreach ($evidence as $label => $entry) {
+        if (!$entry instanceof Provemark\C2paVerifier\Verifier\ManifestEvidence) {
+            continue;
+        }
+        $leaf = $entry->certificates[0] ?? null;
+        if (is_string($leaf) && $leaf !== '') {
+            $signers[(string) $label] = c2pa_check_signer_of($leaf);
+        }
+    }
+    return $signers;
+}
+
 /** SPEC-016: the most characters of a signer's name that are stored (the columns' length). */
 const C2PA_CHECK_NAME_LENGTH = 200;
 
@@ -322,6 +364,10 @@ function c2pa_check_verify_stream($stream): array
         'signer_organization' => c2pa_check_clean_name($report->signatureInfo['issuer'] ?? null),
         'signer_name' => c2pa_check_clean_name($report->signatureInfo['common_name'] ?? null),
         // SPEC-003: from the same report, so the file is verified once
-        'manifest_findings' => c2pa_check_manifest_findings($report->toArray()),
+        // SPEC-028: with the signers of the earlier versions
+        'manifest_findings' => c2pa_check_manifest_findings(
+            $report->toArray(),
+            c2pa_check_signers($report->evidence())
+        ),
     ];
 }

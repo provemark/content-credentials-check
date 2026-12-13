@@ -2920,3 +2920,35 @@ README are where the disclosure lives.
   Full check with integration tests on the new fixtures: exit 0.
 - Reasoned: nothing further.
 - Decided by Maurice: amendment 1 and step 2 (akkoord).
+
+## 2026-12-13 — SPEC-028 amendment 2 and step 3: earlier signers
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: report the organisation and name of the signer of an earlier
+  version as the category `earlier_signer`, without storing the name; rules
+  version 7.
+- Produced: SPEC-028 amendment 2 (fixture I gains `earlier_signer`; AC1 and
+  AC2 contradicted each other). `c2pa_check_signer_of()` and
+  `c2pa_check_signers()` read the leaf certificate of every manifest in the
+  verifier's `evidence()`; `c2pa_check_manifest_findings()` takes them and
+  adds `signer.organization` and `signer.name` at `ingredient_manifest`.
+  Tests: `tests/unit/EarlierSignerTest.php` (15) and
+  `tests/integration/earlier-signers.sh` (fixture K: the row, cron from
+  version 6, no values); the tests that state the current rules version
+  now say 7. The level, the wording and the display follow in step 6
+  (a fixed test ties every category with a level to the report and its
+  wording); until then the finding is stored and not shown.
+- Measured: before the code, 4 errors and 13 failures in the unit tests and
+  5 failures in the integration test. Mutations: counting the active
+  signer, counting an empty part, not passing the signers, not cleaning,
+  and dropping the parse guard are each caught. `openssl_x509_parse()`
+  gives false without a warning for what does not parse, on PHP 8.3 and
+  8.5, so no error handler was kept. The first full check failed on
+  phpcs, phpstan, one test still stating version 6, and `after-image.sh`:
+  its cron step ran while 7,540 rows of the development installation still
+  had version 6, and cron took others first; after cron had brought them
+  all to 7 it passed alone. Second full check with integration tests:
+  exit 0.
+- Reasoned: an upgrade makes cron check every privacy row once more, as at
+  every earlier rules version.
+- Decided by Maurice: amendment 2 and step 3 (akkoord).

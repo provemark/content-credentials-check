@@ -439,8 +439,8 @@ final class AfterImageTest extends TestCase
     }
 
     #[Test]
-    public function ac6TheRulesAreVersionSix(): void
+    public function ac6TheRulesAreAtLeastVersionSix(): void
     {
-        self::assertSame(6, C2PA_CHECK_PRIVACY_RULES);
+        self::assertGreaterThanOrEqual(6, C2PA_CHECK_PRIVACY_RULES); // 7 since SPEC-028
     }
 }

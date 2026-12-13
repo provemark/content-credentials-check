@@ -89,7 +89,7 @@ final class ExiftoolRecheckTest extends TestCase
         $stored = [
             'status' => 'done',
             'manifest_scanned' => '1',
-            'rules_version' => '6', // SPEC-003 amendment 1: findings of the current rules
+            'rules_version' => '7', // SPEC-003 amendment 1: findings of the current rules
             'findings' => self::json([
                 ['location', 'file', 'GPS:GPSLatitude'],
                 ['device_serial', 'manifest', 'stds.exif/exifEX:BodySerialNumber'],
@@ -112,14 +112,14 @@ final class ExiftoolRecheckTest extends TestCase
             'error' => null,
             'exiftool_version' => '13.55',
             'scanned_at' => '2026-12-08 13:00:00',
-            'rules_version' => 6,
+            'rules_version' => 7,
         ], $this->stored[0][1]);
     }
 
     #[Test]
     public function ac1WithoutAScannedManifestNoneIsScannedNow(): void
     {
-        $stored = ['status' => 'done', 'manifest_scanned' => '0', 'findings' => '[]', 'rules_version' => '6'];
+        $stored = ['status' => 'done', 'manifest_scanned' => '0', 'findings' => '[]', 'rules_version' => '7'];
 
         self::assertTrue($this->rescan($stored, [['GPS:GPSLatitude' => '52.4']]));
 
@@ -133,7 +133,7 @@ final class ExiftoolRecheckTest extends TestCase
     #[Test]
     public function ac2AnExiftoolFailureStillRecordsTheInstalledVersion(): void
     {
-        $stored = ['status' => 'done', 'manifest_scanned' => '1', 'findings' => '[]', 'rules_version' => '6'];
+        $stored = ['status' => 'done', 'manifest_scanned' => '1', 'findings' => '[]', 'rules_version' => '7'];
 
         foreach (['timeout' => 'exiftool_timeout', 'failed' => 'exiftool_failed'] as $given => $error) {
             $this->stored = [];
