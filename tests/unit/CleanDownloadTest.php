@@ -32,6 +32,7 @@ final class CleanDownloadTest extends TestCase
         require_once __DIR__ . '/fixtures/resourcespace/FakeResourceSpace.php';
         require_once __DIR__ . '/fixtures/resourcespace/fakes.php';
         require_once self::PLUGIN . '/hooks/all.php';
+        require_once self::PLUGIN . '/hooks/view.php';
         require_once self::PLUGIN . '/include/levels.php';
         require_once self::PLUGIN . '/include/guard.php';
         require_once self::PLUGIN . '/include/setup_page.php';
@@ -390,5 +391,113 @@ final class CleanDownloadTest extends TestCase
         $leftOut = self::inCollection();
         self::assertIsString($leftOut);
         self::assertFileDoesNotExist($leftOut);
+    }
+
+    // AC7: what the user and the administrator read
+
+    private const COPY_EN = 'This file is downloaded as a copy without personal data in its metadata and without '
+        . 'Content Credentials.';
+    private const COPY_NL = 'Dit bestand wordt gedownload als kopie zonder persoonsgegevens in de metadata en zonder '
+        . 'Content Credentials.';
+    private const SETUP_EN = 'With Clean, JPEG, PNG, WebP and TIFF files of one page are downloaded as a copy without '
+        . 'metadata and without Content Credentials; other files are blocked, and so is a file whose copy does not '
+        . 'pass the plugin\'s check. Personal data in the image itself stays.';
+    private const SETUP_NL = 'Met Opschonen worden JPEG-, PNG-, WebP- en TIFF-bestanden van één pagina gedownload als '
+        . 'kopie zonder metadata en zonder Content Credentials; andere bestanden worden geblokkeerd, net als een '
+        . 'bestand waarvan de kopie de controle van de plugin niet doorstaat. Persoonsgegevens in de afbeelding zelf '
+        . 'blijven staan.';
+
+    /** What the hook puts above the download options of the resource page, for resource 38 of $extension. */
+    private static function resourcePage(string $extension = 'jpg'): string
+    {
+        $GLOBALS['resource'] = ['ref' => 38, 'file_extension' => $extension];
+        ob_start();
+        try {
+            HookC2pa_checkViewRenderbeforerecorddownload();
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+        return $html;
+    }
+
+    #[Test]
+    public function ac7AUserReadsThatTheOriginalIsDownloadedAsACopy(): void
+    {
+        $GLOBALS['lang'] = self::lang('en');
+        $html = self::resourcePage();
+        self::assertStringContainsString('data-c2pa-download-warning="copy"', $html);
+        self::assertStringContainsString(htmlspecialchars(self::COPY_EN, ENT_QUOTES), $html);
+        self::assertStringNotContainsString('Check what is in it', $html);
+
+        $GLOBALS['lang'] = self::lang('nl');
+        self::assertStringContainsString(htmlspecialchars(self::COPY_NL, ENT_QUOTES), self::resourcePage('PNG'));
+
+        FakeResourceSpace::$privacyRows = []; // not yet checked: cleaned as well
+        self::assertStringContainsString('data-c2pa-download-warning="copy"', self::resourcePage());
+    }
+
+    #[Test]
+    public function ac7AShareLinkMadeByAnAdministratorReadsItAsWell(): void
+    {
+        FakeResourceSpace::$permissions = ['a'];
+        $GLOBALS['k'] = 'c2pa0abcde';
+
+        self::assertStringContainsString('data-c2pa-download-warning="copy"', self::resourcePage());
+    }
+
+    #[Test]
+    public function ac7AnAdministratorAndAFileThatCannotBeCleanedReadWhatTheyReadBefore(): void
+    {
+        $GLOBALS['lang'] = self::lang('en');
+        FakeResourceSpace::$permissions = ['a'];
+        self::assertStringContainsString('has not been reviewed', self::resourcePage());
+        FakeResourceSpace::$permissions = [];
+        $gif = self::resourcePage('gif');
+        self::assertStringContainsString('data-c2pa-download-warning="to-review"', $gif);
+        self::assertStringNotContainsString('as a copy', $gif);
+        self::assertStringNotContainsString('as a copy', self::resourcePageWithout());
+        $GLOBALS['c2pa_check_guard'] = 'block';
+        self::assertStringNotContainsString('as a copy', self::resourcePage());
+    }
+
+    /** The resource page when ResourceSpace holds no resource row. */
+    private static function resourcePageWithout(): string
+    {
+        unset($GLOBALS['resource']);
+        ob_start();
+        try {
+            HookC2pa_checkViewRenderbeforerecorddownload();
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+        return $html;
+    }
+
+    #[Test]
+    public function ac7AFileThatIsClearSaysNothing(): void
+    {
+        FakeResourceSpace::$privacyRows = [[
+            'status' => 'done',
+            'findings' => (string) json_encode([['category' => 'rights', 'where' => 'file', 'item' => 'x']]),
+        ]];
+
+        self::assertSame('', self::resourcePage());
+    }
+
+    #[Test]
+    public function ac7TheSetupPageSaysWhatCleanDoesWithTheWaysNotStopped(): void
+    {
+        foreach (['en' => self::SETUP_EN, 'nl' => self::SETUP_NL] as $language => $text) {
+            $lang = self::lang($language);
+            $html = c2pa_check_render_profile('general', $lang, '/a', '', false, false, false, 'clean');
+            $line = '<p data-c2pa-guard-clean>' . htmlspecialchars($text, ENT_QUOTES) . '</p>';
+            self::assertStringContainsString($line, $html, $language);
+            self::assertStringContainsString('data-c2pa-guard-gaps', $html);
+            self::assertLessThan(strpos($html, '<input type="submit"'), strpos($html, $line));
+            foreach (['off', 'warn', 'block'] as $guard) {
+                $other = c2pa_check_render_profile('general', $lang, '/a', '', false, false, false, $guard);
+                self::assertStringNotContainsString('data-c2pa-guard-clean', $other, $guard);
+            }
+        }
     }
 }

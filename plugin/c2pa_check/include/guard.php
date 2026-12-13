@@ -100,10 +100,12 @@ function c2pa_check_guard_resource(int $ref, string $profile): string
 /**
  * AC3: the warning above the download options; empty when the file is
  * clear. Only an administrator reads that the file has not been reviewed.
+ * SPEC-027 AC7: with $copy (clean, a format that can be cleaned, not an
+ * administrator), that the original is downloaded as a copy instead.
  *
  * @param array<string, string> $lang
  */
-function c2pa_check_render_guard_warning(string $state, bool $administrator, array $lang): string
+function c2pa_check_render_guard_warning(string $state, bool $administrator, array $lang, bool $copy = false): string
 {
     $key = match ($state) {
         'to_review' => $administrator ? 'c2pa_check_guard_admin' : 'c2pa_check_guard_user',
@@ -113,8 +115,11 @@ function c2pa_check_render_guard_warning(string $state, bool $administrator, arr
     if ($key === null) {
         return '';
     }
-    return '<div class="c2pa-check-download-warning" data-c2pa-download-warning="'
-        . ($state === 'to_review' ? 'to-review' : 'not-checked') . '"><p><strong>'
+    $kind = $state === 'to_review' ? 'to-review' : 'not-checked';
+    if ($copy && !$administrator) {
+        [$key, $kind] = ['c2pa_check_guard_copy', 'copy'];
+    }
+    return '<div class="c2pa-check-download-warning" data-c2pa-download-warning="' . $kind . '"><p><strong>'
         . htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
         . '</strong></p></div>';
 }

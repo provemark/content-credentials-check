@@ -2784,3 +2784,28 @@ README are where the disclosure lives.
   Not changed: the text file that a collection's download can include
   lists ResourceSpace's fields of every file, as without this spec.
 - Decided by Maurice: approved step 4.
+
+## 2026-12-13 — SPEC-027 step 5: the texts; SPEC-027 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 5 of SPEC-027: what a user and the administrator read with
+  *clean* (AC7), in the words of open question 6; tests first.
+- Produced: on the resource page, a user and a share link read, above
+  the download options, "This file is downloaded as a copy without
+  personal data in its metadata and without Content Credentials." (Dutch
+  as in the spec) for a file to review or not yet checked in a format
+  that can be cleaned; an administrator, and a file in another format,
+  read the warning of block as before. On the setup page, with *clean*,
+  what it does and what it cannot remove, above SPEC-026's ways not
+  stopped. Unit tests in `CleanDownloadTest.php`; an AC7 section in
+  `tests/integration/clean-download.sh`. SPEC-027's status is now
+  implemented.
+- Measured: the unit tests failed 3 tests and the integration test 7
+  checks against the old code; against the new code all pass, in
+  English and Dutch, the line before the download options. Four
+  mutations (every mode, every format, an administrator, the setup line)
+  were each caught.
+- Reasoned: the resource page cannot know that a TIFF has two pages
+  without reading the file on every view; such a file is said to be a
+  copy and then blocked on download, as the setup page says.
+- Decided by Maurice: approved step 5.

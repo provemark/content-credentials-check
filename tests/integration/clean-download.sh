@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# SPEC-027 steps 3 and 4 against the development ResourceSpace in docker/:
+# SPEC-027 steps 3 to 5 against the development ResourceSpace in docker/:
 # the choice "clean", and the download of one original of a file to review
 # as a checked copy, by a user and through a share link; blocked when no
 # copy passes; a collection's zip with checked copies, also shared and made
-# by an offline job; nothing left behind.
+# by an offline job; what the resource page and the setup page say;
+# nothing left behind.
 #
 # Usage: tests/integration/clean-download.sh
 # Needs on the host: ImageMagick 7 and ExifTool (to make a TIFF of two pages
@@ -138,6 +139,21 @@ counted() {
     echo "$(attribute cleaned) $(attribute left-out)"
 }
 attribute() { grep -oE "data-c2pa-$1=\"[0-9]+\"" "$tmp/cpage.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none; }
+# warning <cookie-jar|-> <resource> [extra query]: the line above the download options of the
+# resource page: copy, to-review, not-checked, none, or no-page
+warning() {
+    local jar=()
+    [ "$1" != - ] && jar=(-b "$1")
+    curl -s ${jar[@]+"${jar[@]}"} -o "$tmp/view.html" "$rs_url/pages/view.php?ref=$2${3:-}"
+    grep -q 'id="RecordDownloadTabContainer"' "$tmp/view.html" || { echo no-page; return; }
+    grep -oE 'data-c2pa-download-warning="[a-z-]+"' "$tmp/view.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none
+}
+# before the download options
+first() {
+    python3 -I -c 'import sys; h = open(sys.argv[1]).read()
+w, o = h.find("data-c2pa-download-warning"), h.find("id=\"RecordDownloadTabContainer\"")
+sys.exit(0 if 0 <= w < o else 1)' "$tmp/view.html"
+}
 form_token() { tr '\n' ' ' < "$1" | sed -nE 's/.*pages\/review.php">[^>]*name="CSRFToken" value="([^"]*)".*/\1/p'; }
 shown() { tr '\n' ' ' < "$1" | sed -nE 's/.*name="shown" value="([0-9a-f]{64})".*/\1/p'; }
 
@@ -222,6 +238,29 @@ check "AC2 user: a file that is clear" eq "$(get "$user_jar" "$r_clear" jpg)" "2
 save "$admin_jar" c2pa_check_unchanged=on >/dev/null
 check "AC2 with SPEC-025's setting on as well: a copy" eq "$(get "$user_jar" "$r_high" jpg)" "200 copy"
 save "$admin_jar" c2pa_check_unchanged=off >/dev/null
+
+# --- AC7: what the user and the administrator read ---
+copy_en='This file is downloaded as a copy without personal data in its metadata and without Content Credentials.'
+check "AC7 user: the resource page says the original is a copy" eq "$(warning "$user_jar" "$r_high")" "copy"
+check "AC7 ... in those words, before the download options" grep -qF "$copy_en" "$tmp/view.html"
+check "AC7 ... before the download options" first
+check "AC7 ... in Dutch" grep -qF \
+    'Dit bestand wordt gedownload als kopie zonder persoonsgegevens in de metadata en zonder Content Credentials.' \
+    <<< "$(curl -s -b "$user_jar" "$rs_url/pages/view.php?ref=$r_high&language=nl")"
+check "AC7 share link made by an administrator: the same" eq "$(warning - "$r_high" "&k=$key")" "copy"
+check "AC7 user: a file not yet checked, the same" eq "$(warning "$user_jar" "$r_new")" "copy"
+check "AC7 user: a format that cannot be cleaned, the warning of block" eq "$(warning "$user_jar" "$r_gif")" "not-checked"
+check "AC7 user: a file that is clear, nothing" eq "$(warning "$user_jar" "$r_clear")" "none"
+check "AC7 administrator: the warning of block" eq "$(warning "$admin_jar" "$r_high")" "to-review"
+# as HTML: the apostrophe escaped
+clean_en="With Clean, JPEG, PNG, WebP and TIFF files of one page are downloaded as a copy without metadata and \
+without Content Credentials; other files are blocked, and so is a file whose copy does not pass the plugin&#039;s \
+check. Personal data in the image itself stays."
+curl -s -b "$admin_jar" -o "$tmp/setup.html" "$setup_url"
+check "AC7 the setup page says what clean does" grep -qF "<p data-c2pa-guard-clean>$clean_en</p>" "$tmp/setup.html"
+check "AC7 ... and names the ways not stopped" grep -q 'data-c2pa-guard-gaps' "$tmp/setup.html"
+check "AC7 ... in Dutch" grep -qF '<p data-c2pa-guard-clean>Met Opschonen worden JPEG-, PNG-, WebP- en TIFF-bestanden' \
+    <<< "$(curl -s -b "$admin_jar" "$setup_url?language=nl")"
 
 # --- AC4: when it fails ---
 check "AC4 a TIFF of two pages: blocked, with the page" eq "$(get "$user_jar" "$r_pages" tif)" "403 blocked-page"

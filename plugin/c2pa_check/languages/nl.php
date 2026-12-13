@@ -281,6 +281,13 @@ $lang['c2pa_check_guard_user'] = 'Dit bestand kan persoonsgegevens bevatten. Kij
 $lang['c2pa_check_guard_admin'] = 'Dit bestand bevat persoonsgegevens van niveau Hoog en is nog niet beoordeeld.';
 $lang['c2pa_check_guard_not_checked'] = 'Dit bestand is nog niet op persoonsgegevens gecontroleerd.';
 $lang['c2pa_check_guard_blocked'] = 'Dit bestand kan pas worden gedownload als een beheerder het heeft beoordeeld.';
+// SPEC-027 AC7: the resource page and the setup page.
+$lang['c2pa_check_guard_copy'] = 'Dit bestand wordt gedownload als kopie zonder persoonsgegevens in de metadata en '
+    . 'zonder Content Credentials.';
+$lang['c2pa_check_guard_clean_does'] = 'Met Opschonen worden JPEG-, PNG-, WebP- en TIFF-bestanden van één pagina '
+    . 'gedownload als kopie zonder metadata en zonder Content Credentials; andere bestanden worden geblokkeerd, '
+    . 'net als een bestand waarvan de kopie de controle van de plugin niet doorstaat. Persoonsgegevens in de '
+    . 'afbeelding zelf blijven staan.';
 // SPEC-026 amendment 1: the page of a collection's download.
 $lang['c2pa_check_guard_left_out'] = 'Bestanden die worden weggelaten tot een beheerder ze heeft beoordeeld: %n.';
 // SPEC-027 AC5: the page of a collection's download.

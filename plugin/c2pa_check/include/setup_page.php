@@ -168,6 +168,7 @@ function c2pa_check_render_scan_status(
  * ResourceSpace removes metadata on download ($removes), the note that these
  * files then keep their personal data. SPEC-026 AC1: the choice of $guard;
  * AC9: with warn or block, the ways to a file that are not stopped.
+ * SPEC-027 AC7: with clean, what it does, and those ways as well.
  *
  * @param array<string, string> $lang
  */
@@ -211,6 +212,7 @@ function c2pa_check_render_profile(
         . '<div class="Question"><label for="c2pa_check_guard">' . $t('c2pa_check_guard') . '</label>'
         . '<select class="stdwidth" id="c2pa_check_guard" name="c2pa_check_guard">' . $guards . '</select>'
         . '<div class="clearerleft"></div>'
+        . ($guard === 'clean' ? '<p data-c2pa-guard-clean>' . $t('c2pa_check_guard_clean_does') . '</p>' : '')
         . ($guard === 'off' ? '' : '<p data-c2pa-guard-gaps>' . $t('c2pa_check_guard_gaps') . '</p>')
         . '</div>'
         . '<div class="Question"><input type="submit" value="' . $t('save') . '">'

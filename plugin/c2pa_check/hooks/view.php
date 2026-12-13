@@ -209,6 +209,8 @@ function c2pa_check_view_values(int $ref, ?array $privacy): string
  * "renderbeforerecorddownload"), for everyone who can see them, also through
  * a share link. Off: nothing is read (AC2). A share link has the permissions
  * of whoever made it, so with one nobody counts as an administrator.
+ * SPEC-027 AC7: with clean, a file in a format that can be cleaned is said
+ * to be downloaded as a copy.
  */
 function HookC2pa_checkViewRenderbeforerecorddownload(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
 {
@@ -220,10 +222,15 @@ function HookC2pa_checkViewRenderbeforerecorddownload(): void // phpcs:ignore PS
     }
     require_once __DIR__ . '/../include/levels.php';
     require_once __DIR__ . '/../include/setup_page.php';
+    require_once __DIR__ . '/../include/clean.php';
 
+    $resource = $GLOBALS['resource'] ?? null; // get_resource_data() on pages/view.php
+    $extension = is_array($resource) ? ($resource['file_extension'] ?? null) : null;
     echo c2pa_check_render_guard_warning(
         c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)),
         c2pa_check_guard_administrator(),
-        c2pa_check_lang_strings($GLOBALS['lang'] ?? [])
+        c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
+        c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean'
+            && is_string($extension) && c2pa_check_clean_format($extension) !== null
     );
 }

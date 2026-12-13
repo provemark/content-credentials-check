@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-12                      |
 | Supersedes | —                                                 |
@@ -246,9 +246,10 @@ least one test; every source file maps back to this spec.
 | AC4 | `tests/unit/CleanCopyTest.php` :: `ac4*`, `theFormatsThatCanBeCleaned`; `tests/unit/CleanDownloadTest.php` :: `ac4*`; `tests/integration/clean-download.sh` (AC4) | `include/clean.php` :: `c2pa_check_clean_format()`, `c2pa_check_clean_copy()`; `hooks/all.php` :: `HookC2pa_checkAllModifydownloadpath()` |
 | AC5 | `tests/unit/CleanDownloadTest.php` :: `ac5*`; `tests/integration/clean-download.sh` (AC5) | `include/guard.php` :: `c2pa_check_guard_collection_file()`, `c2pa_check_guard_copy()`, `c2pa_check_guard_filter()`, `c2pa_check_render_cleaned()`, `c2pa_check_guard_counts()`; `hooks/all.php` :: `HookC2pa_checkAllReplacedownloadfile()`, `HookC2pa_checkAllModifycollectiondownload()`, `HookC2pa_checkAllCollectiondownloadmessage()`, `HookC2pa_checkAllModifydownloadfile()`; `languages/en.php`, `languages/nl.php` |
 | AC6 | `tests/integration/clean-download.sh` (AC6, after the collections of AC5), `tests/unit/CleanCopyTest.php` :: `ac4*`, `tests/unit/CleanDownloadTest.php` :: `ac5*` | `include/guard.php` :: `c2pa_check_guard_copy()`; `include/clean.php` :: `c2pa_check_clean_copy()` |
-| AC7                  | —                           | —                    |
+| AC7 | `tests/unit/CleanDownloadTest.php` :: `ac7*`; `tests/integration/clean-download.sh` (AC7) | `hooks/view.php` :: `HookC2pa_checkViewRenderbeforerecorddownload()`; `include/guard.php` :: `c2pa_check_render_guard_warning()`; `include/setup_page.php` :: `c2pa_check_render_profile()`; `languages/en.php`, `languages/nl.php` |
 | AC8 | one original: `tests/integration/clean-download.sh` (AC8) | `include/guard.php` :: `c2pa_check_guard_state()` (SPEC-026) |
 
 Step 1 (measurement) and step 2 (AC3 and AC4 as functions, without a
 download) done 2026-12-12; step 3 (the setting and one original: AC1, AC2,
-AC4, AC6, AC8) and step 4 (a collection: AC5) done 2026-12-13.
+AC4, AC6, AC8), step 4 (a collection: AC5) and step 5 (the texts: AC7)
+done 2026-12-13.

@@ -269,6 +269,12 @@ $lang['c2pa_check_guard_user'] = 'This file may contain personal data. Check wha
 $lang['c2pa_check_guard_admin'] = 'This file contains personal data of level High and has not been reviewed.';
 $lang['c2pa_check_guard_not_checked'] = 'This file has not been checked for personal data yet.';
 $lang['c2pa_check_guard_blocked'] = 'This file cannot be downloaded until an administrator has reviewed it.';
+// SPEC-027 AC7: the resource page and the setup page.
+$lang['c2pa_check_guard_copy'] = 'This file is downloaded as a copy without personal data in its metadata and '
+    . 'without Content Credentials.';
+$lang['c2pa_check_guard_clean_does'] = 'With Clean, JPEG, PNG, WebP and TIFF files of one page are downloaded as '
+    . 'a copy without metadata and without Content Credentials; other files are blocked, and so is a file whose '
+    . 'copy does not pass the plugin\'s check. Personal data in the image itself stays.';
 // SPEC-026 amendment 1: the page of a collection's download.
 $lang['c2pa_check_guard_left_out'] = 'Files left out until an administrator has reviewed them: %n.';
 // SPEC-027 AC5: the page of a collection's download.
