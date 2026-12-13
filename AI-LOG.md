@@ -2880,3 +2880,22 @@ README are where the disclosure lives.
 - Decided by Maurice: SPEC-028 approved with the proposed wording and
   levels, action texts in the active manifest reported too, the redactions
   read from `toCrJson()`, and the number 028 taken from the links spec.
+
+## 2026-12-13 — SPEC-028 step 1: measure the corpus
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: measure on the verifier's corpus what SPEC-028 relies on, before
+  any code: earlier signers in `evidence()`, action descriptions,
+  redactions, and the time of `toCrJson()`.
+- Produced: `tests/measurements/earlier-signers.py` (counts and times only;
+  reads the corpus file by file from the verifier repository at a tag, as
+  its export rules keep tests out of `git archive`) and
+  `docs/measurements/2026-12-13-earlier-signers.md`.
+- Measured: 34 files at `v0.13.0`. 17 earlier manifests in 11 files; 16
+  have a certificate in `evidence()`, all 16 with an organisation or a
+  name; the one without is in a test file whose claim is damaged on
+  purpose. One action description, in the active manifest of the Pixel 10
+  file. No redactions. `toCrJson()` at most 3 ms per file.
+- Reasoned: the gap for a damaged earlier version is acceptable under
+  SPEC-028 AC6; redactions must be tested with fixtures.
+- Decided by Maurice: the measurement (akkoord).
