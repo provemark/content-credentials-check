@@ -2899,3 +2899,24 @@ README are where the disclosure lives.
 - Reasoned: the gap for a damaged earlier version is acceptable under
   SPEC-028 AC6; redactions must be tested with fixtures.
 - Decided by Maurice: the measurement (akkoord).
+
+## 2026-12-13 — SPEC-028 amendment 1 and step 2: fixtures K and L
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: correct the fixtures' letters (J was taken) and make the two
+  fixtures SPEC-028 needs.
+- Produced: SPEC-028 amendment 1 (fixtures K and L). `make-fixtures.sh`
+  makes a second test signer whose certificate names a fictitious person,
+  K (a parent signed by it, with a `c2pa.edited` description naming that
+  person, as ingredient of a new signed file) and L (I as ingredient, the
+  ingredient thumbnail in I's manifest redacted, with a `c2pa.redacted`
+  action). All fixtures were made again together, as the script does; the
+  README lists K, L and the new signer.
+- Measured: c2patool 0.29.0 and the bundled verifier v0.13.0 both give
+  `Valid` with only `signingCredential.untrusted` for K and L. c2patool
+  shows K's earlier signer and the description, and lists L's redaction in
+  the claim's `redacted_assertions`, showing I's ingredient without a
+  thumbnail; the verifier gives `evidence()` for every manifest of both.
+  Full check with integration tests on the new fixtures: exit 0.
+- Reasoned: nothing further.
+- Decided by Maurice: amendment 1 and step 2 (akkoord).

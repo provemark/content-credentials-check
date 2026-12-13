@@ -24,6 +24,8 @@ replaces all of them together.
 | `images/H-maker-note.jpg` | no | camera make `Canon`, model `TestModel`; a maker note in Canon's form with one entry, `SerialNumber`; an EXIF thumbnail (`IFD1:ThumbnailImage`) and a Photoshop thumbnail (`Photoshop:PhotoshopThumbnail`), both the base image at 160×120 (SPEC-014) | — |
 | `images/I-signed-ingredient.jpg` | yes | nothing (the left half of the base image) | `c2pa.opened` with the parent as ingredient (no title; its thumbnail), and the parent's manifest: title `portrait-test-person-fictitious.jpg`, claim thumbnail, `c2pa.created` (SPEC-015) |
 | `images/J-signed-people-places.jpg` | yes | fictitious name of a person in the picture (also as a named area), rights owner, street, city, country, and coordinates in the IPTC location fields | `cawg.metadata` with the same kinds of data (SPEC-017) |
+| `images/K-signed-earlier-signer.jpg` | yes | nothing | `c2pa.opened` with a parent as ingredient (its thumbnail), and the parent's manifest: title `K-parent.jpg`, signed by the person signer below, `c2pa.created` and `c2pa.edited` with the description `Retouched for Test Person (fictitious)` (SPEC-028) |
+| `images/L-signed-redacted-thumbnail.jpg` | yes | nothing (the left half of the base image) | `c2pa.opened` with I as parent ingredient, and a `c2pa.redacted` action (reason `c2pa.PII.present`); the claim's `redacted_assertions` names the ingredient thumbnail in I's manifest, which is gone; I's manifest and its parent's are carried along (SPEC-028) |
 
 Fictitious values:
 
@@ -45,6 +47,9 @@ same key and CA, valid for two minutes ending one minute after it was made
 (`certs/test-short-lived-signer-chain.pem`). `c2patool` refuses a
 certificate that is already expired, so the script signs F within that
 window and then waits until it has passed (about a minute).
+K's parent's signer: `CN=Test Person (fictitious) - TEST, not trusted`, the
+same key and CA (`certs/test-person-signer-chain.pem`): a certificate that
+names a (fictitious) person.
 
 ## Measured (2026-12-08)
 
@@ -61,6 +66,8 @@ Generated with ImageMagick 7.1.2-33, ExifTool 13.55, c2patool 0.29.0
 | E-changed | `Invalid`; `assertion.dataHash.mismatch` | `Invalid`, format `tiff`; `assertion.dataHash.mismatch` |
 | G (2026-12-09) | `Valid`; failure `signingCredential.untrusted`; all five assertions present | `Valid`; failure `signingCredential.untrusted` |
 | I (2026-12-10) | `Valid`; failure `signingCredential.untrusted`; two manifests | `Valid`; failure `signingCredential.untrusted` |
+| K (2026-12-13) | `Valid`; failure `signingCredential.untrusted`; two manifests, the earlier one's `signature_info` naming the person signer, the `c2pa.edited` description | `Valid`; failure `signingCredential.untrusted`; `evidence()` for both manifests |
+| L (2026-12-13) | `Valid`; failure `signingCredential.untrusted`; three manifests; the active claim's `redacted_assertions` lists I's ingredient thumbnail, and I's ingredient is shown without a thumbnail | `Valid`; failure `signingCredential.untrusted`; `evidence()` for the three manifests |
 | H (2026-12-09) | `No claim found` | `has_manifest: false` |
 | F (2026-12-09) | `Invalid`; failure `signingCredential.expired`, `signingCredential.untrusted` | `Invalid`; the same two failures, `assertion.dataHash.match`, no time-stamp code |
 

@@ -250,3 +250,26 @@ Filled when status becomes `implemented`.
 | AC6                  | —                           | —                    |
 | AC7                  | —                           | —                    |
 | AC8                  | —                           | —                    |
+
+## Amendment 1 — the fixtures' letters
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-13                    |
+| Approved | Maurice van Loon, 2026-12-13  |
+
+The text above stays as the record of what was approved.
+
+### Problem
+
+The letter J is taken: fixture J (`J-signed-people-places.jpg`, SPEC-017)
+already exists.
+
+### Change
+
+The fixture called J above is **K** (`K-signed-earlier-signer.jpg`: an
+earlier signer whose name is a fictitious person, and an action text); the
+fixture called K above is **L** (`L-signed-redacted-thumbnail.jpg`: fixture
+I signed again with the parent's ingredient thumbnail redacted). AC4 uses
+L, AC5 uses K, the oracle runs on K and L. Nothing else changes.

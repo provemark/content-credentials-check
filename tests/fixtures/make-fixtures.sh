@@ -27,6 +27,11 @@
 # J  Content Credentials with, in the file and in cawg.metadata, the fictitious
 #    name of a person in the picture, a rights owner and places by name
 #    (SPEC-017)
+# K  Content Credentials with as ingredient a signed parent whose signer's
+#    certificate names a fictitious person and whose c2pa.edited action has a
+#    description naming that person (SPEC-028)
+# L  I signed again with I as parent ingredient, and the ingredient thumbnail
+#    in I's manifest redacted, with a c2pa.redacted action (SPEC-028)
 #
 # All images are synthetic colour patterns; all values are fictitious; the
 # signer is a throw-away test CA created on every run. Its private keys live
@@ -92,6 +97,15 @@ openssl x509 -req -in "$work/signer.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key
 
 cat "$work/signer.pem" "$work/ca.pem" > "$work/chain.pem"
 
+# A second signer for K (SPEC-028) whose certificate names a fictitious person.
+sed 's/CN = C2PA_ResourceSpace TEST Signer - not trusted/CN = Test Person (fictitious) - TEST, not trusted/' \
+    "$work/signer.cnf" > "$work/person.cnf"
+openssl req -new -key "$work/signer.key" -config "$work/person.cnf" -out "$work/person.csr"
+openssl x509 -req -in "$work/person.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key" \
+    -CAcreateserial -extfile "$work/person.cnf" -extensions v3_signer \
+    -days 3650 -sha256 -out "$work/person.pem"
+cat "$work/person.pem" "$work/ca.pem" > "$work/person-chain.pem"
+
 # A short-lived signer for F: valid from one minute before to one minute
 # after now. c2patool refuses a certificate that is already expired.
 utc() { date -u -r "$1" +%Y%m%d%H%M%SZ 2>/dev/null || date -u -d "@$1" +%Y%m%d%H%M%SZ; }
@@ -107,6 +121,7 @@ cat "$work/short.pem" "$work/ca.pem" > "$work/short-chain.pem"
 cp "$work/ca.pem" "$certs/test-root-ca.pem"
 cp "$work/chain.pem" "$certs/test-signer-chain.pem"
 cp "$work/short-chain.pem" "$certs/test-short-lived-signer-chain.pem"
+cp "$work/person-chain.pem" "$certs/test-person-signer-chain.pem"
 
 # --- Base image: a synthetic gradient with geometric shapes, no metadata ---
 
@@ -163,6 +178,32 @@ cat > "$work/manifest-i.json" <<EOF
 {
     $common_head,
     "title": "I-signed-ingredient.jpg"
+}
+EOF
+
+# K's parent: signed by the person signer, with an action text naming the person
+cat > "$work/manifest-kp.json" <<EOF
+{
+    "claim_generator_info": [{"name": "C2PA_ResourceSpace test fixtures", "version": "1"}],
+    "alg": "es256",
+    "private_key": "$work/signer.key",
+    "sign_cert": "$work/person-chain.pem",
+    "title": "K-parent.jpg",
+    "assertions": [{
+        "label": "c2pa.actions",
+        "data": {"actions": [
+            {"action": "c2pa.created",
+             "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia"},
+            {"action": "c2pa.edited", "description": "Retouched for Test Person (fictitious)"}
+        ]}
+    }]
+}
+EOF
+
+cat > "$work/manifest-k.json" <<EOF
+{
+    $common_head,
+    "title": "K-signed-earlier-signer.jpg"
 }
 EOF
 
@@ -362,6 +403,36 @@ c2patool "$work/base.jpg" -m "$work/manifest-p.json" -o "$work/parent.jpg" -f >/
 magick "$work/base.jpg" -crop 320x480+0+0 +repage -strip -quality 90 "$work/i-in.jpg"
 c2patool "$work/i-in.jpg" -m "$work/manifest-i.json" -p "$work/parent.jpg" \
     -o "$img/I-signed-ingredient.jpg" -f >/dev/null
+
+# K: the parent signed by the person signer; K signed with it as ingredient.
+c2patool "$work/base.jpg" -m "$work/manifest-kp.json" -o "$work/k-parent.jpg" -f >/dev/null
+c2patool "$work/base.jpg" -m "$work/manifest-k.json" -p "$work/k-parent.jpg" \
+    -o "$img/K-signed-earlier-signer.jpg" -f >/dev/null
+
+# L: I as parent ingredient, the ingredient thumbnail in I's manifest redacted.
+i_label="$(c2patool "$img/I-signed-ingredient.jpg" | python3 -c 'import json, sys; print(json.load(sys.stdin)["active_manifest"])')"
+i_thumb="$(c2patool "$img/I-signed-ingredient.jpg" --detailed | python3 -c '
+import json, sys
+label = sys.argv[1]
+store = json.load(sys.stdin)
+names = [n for n in store["manifests"][label]["assertion_store"] if n.startswith("c2pa.thumbnail.ingredient")]
+print(names[0])' "$i_label")"
+redacted="self#jumbf=/c2pa/$i_label/c2pa.assertions/$i_thumb"
+cat > "$work/manifest-l.json" <<EOF
+{
+    $common_head,
+    "title": "L-signed-redacted-thumbnail.jpg",
+    "redactions": ["$redacted"],
+    "assertions": [{
+        "label": "c2pa.actions",
+        "data": {"actions": [{"action": "c2pa.redacted", "reason": "c2pa.PII.present",
+                              "parameters": {"redacted": "$redacted"}}]}
+    }]
+}
+EOF
+magick "$work/base.jpg" -crop 320x480+0+0 +repage -strip -quality 90 "$work/l-in.jpg"
+c2patool "$work/l-in.jpg" -m "$work/manifest-l.json" -p "$img/I-signed-ingredient.jpg" \
+    -o "$img/L-signed-redacted-thumbnail.jpg" -f >/dev/null
 
 cp "$work/base.jpg" "$work/j-in.jpg"
 exiftool -q -overwrite_original \
