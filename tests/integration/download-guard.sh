@@ -5,7 +5,8 @@
 # download of its original, and leaving it out of a collection; what the
 # setup page says.
 #
-# One table of the plugin is renamed for a moment (AC7).
+# One table of the plugin is renamed for a moment (AC7), and offline jobs are
+# switched on for a moment (AC5).
 #
 # Usage: tests/integration/download-guard.sh
 # Leaves behind: four test resources. Restores the table and the settings
@@ -52,6 +53,8 @@ cleanup() {
     rs_set_plugin "$admin_jar" activate "$plugin"
     save "$admin_jar" c2pa_check_profile=general c2pa_check_unchanged=off c2pa_check_guard=off >/dev/null
     rs_set_plugin "$admin_jar" deactivate "$plugin"
+    rs_sql "DELETE FROM user_preferences WHERE user IS NULL AND usergroup IS NULL AND parameter = 'offline_job_queue'"
+    clear_cache preferences
     rs_sql "DELETE FROM external_access_keys WHERE access_key IN ('$key', '$ckey')"
     [ -n "$collection" ] && rs_api "function=delete_collection&param1=$collection" >/dev/null
     [ -n "$collection" ] && rs_sql "DELETE FROM user_collection WHERE collection = $collection"
@@ -59,6 +62,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# clear_cache <name>: one of ResourceSpace's query caches, which SQL here does not clear
+clear_cache() {
+    docker exec -u www-data "$rs_app" php -r "include '/var/www/html/include/boot.php'; clear_query_cache('$1');"
+}
 log_lines() { docker exec "$rs_app" sh -c 'wc -l < /var/log/apache2/error.log'; }
 new_log_lines() { docker exec "$rs_app" sh -c "tail -n +$(( $1 + 1 )) /var/log/apache2/error.log"; }
 upload() {
@@ -96,13 +103,18 @@ get() {
 }
 # zipped <cookie-jar|-> [k]: the resources in a collection's zip, as high, note, clear, new; "no zip" otherwise
 zipped() {
-    local args=() url="$rs_url/pages/collection_download.php" r out=""
+    local args=() url="$rs_url/pages/collection_download.php"
     if [ "$1" = - ]; then
         url="$url?collection=$collection&k=$2"; args=(-c "$tmp/k.txt" -b "$tmp/k.txt" -d "k=$2")
     else
         args=(-b "$1" --data-urlencode "CSRFToken=$(rs_csrf "$1" pages/home.php)")
     fi
     curl -s -L -o "$tmp/c.zip" "$url" "${args[@]}" -d "collection=$collection&submitted=yes&size=original"
+    in_zip
+}
+# in_zip: the resources in $tmp/c.zip, as zipped prints them
+in_zip() {
+    local r out=""
     rm -rf "$tmp/x"; mkdir "$tmp/x"
     unzip -qo "$tmp/c.zip" -d "$tmp/x" 2>/dev/null || { echo "no zip"; return; }
     for r in "$r_high" "$r_note" "$r_clear" "$r_new"; do
@@ -250,6 +262,24 @@ check "AC5 ... in those words" grep -q 'Files left out until an administrator ha
 check "AC5 user: left out of the zip" eq "$(zipped "$user_jar")" "note clear"
 check "AC5 shared collection: the page" eq "$(left_out - "$ckey")" "2"
 check "AC5 shared collection: left out of the zip" eq "$(zipped - "$ckey")" "note clear"
+# An offline job makes the zip; the user fetches it later from pages/download.php, which then holds
+# the user's number where it holds a resource's otherwise. Offline jobs are switched on as
+# ResourceSpace's system configuration page does, for this section only.
+rs_sql "INSERT INTO user_preferences (user, usergroup, parameter, value) VALUES (NULL, NULL, 'offline_job_queue', '1')"
+clear_cache preferences
+messages="$(rs_sql "SELECT IFNULL(MAX(ref), 0) FROM message")"
+curl -s -L -o /dev/null -b "$user_jar" "$rs_url/pages/collection_download.php" \
+    --data-urlencode "CSRFToken=$(rs_csrf "$user_jar" pages/home.php)" \
+    -d "collection=$collection&submitted=yes&size=original"
+docker exec -u www-data "$rs_app" php /var/www/html/pages/tools/offline_jobs.php >/dev/null 2>&1
+url="$(rs_sql "SELECT m.url FROM message m JOIN user_message um ON um.message = m.ref
+    JOIN user u ON u.ref = um.user WHERE u.username = 'c2pa_test_user' AND m.ref > $messages
+    AND m.url LIKE '%userfile=%' ORDER BY m.ref DESC LIMIT 1")"
+check "AC5 offline job: the job made the zip" test -n "$url"
+code="$(curl -s -b "$user_jar" -o "$tmp/c.zip" -w '%{http_code}' "$rs_url$url")"
+check "AC5 offline job: the user gets the zip, without the files to review" eq "$code $(in_zip)" "200 note clear"
+rs_sql "DELETE FROM user_preferences WHERE user IS NULL AND usergroup IS NULL AND parameter = 'offline_job_queue'"
+clear_cache preferences
 check "AC5 administrator: no line" eq "$(left_out "$admin_jar")" "none"
 check "AC5 administrator: every file" eq "$(zipped "$admin_jar")" "high note clear new"
 save "$admin_jar" c2pa_check_guard=warn >/dev/null

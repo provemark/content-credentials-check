@@ -144,7 +144,9 @@ function c2pa_check_guard_ref(mixed $ref): int
 /**
  * AC4: whether pages/download.php, with these globals, is about to send the
  * original of a file that is not clear, to a visitor who is blocked. Other
- * sizes and alternative files are as with off.
+ * sizes and alternative files are as with off, and so is a file that an
+ * offline job made for the user (`userfile`): there `$ref` holds the user's
+ * number, and a collection's zip was made without the files to review (AC5).
  *
  * @param array<array-key, mixed> $globals
  */
@@ -155,7 +157,7 @@ function c2pa_check_guard_download_blocked(array $globals): bool
     $ref = c2pa_check_guard_ref($globals['ref'] ?? null);
     $alternative = $globals['alternative'] ?? -1;
     if (
-        $ref === 0 || ($globals['size'] ?? '') !== ''
+        $ref === 0 || ($globals['size'] ?? '') !== '' || ($globals['userfiledownload'] ?? '') !== ''
         || !is_numeric($alternative) || (int) $alternative !== -1
         || !c2pa_check_guard_blocks()
     ) {

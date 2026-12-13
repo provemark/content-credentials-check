@@ -2684,3 +2684,26 @@ README are where the disclosure lives.
   (`_exiftool_tmp`) must be removed as well when it is stopped (a test
   shows it).
 - Decided by Maurice: approved step 2.
+
+## 2026-12-13 — SPEC-026: the zip of an offline job was blocked
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: while preparing SPEC-027 step 3, reading `pages/download.php`
+  showed that a user fetches the zip of an offline collection job through
+  the same page as one original, with the user's number where a resource's
+  number is otherwise. Maurice asked for a test first, then the fix.
+- Produced: a section in `tests/integration/download-guard.sh` that
+  switches offline jobs on (as ResourceSpace's system configuration does),
+  lets the test user download a collection through a job and fetch the
+  zip; a unit case in `tests/unit/GuardTest.php`; in
+  `include/guard.php`, `c2pa_check_guard_download_blocked()` leaves a file
+  made for the user (`userfile`) alone.
+- Measured: before the fix, with block, the user got HTTP 403 and the
+  block page instead of the zip; the unit case failed as well. After it,
+  the user gets the zip, without the files to review (the job had already
+  left them out), and the integration test passes (84 checks).
+- Reasoned: that leaving such files alone opens nothing: the only other
+  job that writes one (`create_download_file`) makes a converted file,
+  not an original, which SPEC-026 leaves as with off.
+- Decided by Maurice: test first, then fix, as a step of its own before
+  SPEC-027 step 3.

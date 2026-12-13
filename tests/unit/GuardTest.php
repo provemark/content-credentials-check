@@ -373,6 +373,7 @@ final class GuardTest extends TestCase
         $GLOBALS['alternative'] = -1;
         $GLOBALS['ext'] = 'jpg';
         $GLOBALS['noattach'] = false;
+        $GLOBALS['userfiledownload'] = ''; // getval('userfile', '')
     }
 
     #[Test]
@@ -417,6 +418,8 @@ final class GuardTest extends TestCase
             'a resource that is not a number' => [['ref' => 'x']],
             'warn' => [['c2pa_check_guard' => 'warn']],
             'off' => [['c2pa_check_guard' => 'off']],
+            // AC5: a zip an offline job made; download.php then holds the user's number in $ref
+            'a file of the user, made by an offline job' => [['userfiledownload' => '38_Col1a2b3c.zip']],
         ];
     }
 
