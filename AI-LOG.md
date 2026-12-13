@@ -2952,3 +2952,25 @@ README are where the disclosure lives.
 - Reasoned: an upgrade makes cron check every privacy row once more, as at
   every earlier rules version.
 - Decided by Maurice: amendment 2 and step 3 (akkoord).
+
+## 2026-12-13 — SPEC-028 step 4: action texts
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: report an action's description, in any manifest, as the category
+  `action_text`, without reading it for names or storing it.
+- Produced: in `c2pa_check_manifest_found()`, a non-empty string
+  `description` of an action in `c2pa.actions` or `c2pa.actions.v2` (any
+  instance) gives `action_text` / `action.description` at `manifest` or
+  `ingredient_manifest`. Rules version stays 7 (not released between steps
+  3 and 4). Tests: `tests/unit/ActionTextTest.php` (8; the active
+  manifest's shape is that of the Pixel 10 corpus file, which is not in
+  this repository) and fixture K's action text in
+  `tests/integration/earlier-signers.sh`.
+- Measured: before the code, 4 unit failures and 1 integration failure.
+  Mutations: no trim, the v1 label left out, the instance suffix kept, the
+  active manifest only, and the item left out of the order are each
+  caught. Full check with integration tests: only phpcs failed (line
+  layout in the new test); after the fix the quick check passes, exit 0;
+  the integration tests had passed with the same plugin code.
+- Reasoned: nothing further.
+- Decided by Maurice: step 4 (akkoord).

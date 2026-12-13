@@ -78,7 +78,7 @@ function c2pa_check_file_rules(): array
  * row. 3: SPEC-014 (maker notes, embedded images). 4: SPEC-015 (earlier
  * versions in the credentials). 5: SPEC-017 (people in the picture, rights
  * owners, places by name). 6: SPEC-021 (data after the image). 7: SPEC-028
- * (earlier signers).
+ * (earlier signers, action texts).
  */
 const C2PA_CHECK_PRIVACY_RULES = 7;
 
@@ -399,8 +399,18 @@ function c2pa_check_manifest_found(array $report, array $signers = []): array
             if (!is_array($assertion) || !is_string($assertion['label'] ?? null)) {
                 continue;
             }
-            $group = c2pa_check_assertion_group((string) preg_replace('/__\d+$/D', '', $assertion['label']));
+            $base = (string) preg_replace('/__\d+$/D', '', $assertion['label']);
+            $group = c2pa_check_assertion_group($base);
             $data = $assertion['data'] ?? null;
+            // SPEC-028: an action's description, free text, in any manifest; not read for names
+            if (in_array($base, ['c2pa.actions', 'c2pa.actions.v2'], true) && is_array($data)) {
+                foreach (is_array($data['actions'] ?? null) ? $data['actions'] : [] as $action) {
+                    $text = is_array($action) ? ($action['description'] ?? null) : null;
+                    if (is_string($text) && trim($text) !== '') {
+                        $items['action.description'][] = $text;
+                    }
+                }
+            }
             if ($group === 'cawg.identity') {
                 $items['cawg.identity'][] = true;
             } elseif ($group === 'stds.schema-org.CreativeWork' && is_array($data)) {
@@ -437,6 +447,7 @@ function c2pa_check_manifest_found(array $report, array $signers = []): array
         // SPEC-028
         $order[] = ['earlier_signer', 'signer.organization'];
         $order[] = ['earlier_signer', 'signer.name'];
+        $order[] = ['action_text', 'action.description'];
         foreach ($order as [$category, $item]) {
             if (isset($items[$item])) {
                 $finding = $findings["$where $item"]

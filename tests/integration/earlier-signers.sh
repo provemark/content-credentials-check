@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # SPEC-028, AC5 (the row) and AC8, against the development ResourceSpace in
 # docker/: fixture K (a parent signed by a test signer whose certificate
-# names a fictitious person, as ingredient) gives the earlier signer as a
-# finding at the ingredient's manifest, with rules version 7; no name is
-# stored or logged; the stored original is unchanged.
+# names a fictitious person, and an action text, as ingredient) gives the
+# earlier signer and the action text as findings at the ingredient's
+# manifest, with rules version 7; no name or text is stored or logged; the
+# stored original is unchanged.
 #
 # Usage: tests/integration/earlier-signers.sh
 # Leaves behind: the uploaded test resource and its rows. The plugin ends
@@ -82,6 +83,8 @@ for item in signer.organization signer.name; do
     check "AC5 K earlier_signer $item at the ingredient's manifest" has_finding "$(pcol "$k" findings)" \
         '{"category":"earlier_signer","where":"ingredient_manifest","item":"'"$item"'"}'
 done
+check "AC5 K action_text at the ingredient's manifest" has_finding "$(pcol "$k" findings)" \
+    '{"category":"action_text","where":"ingredient_manifest","item":"action.description"}'
 check "AC5 K the active signer is no finding" eq "$(pcol "$k" findings | grep -c '"earlier_signer","where":"manifest"')" 0
 
 # --- AC7: a row of the former rules is checked once more by cron ---
