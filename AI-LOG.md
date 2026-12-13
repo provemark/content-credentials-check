@@ -2809,3 +2809,33 @@ README are where the disclosure lives.
   without reading the file on every view; such a file is said to be a
   copy and then blocked on download, as the setup page says.
 - Decided by Maurice: approved step 5.
+
+## 2026-12-13 — Measurement: signing a cleaned copy again
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: before SPEC-029 and SPEC-030, measure whether c2patool can sign
+  a cleaned copy again with the original as ingredient, what personal
+  data stays, whether the plugin's verifier accepts it, and find out what
+  an organisation needs for a certificate that is trusted.
+- Produced: `tests/measurements/re-sign.py` and
+  `docs/measurements/2026-12-13-re-signing.md`. No plugin code.
+- Measured: c2patool 0.29.0 signed all 8 test files (JPEG, PNG, WebP,
+  TIFF, and the signed test images D, I, J, E) with the original as
+  parent, in 0.01 to 0.16 seconds; c2patool and the plugin's verifier
+  call the results valid, with only the test signer untrusted. Redacting
+  the original's assertions removed the creator, the GPS position and the
+  thumbnails; the earlier signer's name, the earlier title and the text of
+  the earlier action stay. Redacting actions is refused. A TIFF with the
+  original as parent got a manifest of 18.9 MB, which the verifier
+  refuses (limit 16 MiB); without thumbnails it is 2.5 MB and passes. A
+  failed signing leaves an empty file. The plugin misses the earlier
+  signer's name and an action's text, and reports a redacted thumbnail
+  that is no longer there. c2patool is not in the ResourceSpace image.
+- Reasoned: from the C2PA specification 2.2 and the CAI's pages, read by
+  a research agent and summarised with sources in the report: redaction
+  must be recorded in the claim and should be named in a `c2pa.redacted`
+  action; a trusted signature needs a certificate from a CA on the C2PA
+  Trust List, and a conforming product, which may mean the C2PA
+  Conformance Program for the plugin. Not confirmed: whether a CA refuses
+  a certificate to a product that is not conforming.
+- Decided by Maurice: the measurement first, before version 0.1.0.
