@@ -276,6 +276,7 @@ $lang['c2pa_check_guard'] = 'Downloads van niet-beoordeelde bestanden met persoo
 $lang['c2pa_check_guard_off'] = 'Uit';
 $lang['c2pa_check_guard_warn'] = 'Waarschuwen';
 $lang['c2pa_check_guard_block'] = 'Blokkeren';
+$lang['c2pa_check_guard_clean'] = 'Opschonen'; // SPEC-027 AC1
 $lang['c2pa_check_guard_user'] = 'Dit bestand kan persoonsgegevens bevatten. Kijk wat erin staat voordat u het deelt.';
 $lang['c2pa_check_guard_admin'] = 'Dit bestand bevat persoonsgegevens van niveau Hoog en is nog niet beoordeeld.';
 $lang['c2pa_check_guard_not_checked'] = 'Dit bestand is nog niet op persoonsgegevens gecontroleerd.';

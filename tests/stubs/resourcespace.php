@@ -31,6 +31,17 @@ function get_utility_path(string $utilityname, &$checked_path = null): string|fa
 }
 
 /**
+ * include/general_functions.php line 1991.
+ *
+ * @param bool   $asUrl
+ * @param string $uniqid
+ * @return string the temporary folder, without a slash at the end
+ */
+function get_temp_dir($asUrl = false, $uniqid = ''): string
+{
+}
+
+/**
  * include/user_functions.php line 2760.
  *
  * @param string $perm

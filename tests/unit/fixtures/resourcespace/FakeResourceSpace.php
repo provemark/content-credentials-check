@@ -15,6 +15,10 @@ final class FakeResourceSpace
     public static bool $queryThrows = false;
     /** @var string|false what get_utility_path('exiftool') returns */
     public static string|false $exiftool = false;
+    /** @var string|false what get_utility_path('im-identify') returns (SPEC-027) */
+    public static string|false $identify = false;
+    /** what get_temp_dir() returns (SPEC-027) */
+    public static string $tempDir = '';
     /** @var list<array<string, string|null>> what a SELECT returns */
     public static array $selectRows = [];
     /** @var list<array<string, string|null>> what a SELECT from c2pa_check_privacy returns */
@@ -71,6 +75,8 @@ final class FakeResourceSpace
         self::$path = $path;
         self::$queryThrows = false;
         self::$exiftool = escapeshellarg('exiftool');
+        self::$identify = escapeshellarg('identify');
+        self::$tempDir = sys_get_temp_dir();
         self::$selectRows = [];
         self::$collections = [];
         self::$reviewRows = [];

@@ -264,6 +264,7 @@ $lang['c2pa_check_guard'] = 'Downloads of files with personal data of level High
 $lang['c2pa_check_guard_off'] = 'Off';
 $lang['c2pa_check_guard_warn'] = 'Warn';
 $lang['c2pa_check_guard_block'] = 'Block';
+$lang['c2pa_check_guard_clean'] = 'Clean'; // SPEC-027 AC1
 $lang['c2pa_check_guard_user'] = 'This file may contain personal data. Check what is in it before you share it.';
 $lang['c2pa_check_guard_admin'] = 'This file contains personal data of level High and has not been reviewed.';
 $lang['c2pa_check_guard_not_checked'] = 'This file has not been checked for personal data yet.';

@@ -6,13 +6,14 @@ declare(strict_types=1);
 // and what the resource page says about them.
 
 /**
- * AC1: the setting, "off" for anything that is not "warn" or "block".
+ * AC1: the setting, "off" for anything that is not "warn", "block" or, from
+ * SPEC-027, "clean".
  *
- * @return 'off'|'warn'|'block'
+ * @return 'off'|'warn'|'block'|'clean'
  */
 function c2pa_check_guard_mode(mixed $setting): string
 {
-    return $setting === 'warn' || $setting === 'block' ? $setting : 'off';
+    return $setting === 'warn' || $setting === 'block' || $setting === 'clean' ? $setting : 'off';
 }
 
 /**
@@ -128,11 +129,46 @@ function c2pa_check_guard_administrator(): bool
     return checkperm('a') && (!is_string($shareKey) || $shareKey === '');
 }
 
-/** AC4, AC5: whether downloads are blocked for this visitor. */
+/**
+ * AC4, AC5: whether downloads are blocked for this visitor. With SPEC-027's
+ * clean as well: the original is then sent as a cleaned copy when one can be
+ * made, and a collection is as with block until SPEC-027 step 4.
+ */
 function c2pa_check_guard_blocks(): bool
 {
-    return c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'block'
+    return in_array(c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null), ['block', 'clean'], true)
         && !c2pa_check_guard_administrator();
+}
+
+/**
+ * SPEC-027 AC2: a checked copy of the file that pages/download.php is about
+ * to send ($path, of extension $ext), in ResourceSpace's temporary folder;
+ * removed at the end of the request, also when the download is broken off
+ * (ResourceSpace does not remove it: docs/measurements/2026-12-12-cleaned-copy.md).
+ * Null when no copy passes (AC4).
+ *
+ * @param array<array-key, mixed> $globals
+ */
+function c2pa_check_guard_clean_download(array $globals): ?string
+{
+    require_once __DIR__ . '/clean.php';
+
+    $path = $globals['path'] ?? null;
+    $extension = $globals['ext'] ?? null;
+    $exiftool = get_utility_path('exiftool');
+    $identify = get_utility_path('im-identify');
+    if (!is_string($path) || !is_string($extension) || !is_string($exiftool) || !is_string($identify)) {
+        return null;
+    }
+    $copy = c2pa_check_clean_copy($path, $extension, get_temp_dir(), $exiftool, $identify);
+    if ($copy !== null) {
+        register_shutdown_function(static function () use ($copy): void {
+            if (is_file($copy)) {
+                unlink($copy);
+            }
+        });
+    }
+    return $copy;
 }
 
 /** A resource number from ResourceSpace (an int, or digits); 0 when it is none. */

@@ -90,6 +90,7 @@ final class GuardTest extends TestCase
     {
         return [
             'warn' => ['warn', 'warn'], 'block' => ['block', 'block'], 'off' => ['off', 'off'],
+            'clean (SPEC-027)' => ['clean', 'clean'],
             'never saved' => [null, 'off'], 'empty' => ['', 'off'], 'other case' => ['Warn', 'off'],
             'a number' => [1, 'off'], 'true' => [true, 'off'], 'a list' => [['warn'], 'off'],
             'on' => ['on', 'off'],
@@ -133,9 +134,9 @@ final class GuardTest extends TestCase
     {
         return [
             'en' => ['en', 'Downloads of files with personal data of level High that have not been reviewed',
-                ['Off', 'Warn', 'Block']],
+                ['Off', 'Warn', 'Block', 'Clean']],
             'nl' => ['nl', 'Downloads van niet-beoordeelde bestanden met persoonsgegevens van niveau Hoog',
-                ['Uit', 'Waarschuwen', 'Blokkeren']],
+                ['Uit', 'Waarschuwen', 'Blokkeren', 'Opschonen']],
         ];
     }
 
@@ -145,14 +146,14 @@ final class GuardTest extends TestCase
     public function ac1TheFormHasTheChoice(string $language, string $label, array $options): void
     {
         $lang = self::lang($language);
-        foreach (['off', 'warn', 'block'] as $chosen) {
+        foreach (['off', 'warn', 'block', 'clean'] as $chosen) { // clean: SPEC-027 AC1
             $html = c2pa_check_render_profile('general', $lang, '/a', '', false, false, false, $chosen);
             self::assertStringContainsString('<label for="c2pa_check_guard">' . $label . '</label>', $html);
             self::assertStringContainsString(
                 '<select class="stdwidth" id="c2pa_check_guard" name="c2pa_check_guard">',
                 $html
             );
-            foreach (['off', 'warn', 'block'] as $i => $value) {
+            foreach (['off', 'warn', 'block', 'clean'] as $i => $value) {
                 $selected = $value === $chosen ? ' selected' : '';
                 self::assertStringContainsString(
                     '<option value="' . $value . '"' . $selected . '>' . $options[$i] . '</option>',

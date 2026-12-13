@@ -192,7 +192,7 @@ function c2pa_check_render_profile(
             . $t('c2pa_check_profile_' . $name) . '</option>';
     }
     $guards = '';
-    foreach (['off', 'warn', 'block'] as $name) {
+    foreach (['off', 'warn', 'block', 'clean'] as $name) { // clean: SPEC-027 AC1
         $guards .= '<option value="' . $name . '"' . ($name === $guard ? ' selected' : '') . '>'
             . $t('c2pa_check_guard_' . $name) . '</option>';
     }

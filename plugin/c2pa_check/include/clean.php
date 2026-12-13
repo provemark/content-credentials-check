@@ -70,7 +70,9 @@ function c2pa_check_clean_format(string $extension): ?string
  * not pass the check. A copy that does not pass is deleted, and so is
  * ExifTool's temporary file. $exiftool and $identify are escaped commands,
  * as get_utility_path() gives them; each run of one may take $seconds
- * (SPEC-007's limit when null).
+ * (SPEC-007's limit when null). While it runs, ResourceSpace's
+ * errorhandler(), which does not honour @, throws instead of showing its
+ * error page, so that any warning ends in null.
  */
 function c2pa_check_clean_copy(
     string $original,
@@ -88,11 +90,14 @@ function c2pa_check_clean_copy(
     $seconds ??= c2pa_check_exiftool_timeout();
     $copy = $folder . '/c2pa_check_' . bin2hex(random_bytes(12)) . '.' . strtolower($extension);
     $passed = false;
+    $hadMode = array_key_exists('use_error_exception', $GLOBALS);
+    $previousMode = $GLOBALS['use_error_exception'] ?? null;
+    $GLOBALS['use_error_exception'] = true;
     try {
         if ($format === 'tiff' && c2pa_check_parts_wrong($original, 'tiff') !== null) {
             return null; // several pages, or no TIFF
         }
-        if (!@copy($original, $copy)) {
+        if (!copy($original, $copy)) {
             return null;
         }
         $cleaned = c2pa_check_run_limited(
@@ -106,9 +111,15 @@ function c2pa_check_clean_copy(
         $passed = false;
         return null;
     } finally {
-        @unlink($copy . '_exiftool_tmp');
-        if (!$passed) {
-            @unlink($copy);
+        foreach ($passed ? [$copy . '_exiftool_tmp'] : [$copy . '_exiftool_tmp', $copy] as $file) {
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+        if ($hadMode) {
+            $GLOBALS['use_error_exception'] = $previousMode;
+        } else {
+            unset($GLOBALS['use_error_exception']);
         }
     }
 }

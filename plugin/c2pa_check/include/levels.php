@@ -128,7 +128,7 @@ function c2pa_check_settings_to_save(
     $asked = $posted['c2pa_check_unchanged'] ?? null;
     $newUnchanged = $post && in_array($asked, ['on', 'off'], true) ? $asked : null;
     $asked = $posted['c2pa_check_guard'] ?? null;
-    $newGuard = $post && in_array($asked, ['off', 'warn', 'block'], true) ? $asked : null;
+    $newGuard = $post && in_array($asked, ['off', 'warn', 'block', 'clean'], true) ? $asked : null;
     if ($newProfile === null && $newUnchanged === null && $newGuard === null) {
         return null;
     }

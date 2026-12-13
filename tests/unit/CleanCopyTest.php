@@ -509,6 +509,36 @@ final class CleanCopyTest extends TestCase
     }
 
     #[Test]
+    public function ac4NothingReachesAnErrorHandlerThatIgnoresTheAtSign(): void
+    {
+        // as ResourceSpace's errorhandler(): it does not honour @, and shows its error page unless
+        // $use_error_exception is set, when it throws
+        $reached = [];
+        set_error_handler(static function (int $level, string $message) use (&$reached): bool {
+            if (($GLOBALS['use_error_exception'] ?? false) === true) {
+                throw new \ErrorException($message, 0, $level);
+            }
+            $reached[] = $message;
+            return true;
+        });
+        try {
+            [$original, $extension] = $this->original('jpeg-signed');
+            $copy = $this->clean($original, $extension);
+            self::assertIsString($copy, 'a copy that passes');
+            unlink($copy);
+            self::assertNull($this->clean($original, $extension, escapeshellarg('false')), 'a copy that does not');
+            $unknown = self::png(self::chunk('zzZq', self::MARK));
+            self::assertNull($this->clean($this->file('original.png', $unknown), 'png'), 'a check that fails');
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame([], $reached);
+        self::assertArrayNotHasKey('use_error_exception', $GLOBALS, 'set back as it was');
+        self::assertSame([], $this->leftInFolder());
+    }
+
+    #[Test]
     public function ac4AFolderThatCannotBeWrittenGivesNoCopy(): void
     {
         [$original, $extension] = $this->original('jpeg-exif');

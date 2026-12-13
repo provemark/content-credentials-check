@@ -154,7 +154,16 @@ function get_resource_path(
 
 function get_utility_path(string $utilityname, &$checked_path = null): string|false
 {
-    return $utilityname === 'exiftool' ? FakeResourceSpace::$exiftool : false;
+    return match ($utilityname) {
+        'exiftool' => FakeResourceSpace::$exiftool,
+        'im-identify' => FakeResourceSpace::$identify,
+        default => false,
+    };
+}
+
+function get_temp_dir($asUrl = false, $uniqid = '')
+{
+    return FakeResourceSpace::$tempDir;
 }
 
 function collection_readable($collection)

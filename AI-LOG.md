@@ -2707,3 +2707,38 @@ README are where the disclosure lives.
   not an original, which SPEC-026 leaves as with off.
 - Decided by Maurice: test first, then fix, as a step of its own before
   SPEC-027 step 3.
+
+## 2026-12-13 — SPEC-027 step 3: the choice "clean" and one original
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: step 3 of SPEC-027: the fourth choice of the setting, and the
+  original of a file to review sent as a checked copy to a user and
+  through a share link (AC1, AC2, AC4, AC6, AC8); tests first.
+- Produced: the choice *clean* (`include/guard.php`, `levels.php`,
+  `setup_page.php`, the two language files: "Clean", "Opschonen");
+  `c2pa_check_guard_clean_download()`, which makes the copy in
+  ResourceSpace's temporary folder and removes it at the end of the
+  request; the hook `modifydownloadpath` sends it, with ResourceSpace's own
+  writing and removing of metadata off for it, and sends the block page
+  when no copy passes. `tests/unit/CleanDownloadTest.php`, a new unit test
+  in `CleanCopyTest.php`, the four-option form in `GuardTest.php`, and
+  `tests/integration/clean-download.sh` (28 checks). Until step 4 a
+  collection is as with block.
+- Measured: the integration test failed 13 checks against the old code.
+  Against the new code it first failed: ResourceSpace's error handler
+  does not honour PHP's `@`, so removing ExifTool's temporary file when it
+  was not there gave ResourceSpace's error page. A unit test with a
+  handler like ResourceSpace's showed it as well; the cleaning now checks
+  before it removes, and lets any warning end in "no copy" (as
+  `c2pa_check_guard_resource()` does). Then all 28 checks passed: a copy
+  for a user, a share link and a file not yet checked, under the
+  original's file name and with its pixels; the original for an
+  administrator and after review; a TIFF of two pages blocked; nothing
+  left in the temporary folder, also after a download broken off; the
+  filestore unchanged. Mutations: four in the unit tests and the removal
+  at the end of the request in the integration test were all caught. Ten
+  copies left by the failed runs, made by this work, were removed.
+- Reasoned: that turning off ResourceSpace's writing of metadata for the
+  copy is required: it would otherwise write its own fields, which can
+  hold personal data, back into it.
+- Decided by Maurice: approved step 3.

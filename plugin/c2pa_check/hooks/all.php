@@ -141,12 +141,22 @@ function c2pa_check_unchanged_on(): bool
  * SPEC-025 AC3: fired by pages/download.php just before it decides whether
  * to remove or write metadata, in the copy that it sends. SPEC-026 AC4:
  * first, the original of a file to review is not sent to a visitor who is
- * blocked: HTTP 403, a short page, and the request ends.
+ * blocked: HTTP 403, a short page, and the request ends. SPEC-027 AC2: with
+ * clean, a checked copy is sent instead when one can be made, with
+ * ResourceSpace's writing and removing of metadata off for it.
  */
 function HookC2pa_checkAllModifydownloadpath(): void // phpcs:ignore PSR1.Methods.CamelCapsMethodName
 {
     require_once __DIR__ . '/../include/guard.php';
     if (c2pa_check_guard_download_blocked($GLOBALS)) {
+        $copy = c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean'
+            ? c2pa_check_guard_clean_download($GLOBALS) : null;
+        if ($copy !== null) {
+            $GLOBALS['path'] = $copy;
+            $GLOBALS['exiftool_write'] = false;
+            $GLOBALS['exiftool_remove_existing'] = false;
+            return;
+        }
         require_once __DIR__ . '/../include/setup_page.php';
         http_response_code(403);
         echo c2pa_check_render_blocked(c2pa_check_lang_strings($GLOBALS['lang'] ?? []));
