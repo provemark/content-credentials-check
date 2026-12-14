@@ -3415,3 +3415,24 @@ README are where the disclosure lives.
   the download decides after signing and checking, so a prediction that
   is wrong gives the unlinked copy, never an unchecked one.
 - Decided by Maurice: the wordings and step 5 as proposed.
+
+## 2026-12-14 — SPEC-031 drafted and approved: files that can be tied to one camera or one signer
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft the spec for linkability across files, from the handoff
+  note of 2026-12-13.
+- Produced: `specs/SPEC-031-linkability.md`: keyed fingerprints
+  (HMAC-SHA-256) of camera and lens serial numbers and of signer
+  certificates, made during the existing scan; the panel, a search
+  `!c2pasame:<resource>`, groups in the report of the library and of a
+  collection, and the setup page; nine acceptance criteria.
+- Measured: nothing run. A web search on 2026-12-14 found no existing tool
+  that reports this for files with Content Credentials.
+- Reasoned: from ResourceSpace 11.0's source: `rsEncrypt()` derives its
+  keys from `$scramble_key` with `hash_hmac()`, `pages/setup.php` writes a
+  random one of 64 characters, and the default is `abcdef123`; so a key
+  derived the same way needs no new secret, and the default must count as
+  no key. A plain hash of a serial number could be reversed by trying all
+  numbers; a keyed one cannot without the configuration file.
+- Decided by Maurice: SPEC-031 approved; serial numbers and signer
+  certificates first; the key derived from `$scramble_key`.
