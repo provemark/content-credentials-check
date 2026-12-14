@@ -305,3 +305,34 @@ $lang['c2pa_check_category_earlier_signer'] = 'Naam van een eerdere ondertekenaa
 $lang['c2pa_check_advice_earlier_signer'] = 'Controleer of deze naam doorgegeven mag worden.';
 $lang['c2pa_check_category_action_text'] = 'Tekst bij een vastgelegde bewerking (kan een naam bevatten)';
 $lang['c2pa_check_advice_action_text'] = 'Bekijk de tekst via Waarden bekijken.';
+
+// SPEC-029: the setup page's section on signing (AC2).
+$lang['c2pa_check_signing_title'] = 'Opgeschoonde kopieën ondertekenen';
+$lang['c2pa_check_signing_ok'] = 'Ondertekenen werkt.';
+$lang['c2pa_check_signing_not_working'] = 'Ondertekenen werkt niet:';
+$lang['c2pa_check_signing_version'] = 'c2patool';
+$lang['c2pa_check_signing_organization'] = 'Organisatie in het certificaat';
+$lang['c2pa_check_signing_name'] = 'Naam in het certificaat';
+$lang['c2pa_check_signing_until'] = 'Certificaat geldig tot';
+$lang['c2pa_check_signing_note'] = 'Iedereen die een ondertekende kopie ontvangt, ziet deze organisatie en naam.';
+$lang['c2pa_check_signing_reason_not_configured'] = 'Ondertekenen is niet ingesteld. De serverbeheerder '
+    . 'kan het instellen '
+    . 'in het configuratiebestand van ResourceSpace.';
+$lang['c2pa_check_signing_reason_incomplete'] = 'niet alle drie de paden staan in het configuratiebestand (c2patool, '
+    . 'certificaatketen, sleutel).';
+$lang['c2pa_check_signing_reason_tool_not_working'] = 'c2patool is niet gevonden of werkt niet.';
+$lang['c2pa_check_signing_reason_tool_timed_out'] = 'c2patool antwoordde niet op tijd.';
+$lang['c2pa_check_signing_reason_tool_too_old'] = 'c2patool is ouder dan versie 0.29.0.';
+$lang['c2pa_check_signing_reason_chain_unreadable'] = 'de certificaatketen is niet te lezen.';
+$lang['c2pa_check_signing_reason_certificate_expired'] = 'het certificaat is verlopen.';
+$lang['c2pa_check_signing_reason_certificate_not_yet_valid'] = 'het certificaat is nog niet geldig.';
+$lang['c2pa_check_signing_reason_certificate_purpose'] = 'het certificaat is niet bedoeld voor het '
+    . 'ondertekenen van Content '
+    . 'Credentials.';
+$lang['c2pa_check_signing_reason_key_in_web_folder'] = 'de sleutel staat in de webmap van ResourceSpace.';
+$lang['c2pa_check_signing_reason_key_unreadable'] = 'ResourceSpace kan de sleutel niet lezen.';
+$lang['c2pa_check_signing_reason_key_readable_by_all'] = 'elke gebruiker van de server kan de sleutel lezen.';
+$lang['c2pa_check_signing_reason_key_type'] = 'het type sleutel van het certificaat is niet bruikbaar voor Content '
+    . 'Credentials.';
+$lang['c2pa_check_signing_reason_test_signature'] = 'een proefhandtekening mislukte; controleer of de sleutel bij het '
+    . 'certificaat hoort.';

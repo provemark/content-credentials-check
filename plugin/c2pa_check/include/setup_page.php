@@ -219,3 +219,45 @@ function c2pa_check_render_profile(
         . ($saved ? ' <span role="status">' . $t('saved') . '</span>' : '')
         . '<div class="clearerleft"></div></div></form>';
 }
+
+/**
+ * SPEC-029 AC2: the section on signing, read-only. Off when nothing is set
+ * up; otherwise whether signing works or the first check that fails, and
+ * what is known: c2patool's version, the certificate's organisation, name
+ * and end date. Shows no path and nothing of the key: the state holds none.
+ *
+ * @param array{ok: bool, reason: string, version: ?string, organization: ?string, name: ?string,
+ *     until: ?string, alg: ?string} $state as c2pa_check_signing_state() gives it
+ * @param array<string, string> $lang
+ */
+function c2pa_check_render_signing(array $state, array $lang): string
+{
+    $t = static fn (string $key): string => htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+    $html = '<h2>' . $t('c2pa_check_signing_title') . '</h2>';
+    if ($state['reason'] === 'not_configured') {
+        return $html . '<p data-signing="off">' . $t('c2pa_check_signing_reason_not_configured') . '</p>';
+    }
+    $html .= $state['ok']
+        ? '<p data-signing="ok"><strong>' . $t('c2pa_check_signing_ok') . '</strong></p>'
+        : '<p data-signing="no" data-reason="' . $e($state['reason']) . '"><strong>'
+            . $t('c2pa_check_signing_not_working') . '</strong> '
+            . $t('c2pa_check_signing_reason_' . $state['reason']) . '</p>';
+
+    $rows = '';
+    foreach (['version', 'organization', 'name', 'until'] as $row) {
+        $value = $state[$row];
+        if ($value !== null && $value !== '') {
+            $rows .= '<tr data-signing="' . $row . '"><td>' . $t('c2pa_check_signing_' . $row) . '</td>'
+                . '<td>' . $e($value) . '</td></tr>';
+        }
+    }
+    if ($rows !== '') {
+        $html .= '<div class="Listview"><table class="ListviewStyle">' . $rows . '</table></div>';
+    }
+    if ($state['organization'] !== null || $state['name'] !== null) {
+        $html .= '<p>' . $t('c2pa_check_signing_note') . '</p>';
+    }
+    return $html;
+}

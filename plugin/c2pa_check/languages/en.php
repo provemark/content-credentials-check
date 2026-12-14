@@ -291,3 +291,31 @@ $lang['c2pa_check_category_earlier_signer'] = 'Name of an earlier signer (can be
 $lang['c2pa_check_advice_earlier_signer'] = 'Check whether this name may be passed on.';
 $lang['c2pa_check_category_action_text'] = 'Text in a recorded action (may contain a name)';
 $lang['c2pa_check_advice_action_text'] = 'Check the text on the values page.';
+
+// SPEC-029: the setup page's section on signing (AC2).
+$lang['c2pa_check_signing_title'] = 'Signing cleaned copies';
+$lang['c2pa_check_signing_ok'] = 'Signing works.';
+$lang['c2pa_check_signing_not_working'] = 'Signing does not work:';
+$lang['c2pa_check_signing_version'] = 'c2patool';
+$lang['c2pa_check_signing_organization'] = 'Organisation in the certificate';
+$lang['c2pa_check_signing_name'] = 'Name in the certificate';
+$lang['c2pa_check_signing_until'] = 'Certificate valid until';
+$lang['c2pa_check_signing_note'] = 'Everyone who receives a signed copy sees this organisation and name.';
+$lang['c2pa_check_signing_reason_not_configured'] = 'Signing is not set up. The server administrator can set it up in '
+    . 'ResourceSpace\'s configuration file.';
+$lang['c2pa_check_signing_reason_incomplete'] = 'not all three paths are set in the configuration file (c2patool, '
+    . 'certificate chain, key).';
+$lang['c2pa_check_signing_reason_tool_not_working'] = 'c2patool was not found or does not work.';
+$lang['c2pa_check_signing_reason_tool_timed_out'] = 'c2patool did not answer in time.';
+$lang['c2pa_check_signing_reason_tool_too_old'] = 'c2patool is older than version 0.29.0.';
+$lang['c2pa_check_signing_reason_chain_unreadable'] = 'the certificate chain cannot be read.';
+$lang['c2pa_check_signing_reason_certificate_expired'] = 'the certificate has expired.';
+$lang['c2pa_check_signing_reason_certificate_not_yet_valid'] = 'the certificate is not valid yet.';
+$lang['c2pa_check_signing_reason_certificate_purpose'] = 'the certificate is not meant for signing Content '
+    . 'Credentials.';
+$lang['c2pa_check_signing_reason_key_in_web_folder'] = 'the key is inside ResourceSpace\'s web folder.';
+$lang['c2pa_check_signing_reason_key_unreadable'] = 'the key cannot be read by ResourceSpace.';
+$lang['c2pa_check_signing_reason_key_readable_by_all'] = 'every user of the server can read the key.';
+$lang['c2pa_check_signing_reason_key_type'] = 'the certificate\'s key type cannot be used for Content Credentials.';
+$lang['c2pa_check_signing_reason_test_signature'] = 'a test signature failed; check that the key belongs to the '
+    . 'certificate.';

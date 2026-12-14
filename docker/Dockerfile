@@ -4,7 +4,15 @@
 # arguments, so every measurement names the exact code it ran against; Apache
 # listens on 8080 instead of 80, so the base URL http://localhost:8080 works
 # both from the host and from inside the container (the installer checks it
-# from inside).
+# from inside). c2patool is built from its crates.io sources in a separate
+# stage and copied in (SPEC-029): the GitHub release builds for Linux are
+# x86_64 only and older (docs/measurements/2026-12-14-signing-a-copy.md).
+# For development and tests only; never part of the plugin's release.
+
+FROM rust:1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS c2patool
+ARG C2PATOOL_VERSION=0.29.0
+RUN apt-get update && apt-get install -y --no-install-recommends pkg-config perl make \
+ && cargo install c2patool --version "${C2PATOOL_VERSION}" --locked --root /opt/c2patool
 
 FROM ubuntu:24.04
 
@@ -68,6 +76,8 @@ RUN rm -f index.html \
  && chmod 777 filestore \
  && chmod -R 777 include/
 
+
+COPY --from=c2patool /opt/c2patool/bin/c2patool /usr/local/bin/c2patool
 
 # Copy custom entrypoint script
 COPY entrypoint.sh /entrypoint.sh

@@ -3104,3 +3104,37 @@ README are where the disclosure lives.
   timeStamping- or OCSPSigning-only certificate under §14.5.1.1 although
   c2patool accepts it; a test signature on the setup page is cheap.
 - Decided by Maurice: step 1 and the downloads (akkoord).
+
+## 2026-12-14 — SPEC-029 step 2: whether signing works, on the setup page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: c2patool in the development image; the three paths in
+  ResourceSpace's configuration file; the checks of AC2 in order; a
+  read-only section on the setup page; test signers made only during the
+  tests, outside the web folder; tests first.
+- Produced: `include/sign.php` (configuration, the state with the first
+  failing check, the certificate's purpose, the algorithm for the key, a
+  test signature that is verified and removed), `c2pa_check_render_signing`
+  in `include/setup_page.php`, the section in `pages/setup.php`, English and
+  Dutch texts, a build stage for c2patool 0.29.0 in `docker/Dockerfile`
+  (Rust image pinned by digest; development only),
+  `tests/unit/SigningStateTest.php` (42 tests),
+  `tests/unit/SigningSetupPageTest.php` (5 tests) and
+  `tests/integration/signing-setup.sh`.
+- Measured: red first: the unit tests 40 errors (no `include/sign.php`),
+  the integration test 18 of 30 checks failing (c2patool not in the image,
+  no section). Green afterwards on PHP 8.5 and 8.3 (one test skipped as
+  root). Thirteen mutations of `include/sign.php` caught, one (a CA
+  certificate with every other property of a signer) only after a test was
+  added for it; leaving the section out of the page fails 16 integration
+  checks. The first full check failed on PHP 8.3 only: OpenSSL 3.0 there
+  lacks `x509 -not_before`, and root reads a key with mode 000; the tests
+  now use `openssl ca -startdate` and skip that one check as root. Full
+  check with integration: all checks passed.
+- Reasoned: `openssl_x509_parse` is used because `openssl_x509_read` warns
+  on an unreadable chain; Ed25519 is recognised from the public key because
+  PHP 8.3 gives it no key type; the key's path is resolved (realpath) before
+  comparing with the web folder, so a link from outside does not hide it;
+  the page shows the certificate's organisation, name and end date, never a
+  path or anything of the key.
+- Decided by Maurice: step 2 (akkoord).

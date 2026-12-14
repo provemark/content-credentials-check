@@ -9,7 +9,7 @@ declare(strict_types=1);
 // whether the plugin can work in this installation, and (SPEC-005) whether
 // downloads can break Content Credentials, and (SPEC-006) how many resources
 // are not yet checked, and (SPEC-009, SPEC-011) how many are checked or
-// read again.
+// read again, and (SPEC-029) whether signing works.
 
 include __DIR__ . '/../../../include/boot.php';
 include __DIR__ . '/../../../include/authenticate.php';
@@ -23,6 +23,7 @@ require_once __DIR__ . '/../include/verification.php';
 require_once __DIR__ . '/../include/library_scan.php';
 require_once __DIR__ . '/../include/privacy.php';
 require_once __DIR__ . '/../include/guard.php';
+require_once __DIR__ . '/../include/sign.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
@@ -71,6 +72,12 @@ $c2pa_check_exiftool = c2pa_check_installed_exiftool_version($c2pa_check_result)
 $c2pa_check_exiftool_outdated = $c2pa_check_version === null || $c2pa_check_exiftool === null
     ? 0 : c2pa_check_scan_exiftool_outdated_count($c2pa_check_exiftool);
 $c2pa_check_base = is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/';
+// SPEC-029 AC2: the paths are set in include/config.php only; the key may not be in ResourceSpace's folder
+$c2pa_check_signing = c2pa_check_signing_state(
+    c2pa_check_signing_config($GLOBALS),
+    dirname(__DIR__, 3),
+    get_temp_dir()
+);
 
 $c2pa_check_form = '';
 if ($c2pa_check_active) {
@@ -92,6 +99,7 @@ include __DIR__ . '/../../../include/header.php';
 echo '<div class="BasicsBox">'
     . '<h1>' . escape($c2pa_check_lang['c2pa_check_title'] ?? 'c2pa_check_title') . '</h1>'
     . c2pa_check_render_environment($c2pa_check_result, $c2pa_check_lang)
+    . c2pa_check_render_signing($c2pa_check_signing, $c2pa_check_lang)
     . c2pa_check_render_downloads(
         $c2pa_check_downloads,
         $c2pa_check_lang,
