@@ -1,0 +1,2 @@
+c2pa_check_link,1,c2pa_check_link_kind_hash,1,kind,A,,,,,BTREE,
+c2pa_check_link,1,c2pa_check_link_kind_hash,2,hash,A,,,,,BTREE,

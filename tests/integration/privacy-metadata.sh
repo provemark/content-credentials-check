@@ -77,7 +77,7 @@ g="$(upload "$images/G-signed-metadata.jpg")"
 check "AC15 ResourceSpace added rules_version" has_column
 check "AC15 G is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $g")" "valid"
 check "AC15 G scanned" eq "$(pcol "$g" status)" "done"
-check "AC15 G rules_version 7" eq "$(pcol "$g" rules_version)" "7"
+check "AC15 G rules_version 8 (SPEC-031)" eq "$(pcol "$g" rules_version)" "8"
 g_expected='[
  {"category":"rights","where":"file","item":"IFD0:Copyright"},
  {"category":"rights","where":"file","item":"IPTC:Credit"},
@@ -106,7 +106,7 @@ d_expected='[
  {"category":"location","where":"manifest","item":"stds.exif/exif:GPSLongitude"},
  {"category":"device_serial","where":"manifest","item":"stds.exif/exifEX:BodySerialNumber"}]'
 check "AC14 D findings as before" same_findings "$(pcol "$d" findings)" "$d_expected"
-check "AC14 D rules_version 7" eq "$(pcol "$d" rules_version)" "7"
+check "AC14 D rules_version 8 (SPEC-031)" eq "$(pcol "$d" rules_version)" "8"
 
 # --- AC17: shown ---
 page() { curl -s -b "$1" -o "$tmp/$2.html" "$rs_url/pages/view.php?ref=$g&language=$3"; echo "$tmp/$2.html"; }
@@ -140,7 +140,7 @@ cron_run() {
 outdated() {
     rs_sql "SELECT COUNT(*) FROM c2pa_check_privacy p JOIN resource r ON r.ref = p.resource
         WHERE r.ref > 0 AND TRIM(IFNULL(r.file_extension, '')) <> '' AND r.archive <> 3
-            AND (p.rules_version IS NULL OR p.rules_version < 7)"
+            AND (p.rules_version IS NULL OR p.rules_version < 8)"
 }
 for _ in 1 2 3 4 5 6 7 8 9 10; do
     cron_run settle
@@ -154,9 +154,9 @@ sleep 1
 cron_run recheck
 check "AC16 cron completed" grep -q "All tasks complete" "$tmp/cron-recheck.out"
 check "AC16 no PHP error in the cron output" hasnt_re "$tmp/cron-recheck.out" "fatal|warning:|notice:|deprecated:"
-check "AC16 G has rules_version 7 again" eq "$(pcol "$g" rules_version)" "7"
+check "AC16 G has rules_version 8 again (SPEC-031)" eq "$(pcol "$g" rules_version)" "8"
 check "AC16 G has its findings again" same_findings "$(pcol "$g" findings)" "$g_expected"
-check "AC16 SPEC-017 AC9 D (version 4) has rules_version 7" eq "$(pcol "$d" rules_version)" "7"
+check "AC16 SPEC-017 AC9 D (version 4) has rules_version 8" eq "$(pcol "$d" rules_version)" "8"
 g_after="$(pcol "$g" scanned_at)"
 d_after="$(pcol "$d" scanned_at)"
 sleep 1

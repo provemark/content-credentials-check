@@ -244,9 +244,9 @@ final class EarlierSignerTest extends TestCase
     // --- AC7 ---
 
     #[Test]
-    public function ac7TheRulesAreVersionSeven(): void
+    public function ac7TheRulesAreVersionSevenOrLater(): void
     {
-        self::assertSame(7, C2PA_CHECK_PRIVACY_RULES);
+        self::assertGreaterThanOrEqual(7, C2PA_CHECK_PRIVACY_RULES); // 8 since SPEC-031
     }
 
     // --- AC8 ---

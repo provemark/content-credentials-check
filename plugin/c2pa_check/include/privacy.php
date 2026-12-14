@@ -78,9 +78,10 @@ function c2pa_check_file_rules(): array
  * row. 3: SPEC-014 (maker notes, embedded images). 4: SPEC-015 (earlier
  * versions in the credentials). 5: SPEC-017 (people in the picture, rights
  * owners, places by name). 6: SPEC-021 (data after the image). 7: SPEC-028
- * (earlier signers, action texts).
+ * (earlier signers, action texts). 8: SPEC-031 (fingerprints of serial
+ * numbers and signer certificates).
  */
-const C2PA_CHECK_PRIVACY_RULES = 7;
+const C2PA_CHECK_PRIVACY_RULES = 8;
 
 /**
  * SPEC-003 amendment 1: the namespaces whose keys count in stds.exif and the
@@ -543,6 +544,11 @@ function c2pa_check_run_exiftool(string $command, string $path, ?int $seconds = 
  * @param list<array{category: string, where: string, item: string}>|null $manifestFindings null: no report
  * @param callable(int, array<string, string|int|null>): void $store
  * @param callable(): string|null                           $now
+ * @param (callable(int, array<mixed>): string)|null $storeLinks SPEC-031: stores
+ *     the fingerprints of the values and gives the key's id ('' without a key); null: they are not
+ *     stored by this scan (SPEC-011), and $linkKey is kept
+ * @param list<array{kind: string, value: string}> $manifestLinks SPEC-031: the values in the manifests
+ * @param string|null $linkKey SPEC-031: the stored key's id, kept when $storeLinks is null
  */
 function c2pa_check_scan_resource(
     int $ref,
@@ -552,6 +558,9 @@ function c2pa_check_scan_resource(
     ?array $manifestFindings,
     callable $store,
     ?callable $now = null,
+    ?callable $storeLinks = null,
+    array $manifestLinks = [],
+    ?string $linkKey = null,
 ): void {
     $now ??= static fn (): string => date('Y-m-d H:i:s');
 
@@ -574,10 +583,25 @@ function c2pa_check_scan_resource(
         'exiftool_version' => $version,
         'scanned_at' => $now(),
         'rules_version' => C2PA_CHECK_PRIVACY_RULES,
+        'link_key' => $linkKey,
     ];
+    // SPEC-031 AC1, AC8: the fingerprints first, then the row with the key's id; a failure
+    // leaves the id null, for cron to try again, and costs nothing else
+    /** @param list<array{kind: string, value: string}> $values */
+    $links = static function (array $values) use ($ref, $storeLinks, &$row): void {
+        if ($storeLinks === null) {
+            return;
+        }
+        try {
+            $row['link_key'] = $storeLinks($ref, $values);
+        } catch (Throwable) {
+            $row['link_key'] = null;
+        }
+    };
 
     $path = $originalPath($ref);
     if (!is_string($path) || $path === '' || !is_file($path)) {
+        $links([]);
         $store($ref, array_replace($row, ['error' => 'file_missing']));
         return;
     }
@@ -588,15 +612,18 @@ function c2pa_check_scan_resource(
         $json = null;
     }
     if ($json === 'timeout') { // SPEC-007 AC2
+        $links($manifestLinks);
         $store($ref, array_replace($row, ['error' => 'exiftool_timeout']));
         return;
     }
     if (!is_array($json)) {
+        $links($manifestLinks);
         $store($ref, array_replace($row, ['error' => 'exiftool_failed']));
         return;
     }
 
-    $findings = c2pa_check_file_findings($json);
+    $fileFound = c2pa_check_file_found($json);
+    $findings = c2pa_check_without_values($fileFound);
     try { // SPEC-021: without this one, the other findings stay
         require_once __DIR__ . '/after_image.php';
         if (c2pa_check_file_after_image($path, $json)) {
@@ -605,6 +632,8 @@ function c2pa_check_scan_resource(
     } catch (Throwable) {
     }
     array_push($findings, ...($manifestFindings ?? []));
+    require_once __DIR__ . '/linkability.php';
+    $links([...$manifestLinks, ...c2pa_check_link_values($fileFound)]);
     $store($ref, array_replace($row, [
         'status' => 'done',
         'findings' => json_encode($findings, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
@@ -697,6 +726,19 @@ function c2pa_check_rescan_file(
         return false;
     }
     $scanned = is_numeric($stored['manifest_scanned'] ?? null) && (int) $stored['manifest_scanned'] === 1;
-    c2pa_check_scan_resource($ref, $environment, $originalPath, $exiftool, $scanned ? $manifest : null, $store, $now);
+    // SPEC-031: the manifests are not read here, so the fingerprints stay as they are
+    $linkKey = is_string($stored['link_key'] ?? null) ? $stored['link_key'] : null;
+    c2pa_check_scan_resource(
+        $ref,
+        $environment,
+        $originalPath,
+        $exiftool,
+        $scanned ? $manifest : null,
+        $store,
+        $now,
+        null,
+        [],
+        $linkKey
+    );
     return true;
 }

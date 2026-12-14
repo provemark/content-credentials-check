@@ -46,8 +46,10 @@ function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): vo
 
         // SPEC-003 AC1/AC7: manifest findings only when a manifest was read.
         $manifestFindings = null;
+        $manifestLinks = [];
         if ($summary !== null && $summary['has_manifest']) {
             $manifestFindings = $summary['manifest_findings'] ?? [];
+            $manifestLinks = $summary['link_values'] ?? []; // SPEC-031
         }
         $command = get_utility_path('exiftool');
         c2pa_check_scan_resource(
@@ -59,6 +61,9 @@ function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): vo
                 : null,
             $manifestFindings,
             'c2pa_check_store_privacy_row',
+            null,
+            'c2pa_check_store_links',
+            $manifestLinks,
         );
     } catch (Throwable) {
         // Nothing to report to the uploader; the rows, if any, say what went wrong.
@@ -100,7 +105,7 @@ function c2pa_check_rescan_resource(int $ref, callable $environment): void
                 : null,
             static function (int $ref): ?array {
                 $rows = c2pa_check_query(
-                    'SELECT status, findings, manifest_scanned, rules_version'
+                    'SELECT status, findings, manifest_scanned, rules_version, link_key'
                         . ' FROM c2pa_check_privacy WHERE resource = ?',
                     ['i', $ref]
                 );
@@ -188,6 +193,36 @@ function c2pa_check_store_privacy_row(int $ref, array $row): void
 
     [$columns, $placeholders, $parameters] = c2pa_check_replace_parts($ref, $row);
     c2pa_check_query("REPLACE INTO c2pa_check_privacy ($columns) VALUES ($placeholders)", $parameters);
+}
+
+/**
+ * SPEC-031 AC1, AC7: replaces the resource's fingerprints in c2pa_check_link
+ * with those of $values under the key derived from $scramble_key, and gives
+ * the key's id; without a usable key it only deletes them and gives ''.
+ * The values are not written anywhere.
+ *
+ * @param array<mixed> $values as c2pa_check_link_rows() takes them
+ */
+function c2pa_check_store_links(int $ref, array $values): string
+{
+    require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/linkability.php';
+
+    $key = c2pa_check_link_key($GLOBALS['scramble_key'] ?? null);
+    $rows = $key === null ? [] : c2pa_check_link_rows($values, $key);
+    c2pa_check_query('DELETE FROM c2pa_check_link WHERE resource = ?', ['i', $ref]);
+    if ($rows !== []) {
+        $parameters = [];
+        foreach ($rows as $row) {
+            array_push($parameters, 'i', $ref, 's', $row['kind'], 's', $row['hash'], 's', $row['key_id']);
+        }
+        c2pa_check_query(
+            'INSERT INTO c2pa_check_link (resource, kind, hash, key_id) VALUES '
+                . implode(', ', array_fill(0, count($rows), '(?, ?, ?, ?)')),
+            $parameters
+        );
+    }
+    return $key === null ? '' : $key['id'];
 }
 
 /**

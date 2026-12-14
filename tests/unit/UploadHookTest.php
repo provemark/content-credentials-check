@@ -64,7 +64,9 @@ final class UploadHookTest extends TestCase
         // The original, without generating folders: get_resource_path($ref, true, '', false, $extension)
         self::assertSame([42, true, '', false, 'jpg'], FakeResourceSpace::$paths[0]);
 
-        self::assertCount(2, FakeResourceSpace::$queries);
+        // SPEC-031: between them, the resource's fingerprints (here without a key: only cleared)
+        self::assertCount(3, FakeResourceSpace::$queries);
+        self::assertSame('DELETE FROM c2pa_check_link WHERE resource = ?', FakeResourceSpace::$queries[1]['sql']);
         $verdict = FakeResourceSpace::$queries[0];
         $replace = static fn (string $table): string => '/^REPLACE INTO ' . $table . ' \(resource, status, /';
         self::assertMatchesRegularExpression($replace('c2pa_check_verification'), $verdict['sql']);
@@ -72,10 +74,10 @@ final class UploadHookTest extends TestCase
         self::assertCount(28, $verdict['parameters'], 'fourteen columns (SPEC-016: two more), a type and a value each');
         self::assertTrue($verdict['exceptionMode'], 'database errors throw instead of exit()');
 
-        $privacy = FakeResourceSpace::$queries[1];
+        $privacy = FakeResourceSpace::$queries[2];
         self::assertMatchesRegularExpression($replace('c2pa_check_privacy'), $privacy['sql']);
         self::assertSame(['i', 42, 's', 'done'], array_slice($privacy['parameters'], 0, 4));
-        self::assertCount(16, $privacy['parameters'], 'eight columns (SPEC-003 amendment 1), a type and a value each');
+        self::assertCount(18, $privacy['parameters'], 'nine columns (SPEC-031: one more), a type and a value each');
         $json = $privacy['parameters'][5];
         self::assertIsString($json);
         $findings = json_decode($json, true);
@@ -92,10 +94,10 @@ final class UploadHookTest extends TestCase
 
         c2pa_check_upload_hook(42, self::operational(...));
 
-        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertCount(3, FakeResourceSpace::$queries, 'SPEC-031: and the fingerprints');
         self::assertSame('valid', FakeResourceSpace::$queries[0]['parameters'][3]);
-        self::assertSame('error', FakeResourceSpace::$queries[1]['parameters'][3]);
-        self::assertContains('exiftool_failed', FakeResourceSpace::$queries[1]['parameters']);
+        self::assertSame('error', FakeResourceSpace::$queries[2]['parameters'][3]);
+        self::assertContains('exiftool_failed', FakeResourceSpace::$queries[2]['parameters']);
     }
 
     #[Test]
@@ -105,7 +107,7 @@ final class UploadHookTest extends TestCase
 
         c2pa_check_upload_hook(42, self::operational(...));
 
-        self::assertCount(3, FakeResourceSpace::$queries, 'the verdict twice (SPEC-016 AC4) and the scan');
+        self::assertCount(4, FakeResourceSpace::$queries, 'the verdict twice, the fingerprints, the scan');
     }
 
     #[Test]
@@ -116,7 +118,7 @@ final class UploadHookTest extends TestCase
 
         c2pa_check_upload_hook(42, self::operational(...));
 
-        self::assertCount(3, FakeResourceSpace::$queries);
+        self::assertCount(4, FakeResourceSpace::$queries);
         self::assertSame('before', $GLOBALS['use_error_exception']);
     }
 
@@ -181,10 +183,16 @@ final class UploadHookTest extends TestCase
                 $write = strtoupper($match[1]) . ' ' . $match[3];
                 $writes[] = $write;
                 if (str_starts_with($write, 'DELETE ')) {
-                    // SPEC-001 amendment 2: deletes only in the delete hook; SPEC-022 AC2: and of a mark
+                    // SPEC-001 amendment 2: deletes only in the delete hook; SPEC-022 AC2: and of a mark;
+                    // SPEC-031 AC1: and of the fingerprints a scan replaces
                     self::assertStringEndsWith(
-                        $write === 'DELETE c2pa_check_review' && str_ends_with($path, '/review_data.php')
-                            ? '/include/review_data.php' : '/include/delete_hook.php',
+                        match (true) {
+                            $write === 'DELETE c2pa_check_review' && str_ends_with($path, '/review_data.php')
+                                => '/include/review_data.php',
+                            $write === 'DELETE c2pa_check_link' && str_ends_with($path, '/upload_hook.php')
+                                => '/include/upload_hook.php',
+                            default => '/include/delete_hook.php',
+                        },
                         $path,
                         $write
                     );
@@ -194,8 +202,10 @@ final class UploadHookTest extends TestCase
 
         sort($writes);
         self::assertSame([
+            'DELETE c2pa_check_link', 'DELETE c2pa_check_link',
             'DELETE c2pa_check_privacy', 'DELETE c2pa_check_review', 'DELETE c2pa_check_review',
             'DELETE c2pa_check_verification',
+            'INSERT c2pa_check_link',
             'REPLACE c2pa_check_privacy', 'REPLACE c2pa_check_review', 'REPLACE c2pa_check_verification',
         ], $writes);
     }

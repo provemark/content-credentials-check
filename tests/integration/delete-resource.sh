@@ -48,11 +48,12 @@ delete() { rs_api "function=delete_resource&param1=$1"; }
 rows() {
     echo "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_verification WHERE resource = $1")" \
         "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_privacy WHERE resource = $1")" \
-        "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_review WHERE resource = $1")"
+        "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_review WHERE resource = $1")" \
+        "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_link WHERE resource = $1")" # SPEC-031 AC8
 }
 resource_exists() { rs_sql "SELECT COUNT(*) FROM resource WHERE ref = $1"; }
 plugin_rows_of() {
-    rs_sql "SELECT * FROM c2pa_check_verification WHERE resource = $1; SELECT * FROM c2pa_check_privacy WHERE resource = $1; SELECT * FROM c2pa_check_review WHERE resource = $1"
+    rs_sql "SELECT * FROM c2pa_check_verification WHERE resource = $1; SELECT * FROM c2pa_check_privacy WHERE resource = $1; SELECT * FROM c2pa_check_review WHERE resource = $1; SELECT * FROM c2pa_check_link WHERE resource = $1"
 }
 # "<table> <checksum>" for every table of the database, sorted. For table
 # user, the columns last_active and logged_in are left out: ResourceSpace
@@ -94,20 +95,20 @@ for ref in "$r_del" "$r_off" "$r_other"; do
     rs_sql "INSERT INTO c2pa_check_review (resource, file_sha256, places, verdict, reviewed_by, reviewed_at)
         SELECT resource, file_sha256, '', status, 1, NOW() FROM c2pa_check_verification WHERE resource = $ref"
 done
-check "rows exist for the resource to delete" eq "$(rows "$r_del")" "1 1 1"
+check "rows exist for the resource to delete" eq "$(rows "$r_del")" "1 1 1 3"
 other_before="$(plugin_rows_of "$r_other")"
 
 # --- first deletion: moved to the deleted state, rows stay ---
 delete "$r_del" >/dev/null
 check "AC13 first deletion keeps the resource (deleted state)" \
     eq "$(rs_sql "SELECT archive FROM resource WHERE ref = $r_del")" "3"
-check "AC13 rows remain in the deleted state" eq "$(rows "$r_del")" "1 1 1"
+check "AC13 rows remain in the deleted state" eq "$(rows "$r_del")" "1 1 1 3"
 
 # --- reference: a final deletion with the plugin deactivated ---
 rs_set_plugin "$admin_jar" deactivate "$plugin"
 final_delete "$r_off" "$tmp/changed-off"
 check "reference resource is gone" eq "$(resource_exists "$r_off")" "0"
-check "reference keeps its rows (plugin was off)" eq "$(rows "$r_off")" "1 1 1"
+check "reference keeps its rows (plugin was off)" eq "$(rows "$r_off")" "1 1 1 1"
 
 # --- final deletion with the plugin active ---
 rs_set_plugin "$admin_jar" activate "$plugin"
@@ -117,9 +118,9 @@ delete "$r_del" >/dev/null
 checksums > "$tmp/after"
 changed "$tmp/before" "$tmp/after" > "$tmp/changed-on"
 check "AC13 resource is gone" eq "$(resource_exists "$r_del")" "0"
-check "AC13 rows are gone after the final deletion" eq "$(rows "$r_del")" "0 0 0"
+check "AC13 rows are gone after the final deletion" eq "$(rows "$r_del")" "0 0 0 0"
 check "AC13 rows of another resource unchanged" eq "$(plugin_rows_of "$r_other")" "$other_before"
-{ cat "$tmp/changed-off"; printf '%s\n' c2pa_check_privacy c2pa_check_review c2pa_check_verification; } | sort -u > "$tmp/allowed"
+{ cat "$tmp/changed-off"; printf '%s\n' c2pa_check_link c2pa_check_privacy c2pa_check_review c2pa_check_verification; } | sort -u > "$tmp/allowed"
 extra="$(comm -23 "$tmp/changed-on" "$tmp/allowed" | tr '\n' ' ')"
 check "AC13 no table changed beyond the reference and the plugin's tables" eq "$extra" ""
 [ -n "$extra" ] && echo "     extra tables: $extra"

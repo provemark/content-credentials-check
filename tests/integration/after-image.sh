@@ -109,8 +109,8 @@ done
 rs_sql "UPDATE c2pa_check_privacy SET rules_version = 5, findings = '[]' WHERE resource = $shown"
 docker exec -u www-data "$rs_app" php /var/www/html/batch/cron.php > "$tmp/cron.out" 2>&1
 check "AC6 after cron: the finding" eq "$(count "$shown")" "1"
-check "AC6 after cron: rules version 7" \
-    eq "$(rs_sql "SELECT rules_version FROM c2pa_check_privacy WHERE resource = $shown")" "7"
+check "AC6 after cron: rules version 8 (SPEC-031)" \
+    eq "$(rs_sql "SELECT rules_version FROM c2pa_check_privacy WHERE resource = $shown")" "8"
 check "AC7 the original is still unchanged" \
     eq "$(stored_sha "$shown")" "$(sha "$tmp/D-signed-personal-video.jpg")"
 

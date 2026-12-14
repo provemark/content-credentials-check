@@ -49,6 +49,7 @@ final class DeleteHookTest extends TestCase
             ['DELETE FROM c2pa_check_verification WHERE resource = ?', ['i', 42]],
             ['DELETE FROM c2pa_check_privacy WHERE resource = ?', ['i', 42]],
             ['DELETE FROM c2pa_check_review WHERE resource = ?', ['i', 42]], // SPEC-022 AC8
+            ['DELETE FROM c2pa_check_link WHERE resource = ?', ['i', 42]], // SPEC-031 AC8
         ], self::queries());
         self::assertTrue(FakeResourceSpace::$queries[0]['exceptionMode'], 'query errors throw instead of exit()');
     }
@@ -80,7 +81,7 @@ final class DeleteHookTest extends TestCase
         $result = HookC2pa_checkAllBeforedeleteresourcefromdb(42);
 
         self::assertFalse($result, 'returns false so ResourceSpace carries on');
-        self::assertCount(3, FakeResourceSpace::$queries, 'every delete attempted, every one caught');
+        self::assertCount(4, FakeResourceSpace::$queries, 'every delete attempted, every one caught');
         self::assertSame('before', $GLOBALS['use_error_exception']);
     }
 
@@ -101,7 +102,7 @@ final class DeleteHookTest extends TestCase
 
         foreach (FakeResourceSpace::$queries as $query) {
             self::assertMatchesRegularExpression(
-                '/^DELETE FROM c2pa_check_(verification|privacy|review) WHERE resource = \?$/',
+                '/^DELETE FROM c2pa_check_(verification|privacy|review|link) WHERE resource = \?$/',
                 $query['sql']
             );
         }

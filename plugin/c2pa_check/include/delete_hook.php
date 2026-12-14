@@ -34,6 +34,7 @@ function c2pa_check_delete_hook(mixed $resourceRef): void
                 'DELETE FROM c2pa_check_verification WHERE resource = ?',
                 'DELETE FROM c2pa_check_privacy WHERE resource = ?',
                 'DELETE FROM c2pa_check_review WHERE resource = ?', // SPEC-022 AC8
+                'DELETE FROM c2pa_check_link WHERE resource = ?', // SPEC-031 AC8
             ] as $sql
         ) {
             try {

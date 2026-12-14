@@ -38,14 +38,16 @@ declare(strict_types=1);
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
  *     signer_organization?: mixed, signer_name?: mixed,
- *     manifest_findings?: list<array{category: string, where: string, item: string}>} $verify
+ *     manifest_findings?: list<array{category: string, where: string, item: string}>,
+ *     link_values?: list<array{kind: string, value: string}>} $verify
  * @param callable(int, array<string, string|int|null>): void $store      replace the row for this resource
  * @param callable(): string|null                           $now          'Y-m-d H:i:s'
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
  *     signer_organization?: mixed, signer_name?: mixed,
- *     manifest_findings?: list<array{category: string, where: string, item: string}>}|null
+ *     manifest_findings?: list<array{category: string, where: string, item: string}>,
+ *     link_values?: list<array{kind: string, value: string}>}|null
  *     the summary when the file was verified (trusted, valid, expired, invalid, none), for
  *     the SPEC-003 privacy scan; otherwise null
  */
@@ -363,7 +365,8 @@ function c2pa_check_signed_at(string $timestampStatus, mixed $time): ?string
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status: string, signed_at: string|null,
  *     signer_organization: string, signer_name: string,
- *     manifest_findings: list<array{category: string, where: string, item: string}>}
+ *     manifest_findings: list<array{category: string, where: string, item: string}>,
+ *     link_values: list<array{kind: string, value: string}>}
  */
 function c2pa_check_verify_stream($stream): array
 {
@@ -377,7 +380,8 @@ function c2pa_check_verify_stream($stream): array
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status: string, signed_at: string|null,
  *     signer_organization: string, signer_name: string,
- *     manifest_findings: list<array{category: string, where: string, item: string}>}
+ *     manifest_findings: list<array{category: string, where: string, item: string}>,
+ *     link_values: list<array{kind: string, value: string}>}
  */
 function c2pa_check_verification_summary(Provemark\C2paVerifier\Verifier\VerificationReport $report): array
 {
@@ -406,6 +410,14 @@ function c2pa_check_verification_summary(Provemark\C2paVerifier\Verifier\Verific
     }
 
     require_once __DIR__ . '/privacy.php';
+    require_once __DIR__ . '/linkability.php';
+
+    $evidence = $report->evidence();
+    $found = c2pa_check_manifest_found(
+        $report->toArray(),
+        c2pa_check_signers($evidence),
+        c2pa_check_redacted_of($report->toCrJson(...))
+    );
 
     return [
         'format' => $report->format,
@@ -421,10 +433,8 @@ function c2pa_check_verification_summary(Provemark\C2paVerifier\Verifier\Verific
         'signer_name' => c2pa_check_clean_name($report->signatureInfo['common_name'] ?? null),
         // SPEC-003: from the same report, so the file is verified once
         // SPEC-028: with the signers of the earlier versions, without redacted thumbnails
-        'manifest_findings' => c2pa_check_manifest_findings(
-            $report->toArray(),
-            c2pa_check_signers($report->evidence()),
-            c2pa_check_redacted_of($report->toCrJson(...))
-        ),
+        'manifest_findings' => c2pa_check_without_values($found),
+        // SPEC-031: the values to compare, in memory only; the scan stores their fingerprints
+        'link_values' => [...c2pa_check_link_values($found), ...c2pa_check_link_certificates($evidence)],
     ];
 }

@@ -3461,3 +3461,42 @@ README are where the disclosure lives.
   certificate) in the fingerprint; one row per resource, kind and
   fingerprint. No cache is needed.
 - Decided by Maurice: step 1 as proposed; delete the handoff note.
+
+## 2026-12-14 — SPEC-031 step 2: the key and the fingerprints in the scan
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: make and store the keyed fingerprints of serial numbers and
+  signer certificates during the existing scan (SPEC-031 AC1, AC2, AC3,
+  AC7, AC8).
+- Produced: `include/linkability.php` (the key derived from
+  `$scramble_key`, none for a blank one or ResourceSpace's default; serial
+  numbers in one spelling, placeholders dropped; body or lens by the item;
+  the leaf certificates from the verifier's evidence; one HMAC-SHA-256 row
+  per kind and value); table `c2pa_check_link` with an index on kind and
+  fingerprint; column `link_key` in `c2pa_check_privacy`; the verifier's
+  summary gives the manifests' values in memory; the scan stores the
+  fingerprints before its row, a failure leaves the key's id empty;
+  `c2pa_check_store_links()`; the rules version 8; a cron selection for
+  rows scanned under another key or none; the delete hook. Tests:
+  `tests/unit/LinkFingerprintTest.php` (38),
+  `tests/integration/link-fingerprints.sh`; the tests that named rules
+  version 7, the plugin's writes or its tables updated.
+- Measured: seen red (unit: 38 errors; integration: 18 failures), then
+  green. The first integration run showed that MariaDB, outside strict
+  mode, cuts a too long value short instead of refusing it; the test
+  now refuses rows with a constraint. Mutations: 14 of 14 unit, 2 of 2
+  integration caught. A first mutation run in zsh made no backups and
+  left its mutations in place; each was reversed by hand, the diff
+  checked, all unit tests passed, and the run was repeated in bash.
+  `tools/check.sh` (without integration) passed, 241 s; the integration
+  scripts this step touches passed: link-fingerprints.sh, privacy-metadata.sh,
+  delete-resource.sh, after-image.sh, earlier-signers.sh,
+  earlier-versions.sh, maker-note-upload.sh, people-places.sh.
+- Reasoned: the key's id with the privacy row lets cron find every
+  resource scanned under another key or none, also one without a value
+  to compare; a rescan after an ExifTool update (SPEC-011) does not read
+  the manifests, so it keeps the fingerprints and the id as they are.
+  The case without a usable key is tested at unit level: changing
+  `$scramble_key` in the test installation would change ResourceSpace's
+  own sessions.
+- Decided by Maurice: step 2 as proposed.

@@ -240,6 +240,25 @@ function c2pa_check_scan_rules_outdated(int $afterRef, int $limit, int $rules): 
 }
 
 /**
+ * SPEC-031 AC8: refs of resources whose privacy row was scanned under
+ * another key than $keyId, or none (NULL: before SPEC-031, or the
+ * fingerprints could not be stored). Every whole check stores the key's
+ * id, '' without a key, so a row is selected once.
+ *
+ * @return list<int>|null
+ */
+function c2pa_check_scan_link_key_outdated(int $afterRef, int $limit, string $keyId): ?array
+{
+    return c2pa_check_scan_select(
+        ' JOIN c2pa_check_privacy p ON p.resource = r.ref',
+        ' AND (p.link_key IS NULL OR p.link_key <> ?)',
+        ['s', $keyId],
+        $afterRef,
+        $limit
+    );
+}
+
+/**
  * SPEC-016 AC5: refs of resources with Content Credentials whose row was
  * stored before SPEC-016, without the signer. A check stores an empty name
  * when there is none, so a row is selected once.
@@ -261,14 +280,18 @@ function c2pa_check_scan_signer_missing(int $afterRef, int $limit): ?array
  * The check per cron selection for c2pa_check_scan_in_order(): null is the
  * whole check. With an ExifTool version the third selection (SPEC-011) reads
  * the file again; the last three (SPEC-013, SPEC-003 amendment 1, SPEC-016)
- * are always a whole check.
+ * are always a whole check, and with a key so is SPEC-031's after them.
  *
  * @param callable(int): void $rescan
  * @return list<(callable(int): void)|null>
  */
-function c2pa_check_cron_checks(bool $exiftool, callable $rescan): array
+function c2pa_check_cron_checks(bool $exiftool, callable $rescan, bool $key = false): array
 {
-    return $exiftool ? [null, null, $rescan, null, null, null] : [null, null, null, null, null];
+    $checks = $exiftool ? [null, null, $rescan, null, null, null] : [null, null, null, null, null];
+    if ($key) {
+        $checks[] = null;
+    }
+    return $checks;
 }
 
 /**
@@ -385,9 +408,15 @@ function c2pa_check_cron_scan(?callable $environment = null): int
     $selections[] = static fn (int $after, int $limit): ?array // SPEC-003 amendment 1, AC16
         => c2pa_check_scan_rules_outdated($after, $limit, C2PA_CHECK_PRIVACY_RULES);
     $selections[] = 'c2pa_check_scan_signer_missing'; // SPEC-016 AC5
+    require_once __DIR__ . '/linkability.php';
+    $key = c2pa_check_link_key($GLOBALS['scramble_key'] ?? null);
+    if ($key !== null) { // SPEC-031 AC8; without a key there is nothing to make anew (AC7)
+        $selections[] = static fn (int $after, int $limit): ?array
+            => c2pa_check_scan_link_key_outdated($after, $limit, $key['id']);
+    }
     $checks = c2pa_check_cron_checks($exiftool !== null, static function (int $ref) use ($once): void {
         c2pa_check_rescan_resource($ref, $once);
-    });
+    }, $key !== null);
 
     return c2pa_check_scan_in_order(
         $selections,

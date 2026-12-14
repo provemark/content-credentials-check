@@ -76,7 +76,7 @@ log_start="$(log_lines)"
 i="$(upload "$images/I-signed-ingredient.jpg")"
 check "AC4 I is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $i")" "valid"
 check "AC4 I scanned, manifests included" eq "$(pcol "$i" "CONCAT(status, '/', manifest_scanned)")" "done/1"
-check "AC4 I rules_version 7" eq "$(pcol "$i" rules_version)" "7"
+check "AC4 I rules_version 8 (SPEC-031)" eq "$(pcol "$i" rules_version)" "8"
 i_expected='[
  {"category":"embedded_image","where":"manifest","item":"ingredient.thumbnail"},
  {"category":"file_name","where":"ingredient_manifest","item":"claim.title"},

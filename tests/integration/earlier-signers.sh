@@ -3,7 +3,7 @@
 # ResourceSpace in docker/: fixture K (a parent signed by a test signer whose
 # certificate names a fictitious person, and an action text, as ingredient)
 # gives the earlier signer and the action text as findings at the
-# ingredient's manifest, with rules version 7; no name or text is stored or
+# ingredient's manifest, with rules version 7 (8 since SPEC-031); no name or text is stored or
 # logged; the stored original is unchanged. Fixture L (fixture I signed again with the
 # parent's ingredient thumbnail redacted) gives no ingredient thumbnail at
 # the earlier version (AC4). The panel (English and Dutch, administrators
@@ -79,7 +79,7 @@ log_start="$(log_lines)"
 k="$(upload "$images/K-signed-earlier-signer.jpg")"
 check "AC5 K is valid" eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $k")" "valid"
 check "AC5 K scanned, manifests included" eq "$(pcol "$k" "CONCAT(status, '/', manifest_scanned)")" "done/1"
-check "AC5 K rules_version 7" eq "$(pcol "$k" rules_version)" "7"
+check "AC5 K rules_version 8 (SPEC-031)" eq "$(pcol "$k" rules_version)" "8"
 has_finding() {
     python3 -I -c 'import json,sys; sys.exit(json.loads(sys.argv[2]) not in json.loads(sys.argv[1]))' "$1" "$2"
 }
@@ -163,7 +163,7 @@ k_findings="$(pcol "$k" findings)"
 rs_sql "UPDATE c2pa_check_privacy SET rules_version = 6, findings = '[]' WHERE resource = $k"
 docker exec -u www-data "$rs_app" php /var/www/html/batch/cron.php > "$tmp/cron.out" 2>&1
 check "AC7 cron completed" grep -q "All tasks complete" "$tmp/cron.out"
-check "AC7 K has rules_version 7 again" eq "$(pcol "$k" rules_version)" "7"
+check "AC7 K has rules_version 8 again (SPEC-031)" eq "$(pcol "$k" rules_version)" "8"
 check "AC7 K has its findings again" same_findings "$(pcol "$k" findings)" "$k_findings"
 
 # --- AC8: no values ---

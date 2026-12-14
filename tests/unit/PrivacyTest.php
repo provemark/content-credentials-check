@@ -350,7 +350,8 @@ final class PrivacyTest extends TestCase
             'error' => null,
             'exiftool_version' => '12.76',
             'scanned_at' => self::NOW,
-            'rules_version' => 7, // SPEC-003 amendment 1, SPEC-014, SPEC-015, SPEC-017, SPEC-021, SPEC-028
+            'rules_version' => 8, // SPEC-003 amendment 1, SPEC-014, SPEC-015, SPEC-017, SPEC-021, SPEC-028, SPEC-031
+            'link_key' => null, // SPEC-031: nothing given to store the fingerprints
         ], $this->onlyRow());
     }
 

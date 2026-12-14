@@ -101,7 +101,7 @@ final class DatabaseTest extends TestCase
         c2pa_check_upload_hook(42, self::environment(...));
         c2pa_check_upload_hook(43, self::environment(...));
 
-        self::assertCount(4, FakeResourceSpace::$queries);
+        self::assertCount(6, FakeResourceSpace::$queries, 'SPEC-031: three writes per upload');
         $schema = array_filter(
             FakeResourceSpace::$otherQueries,
             static fn (array $q): bool => str_contains($q['sql'], 'information_schema')
@@ -126,7 +126,7 @@ final class DatabaseTest extends TestCase
             'the plugin\'s own folder only'
         );
         self::assertTrue(FakeResourceSpace::$structCalls[0]['exceptionMode'], 'errors throw instead of exit()');
-        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertCount(3, FakeResourceSpace::$queries); // SPEC-031: and the fingerprints
         self::assertSame([], FakeResourceSpace::$rollbacks);
     }
 
@@ -144,7 +144,7 @@ final class DatabaseTest extends TestCase
         c2pa_check_upload_hook(42, self::environment(...));
 
         self::assertCount(1, FakeResourceSpace::$structCalls);
-        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertCount(3, FakeResourceSpace::$queries); // SPEC-031: and the fingerprints
     }
 
     // --- AC1: what cannot be added ---
@@ -213,7 +213,7 @@ final class DatabaseTest extends TestCase
 
         c2pa_check_upload_hook(42, self::environment(...));
 
-        self::assertCount(2, FakeResourceSpace::$queries);
+        self::assertCount(3, FakeResourceSpace::$queries); // SPEC-031: and the fingerprints
         self::assertSame(['CheckDBStruct'], FakeResourceSpace::$rollbacks);
     }
 

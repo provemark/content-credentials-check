@@ -1,0 +1,4 @@
+resource,int(11),NO,PRI,,
+kind,varchar(20),NO,PRI,,
+hash,char(64),NO,PRI,,
+key_id,char(8),NO,,,

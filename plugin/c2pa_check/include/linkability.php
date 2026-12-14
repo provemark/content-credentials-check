@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+// SPEC-031: keyed fingerprints of the values that can tie files to one
+// camera or one signer, so that two files can be compared without keeping
+// the values. Pure; the scan stores the rows (include/upload_hook.php).
+//
+// The key is derived from ResourceSpace's $scramble_key as ResourceSpace
+// derives its own keys from it (include/encryption_functions.php,
+// rsEncrypt()), so it is not in the database: a copy of the database alone
+// cannot be tested against guessed serial numbers. A plain hash could.
+
+// SPEC-031 AC7: the value include/config.default.php gives $scramble_key; no key.
+const C2PA_CHECK_LINK_DEFAULT_SCRAMBLE_KEY = 'abcdef123';
+
+/** SPEC-031: the kinds of value, as stored. Body and lens are one kind to an administrator. */
+const C2PA_CHECK_LINK_KINDS = ['serial_body', 'serial_lens', 'signer_certificate'];
+
+/**
+ * SPEC-031 AC7: the key, and an id of it that tells keys apart without
+ * revealing one; null without a usable $scramble_key (unset, blank, or
+ * ResourceSpace's default).
+ *
+ * @return array{key: string, id: string}|null
+ */
+function c2pa_check_link_key(mixed $scrambleKey): ?array
+{
+    if (
+        !is_string($scrambleKey) || trim($scrambleKey) === ''
+        || $scrambleKey === C2PA_CHECK_LINK_DEFAULT_SCRAMBLE_KEY
+    ) {
+        return null;
+    }
+    $key = hash_hmac('sha256', 'c2pa_check linkability', $scrambleKey, true);
+    return ['key' => $key, 'id' => substr(hash_hmac('sha256', 'c2pa_check key id', $key), 0, 8)];
+}
+
+/**
+ * SPEC-031 AC2, AC3: a serial number written one way (upper case, without
+ * white space), or null for what links nothing: not a string or a number,
+ * not UTF-8, only zeros, or without a letter or a digit. A number that
+ * starts with zeros is a number (measured: docs/measurements/2026-12-14-linkability.md).
+ */
+function c2pa_check_link_serial(mixed $value): ?string
+{
+    if (!is_string($value) && !is_int($value) && !is_float($value)) {
+        return null;
+    }
+    $text = preg_replace('/\s+/u', '', (string) $value);
+    if (!is_string($text) || !preg_match('/[\p{L}\p{N}]/u', $text) || preg_match('/^0+$/D', $text)) {
+        return null;
+    }
+    return mb_strtoupper($text, 'UTF-8');
+}
+
+/**
+ * SPEC-031 AC1: the serial numbers among the scan's findings with their
+ * values (c2pa_check_file_found(), c2pa_check_manifest_found()), in the
+ * file and in any manifest; a lens number when its item names a lens,
+ * otherwise a body number.
+ *
+ * @param array<mixed> $found
+ * @return list<array{kind: string, value: string}>
+ */
+function c2pa_check_link_values(array $found): array
+{
+    $values = [];
+    foreach ($found as $finding) {
+        if (
+            !is_array($finding) || ($finding['category'] ?? null) !== 'device_serial'
+            || !is_string($finding['item'] ?? null) || !is_array($finding['values'] ?? null)
+        ) {
+            continue;
+        }
+        $kind = stripos($finding['item'], 'lens') !== false ? 'serial_lens' : 'serial_body';
+        foreach ($finding['values'] as $value) {
+            $serial = c2pa_check_link_serial($value);
+            if ($serial !== null) {
+                $values[] = ['kind' => $kind, 'value' => $serial];
+            }
+        }
+    }
+    return $values;
+}
+
+/**
+ * SPEC-031 AC1: the leaf certificate (DER) of every manifest the verifier
+ * judged, from its evidence(), active and earlier.
+ *
+ * @param array<mixed> $evidence
+ * @return list<array{kind: string, value: string}>
+ */
+function c2pa_check_link_certificates(array $evidence): array
+{
+    $values = [];
+    foreach ($evidence as $entry) {
+        if (!$entry instanceof Provemark\C2paVerifier\Verifier\ManifestEvidence) {
+            continue;
+        }
+        $leaf = $entry->certificates[0] ?? null;
+        if (is_string($leaf) && $leaf !== '') {
+            $values[] = ['kind' => 'signer_certificate', 'value' => $leaf];
+        }
+    }
+    return $values;
+}
+
+/**
+ * SPEC-031 AC1, AC2: the rows to store: per kind and value an HMAC-SHA-256
+ * of the kind and the value under the key, once, in a fixed order. The
+ * values themselves are not in them.
+ *
+ * @param array<mixed>                   $values
+ * @param array{key: string, id: string} $key
+ * @return list<array{kind: string, hash: string, key_id: string}>
+ */
+function c2pa_check_link_rows(array $values, array $key): array
+{
+    $rows = [];
+    foreach ($values as $value) {
+        $kind = is_array($value) ? ($value['kind'] ?? null) : null;
+        $text = is_array($value) ? ($value['value'] ?? null) : null;
+        if (!in_array($kind, C2PA_CHECK_LINK_KINDS, true) || !is_string($text) || $text === '') {
+            continue;
+        }
+        $hash = hash_hmac('sha256', $kind . "\n" . $text, $key['key']);
+        $rows["$kind $hash"] = ['kind' => $kind, 'hash' => $hash, 'key_id' => $key['id']];
+    }
+    ksort($rows, SORT_STRING);
+    return array_values($rows);
+}
