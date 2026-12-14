@@ -3175,3 +3175,37 @@ README are where the disclosure lives.
   the parts are compared in order, so anything c2patool adds besides its
   own part is refused.
 - Decided by Maurice: step 3 (akkoord).
+
+## 2026-12-14 — SPEC-029 step 4: the choice "clean and sign", one original and a collection
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the fifth choice of SPEC-026's setting, saved only while signing
+  works; a user or a share link gets the cleaned copy signed with the
+  organisation's certificate, an administrator the original; a
+  collection as SPEC-027; blocked when signing stops working or fails;
+  nothing left behind. Integration tests first.
+- Produced: `clean_sign` in `c2pa_check_guard_mode`, with
+  `c2pa_check_guard_cleans` where SPEC-027 asked for "clean";
+  `c2pa_check_guard_sign` signs the cleaned copy after AC2's checks without
+  the test signature (signing the copy is that test) and removes the
+  unsigned copy at once; `c2pa_check_settings_to_save` saves the choice only
+  while signing works; the setup page offers it disabled otherwise, with
+  the reason, and says that files to review are blocked when it was chosen
+  and signing stopped working; the state of signing is now read before
+  saving. Three English and Dutch strings for AC1 (the option's label as
+  approved in the spec; the other texts follow in step 5).
+  `tests/unit/CleanSignSettingTest.php` (7 tests) and
+  `tests/integration/sign-download.sh`.
+- Measured: red first: 7 of 7 unit tests, 19 integration checks. Green
+  afterwards, on PHP 8.5 and 8.3. Six unit mutations and five integration
+  mutations (no signing for one original or for a collection, the
+  unsigned copy kept, the state of signing ignored, clean and sign not
+  blocking) all caught. The signed copy a user downloads is, for c2patool
+  on the host, Valid with one manifest, title `image.jpg` or `image.png`,
+  the plugin as generator, the test signer's name, and only
+  `signingCredential.untrusted`; same pixels as the original, none of its
+  personal data. Full check with integration: all checks passed.
+- Reasoned: the choice stays saved when signing stops working, so that
+  files to review are blocked rather than sent as unsigned copies (open
+  question 2).
+- Decided by Maurice: step 4 (akkoord).

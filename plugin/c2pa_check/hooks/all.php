@@ -149,8 +149,9 @@ function HookC2pa_checkAllModifydownloadpath(): void // phpcs:ignore PSR1.Method
 {
     require_once __DIR__ . '/../include/guard.php';
     if (c2pa_check_guard_download_blocked($GLOBALS)) {
-        $copy = c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean'
-            ? c2pa_check_guard_clean_download($GLOBALS) : null;
+        // SPEC-029 AC3: with clean and sign, the copy signed; blocked when that fails
+        $copy = c2pa_check_guard_cleans(c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null))
+            ? c2pa_check_guard_clean_download($GLOBALS, c2pa_check_guard_signs()) : null;
         if ($copy !== null) {
             $GLOBALS['path'] = $copy;
             $GLOBALS['exiftool_write'] = false;
@@ -239,7 +240,7 @@ function HookC2pa_checkAllModifycollectiondownload(): ?array // phpcs:ignore PSR
     $filtered = c2pa_check_guard_filter(
         $GLOBALS['result'] ?? null,
         c2pa_check_guard_collection_states($collection, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)),
-        c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean'
+        c2pa_check_guard_cleans(c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null))
     );
     if ($filtered === null) {
         return null;

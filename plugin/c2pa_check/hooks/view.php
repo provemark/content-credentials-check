@@ -230,7 +230,7 @@ function HookC2pa_checkViewRenderbeforerecorddownload(): void // phpcs:ignore PS
         c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)),
         c2pa_check_guard_administrator(),
         c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
-        c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean'
+        c2pa_check_guard_cleans(c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null))
             && is_string($extension) && c2pa_check_clean_format($extension) !== null
     );
 }

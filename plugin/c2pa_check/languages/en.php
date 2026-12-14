@@ -319,3 +319,8 @@ $lang['c2pa_check_signing_reason_key_readable_by_all'] = 'every user of the serv
 $lang['c2pa_check_signing_reason_key_type'] = 'the certificate\'s key type cannot be used for Content Credentials.';
 $lang['c2pa_check_signing_reason_test_signature'] = 'a test signature failed; check that the key belongs to the '
     . 'certificate.';
+
+// SPEC-029 AC1: the choice clean and sign.
+$lang['c2pa_check_guard_clean_sign'] = 'Clean and sign';
+$lang['c2pa_check_guard_clean_sign_unavailable'] = 'Clean and sign can be chosen only while signing works:';
+$lang['c2pa_check_guard_clean_sign_broken'] = 'Signing no longer works, so files to review are blocked:';

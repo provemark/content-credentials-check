@@ -77,11 +77,17 @@ function c2pa_check_run_tool(array $args, int $seconds): array
  * @param string $webFolder ResourceSpace's folder; the key may not be in it
  * @param string $tempDir   where the test signature is made and removed
  * @param (Closure(list<string>, int): array{status: string, exit: int|null, output: string})|null $run
+ * @param bool $testSignature false for a download, where signing the copy is the test
  * @return array{ok: bool, reason: string, version: ?string, organization: ?string, name: ?string,
  *     until: ?string, alg: ?string}
  */
-function c2pa_check_signing_state(array $config, string $webFolder, string $tempDir, ?Closure $run = null): array
-{
+function c2pa_check_signing_state(
+    array $config,
+    string $webFolder,
+    string $tempDir,
+    ?Closure $run = null,
+    bool $testSignature = true,
+): array {
     require_once __DIR__ . '/process.php';
     $run ??= c2pa_check_run_tool(...);
     $state = ['ok' => false, 'reason' => '', 'version' => null, 'organization' => null, 'name' => null,
@@ -160,7 +166,7 @@ function c2pa_check_signing_state(array $config, string $webFolder, string $temp
         return $fail('key_type');
     }
     $state['alg'] = $alg;
-    if (!c2pa_check_test_signature($tool, $chain, $real, $alg, $state, $tempDir, $run)) {
+    if ($testSignature && !c2pa_check_test_signature($tool, $chain, $real, $alg, $state, $tempDir, $run)) {
         return $fail('test_signature');
     }
     $state['ok'] = true;

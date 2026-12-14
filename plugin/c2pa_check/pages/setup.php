@@ -40,6 +40,13 @@ if (!$c2pa_check_active) {
     $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 }
 
+// SPEC-029 AC2: the paths are set in include/config.php only; the key may not be in ResourceSpace's folder
+$c2pa_check_signing = c2pa_check_signing_state(
+    c2pa_check_signing_config($GLOBALS),
+    dirname(__DIR__, 3),
+    get_temp_dir()
+);
+
 // SPEC-019 AC9, AC10: ResourceSpace has already refused a POST without its CSRF token (include/authenticate.php).
 $c2pa_check_save = c2pa_check_settings_to_save(
     $c2pa_check_active,
@@ -47,7 +54,8 @@ $c2pa_check_save = c2pa_check_settings_to_save(
     $_POST,
     $GLOBALS['c2pa_check_profile'] ?? null,
     $GLOBALS['c2pa_check_unchanged'] ?? null,
-    $GLOBALS['c2pa_check_guard'] ?? null
+    $GLOBALS['c2pa_check_guard'] ?? null,
+    $c2pa_check_signing['ok'] // SPEC-029 AC1
 );
 if ($c2pa_check_save !== null) {
     set_plugin_config('c2pa_check', $c2pa_check_save);
@@ -72,12 +80,6 @@ $c2pa_check_exiftool = c2pa_check_installed_exiftool_version($c2pa_check_result)
 $c2pa_check_exiftool_outdated = $c2pa_check_version === null || $c2pa_check_exiftool === null
     ? 0 : c2pa_check_scan_exiftool_outdated_count($c2pa_check_exiftool);
 $c2pa_check_base = is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/';
-// SPEC-029 AC2: the paths are set in include/config.php only; the key may not be in ResourceSpace's folder
-$c2pa_check_signing = c2pa_check_signing_state(
-    c2pa_check_signing_config($GLOBALS),
-    dirname(__DIR__, 3),
-    get_temp_dir()
-);
 
 $c2pa_check_form = '';
 if ($c2pa_check_active) {
@@ -91,7 +93,8 @@ if ($c2pa_check_active) {
         $c2pa_check_save !== null,
         ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on',
         in_array('strip', $c2pa_check_downloads ?? [], true), // SPEC-025 AC8
-        c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) // SPEC-026 AC1
+        c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null), // SPEC-026 AC1
+        $c2pa_check_signing // SPEC-029 AC1
     );
 }
 

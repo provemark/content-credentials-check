@@ -169,8 +169,13 @@ function c2pa_check_render_scan_status(
  * files then keep their personal data. SPEC-026 AC1: the choice of $guard;
  * AC9: with warn or block, the ways to a file that are not stopped.
  * SPEC-027 AC7: with clean, what it does, and those ways as well.
+ * SPEC-029 AC1: clean and sign can be chosen only while signing works
+ * ($signing, as c2pa_check_signing_state() gives it; not working when null);
+ * otherwise the page says why, and, when it was chosen earlier, that files
+ * to review are blocked.
  *
  * @param array<string, string> $lang
+ * @param array{ok: bool, reason: string}|null $signing
  */
 function c2pa_check_render_profile(
     string $profile,
@@ -181,6 +186,7 @@ function c2pa_check_render_profile(
     bool $unchanged = false,
     bool $removes = false,
     string $guard = 'off',
+    ?array $signing = null,
 ): string {
     require_once __DIR__ . '/levels.php';
 
@@ -193,9 +199,23 @@ function c2pa_check_render_profile(
             . $t('c2pa_check_profile_' . $name) . '</option>';
     }
     $guards = '';
-    foreach (['off', 'warn', 'block', 'clean'] as $name) { // clean: SPEC-027 AC1
-        $guards .= '<option value="' . $name . '"' . ($name === $guard ? ' selected' : '') . '>'
+    $signs = ($signing['ok'] ?? false) === true;
+    $reason = $signing['reason'] ?? 'not_configured';
+    // clean: SPEC-027 AC1; clean_sign: SPEC-029 AC1
+    foreach (['off', 'warn', 'block', 'clean', 'clean_sign'] as $name) {
+        $guards .= '<option value="' . $name . '"' . ($name === $guard ? ' selected' : '')
+            . ($name === 'clean_sign' && !$signs && $guard !== 'clean_sign' ? ' disabled' : '') . '>'
             . $t('c2pa_check_guard_' . $name) . '</option>';
+    }
+    $sign = '';
+    if (!$signs && $guard === 'clean_sign') {
+        $sign = '<p data-c2pa-guard-sign-broken="' . $e($reason) . '"><strong>'
+            . $t('c2pa_check_guard_clean_sign_broken') . '</strong> ' . $t('c2pa_check_signing_reason_' . $reason)
+            . '</p>';
+    } elseif (!$signs) {
+        $sign = '<p data-c2pa-guard-sign-unavailable="' . $e($reason) . '">'
+            . $t('c2pa_check_guard_clean_sign_unavailable') . ' ' . $t('c2pa_check_signing_reason_' . $reason)
+            . '</p>';
     }
     return '<form method="post" action="' . $e($action) . '" class="c2pa-check-profile">' . $tokenHtml
         . '<div class="Question"><label for="c2pa_check_profile">' . $t('c2pa_check_profile') . '</label>'
@@ -212,6 +232,7 @@ function c2pa_check_render_profile(
         . '<div class="Question"><label for="c2pa_check_guard">' . $t('c2pa_check_guard') . '</label>'
         . '<select class="stdwidth" id="c2pa_check_guard" name="c2pa_check_guard">' . $guards . '</select>'
         . '<div class="clearerleft"></div>'
+        . $sign
         . ($guard === 'clean' ? '<p data-c2pa-guard-clean>' . $t('c2pa_check_guard_clean_does') . '</p>' : '')
         . ($guard === 'off' ? '' : '<p data-c2pa-guard-gaps>' . $t('c2pa_check_guard_gaps') . '</p>')
         . '</div>'

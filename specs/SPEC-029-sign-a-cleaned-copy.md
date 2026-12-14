@@ -304,11 +304,11 @@ least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
+| AC1 | `tests/unit/CleanSignSettingTest.php`, `tests/integration/sign-download.sh` | `include/guard.php` (`c2pa_check_guard_mode`, `c2pa_check_guard_cleans`, `c2pa_check_guard_blocks`), `include/levels.php` (`c2pa_check_settings_to_save`), `include/setup_page.php` (`c2pa_check_render_profile`), `pages/setup.php`, `languages/en.php`, `languages/nl.php` |
 | AC2 | `tests/unit/SigningStateTest.php`, `tests/unit/SigningSetupPageTest.php` (group SPEC-029), `tests/integration/signing-setup.sh` | `include/sign.php` (`c2pa_check_signing_config`, `c2pa_check_signing_state`, `c2pa_check_signing_purpose`, `c2pa_check_signing_alg`, `c2pa_check_test_signature`), `include/setup_page.php` (`c2pa_check_render_signing`), `pages/setup.php`, `languages/en.php`, `languages/nl.php`, `docker/Dockerfile` (stage `c2patool`) |
-| AC3                  | —                           | —                    |
-| AC4 | `tests/unit/SignCopyTest.php` (group SPEC-029; the integration test follows in step 4) | `include/sign.php` (`c2pa_check_sign_copy`, `c2pa_check_signed_passes`, `c2pa_check_manifest_fixed`, `c2pa_check_parts`), `include/verification.php` (`c2pa_check_verification_summary`) |
-| AC5 | `tests/unit/SignCopyTest.php` (group SPEC-029; the integration test follows in step 4) | `include/sign.php` (`c2pa_check_sign_copy`, `c2pa_check_run_tool`) |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
+| AC3 | `tests/integration/sign-download.sh` | `include/guard.php` (`c2pa_check_guard_clean_download`, `c2pa_check_guard_copy`, `c2pa_check_guard_sign`), `hooks/all.php` (`HookC2pa_checkAllModifydownloadpath`) |
+| AC4 | `tests/unit/SignCopyTest.php` (group SPEC-029), `tests/integration/sign-download.sh` | `include/sign.php` (`c2pa_check_sign_copy`, `c2pa_check_signed_passes`, `c2pa_check_manifest_fixed`, `c2pa_check_parts`), `include/verification.php` (`c2pa_check_verification_summary`) |
+| AC5 | `tests/unit/SignCopyTest.php` (group SPEC-029), `tests/integration/sign-download.sh` | `include/sign.php` (`c2pa_check_sign_copy`, `c2pa_check_run_tool`) |
+| AC6 | `tests/integration/sign-download.sh` | `include/guard.php` (`c2pa_check_guard_collection_file`), `hooks/all.php` (`HookC2pa_checkAllReplacedownloadfile`, `HookC2pa_checkAllModifycollectiondownload`) |
+| AC7 | `tests/unit/SignCopyTest.php`, `tests/integration/sign-download.sh` | `include/sign.php` (`c2pa_check_sign_copy`), `include/guard.php` (`c2pa_check_guard_copy`) |
 | AC8                  | —                           | —                    |

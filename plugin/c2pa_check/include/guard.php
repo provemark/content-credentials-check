@@ -7,13 +7,25 @@ declare(strict_types=1);
 
 /**
  * AC1: the setting, "off" for anything that is not "warn", "block" or, from
- * SPEC-027, "clean".
+ * SPEC-027, "clean", or, from SPEC-029, "clean_sign".
  *
- * @return 'off'|'warn'|'block'|'clean'
+ * @return 'off'|'warn'|'block'|'clean'|'clean_sign'
  */
 function c2pa_check_guard_mode(mixed $setting): string
 {
-    return $setting === 'warn' || $setting === 'block' || $setting === 'clean' ? $setting : 'off';
+    return in_array($setting, ['warn', 'block', 'clean', 'clean_sign'], true) ? $setting : 'off';
+}
+
+/** SPEC-029 AC1: whether the mode sends a cleaned copy (SPEC-027), signed or not. */
+function c2pa_check_guard_cleans(string $mode): bool
+{
+    return $mode === 'clean' || $mode === 'clean_sign';
+}
+
+/** SPEC-029: whether the setting is "clean and sign". */
+function c2pa_check_guard_signs(): bool
+{
+    return c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean_sign';
 }
 
 /**
@@ -141,8 +153,11 @@ function c2pa_check_guard_administrator(): bool
  */
 function c2pa_check_guard_blocks(): bool
 {
-    return in_array(c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null), ['block', 'clean'], true)
-        && !c2pa_check_guard_administrator();
+    return in_array(
+        c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null),
+        ['block', 'clean', 'clean_sign'],
+        true
+    ) && !c2pa_check_guard_administrator();
 }
 
 /**
@@ -150,23 +165,26 @@ function c2pa_check_guard_blocks(): bool
  * to send ($path, of extension $ext), in ResourceSpace's temporary folder;
  * removed at the end of the request, also when the download is broken off
  * (ResourceSpace does not remove it: docs/measurements/2026-12-12-cleaned-copy.md).
- * Null when no copy passes (AC4).
+ * Null when no copy passes (AC4). SPEC-029 AC3: with $sign, the copy signed
+ * with the organisation's certificate; null when that fails (AC5).
  *
  * @param array<array-key, mixed> $globals
  */
-function c2pa_check_guard_clean_download(array $globals): ?string
+function c2pa_check_guard_clean_download(array $globals, bool $sign = false): ?string
 {
     $path = $globals['path'] ?? null;
     $extension = $globals['ext'] ?? null;
-    return is_string($path) && is_string($extension) ? c2pa_check_guard_copy($path, $extension) : null;
+    return is_string($path) && is_string($extension) ? c2pa_check_guard_copy($path, $extension, $sign) : null;
 }
 
 /**
  * SPEC-027 AC2, AC5: a checked copy of $path in ResourceSpace's temporary
  * folder, removed at the end of the request if it is still there; null when
- * no copy passes (AC4).
+ * no copy passes (AC4). SPEC-029 AC3, AC5: with $sign, the copy signed with
+ * the organisation's certificate, and the copy itself removed at once; null
+ * when signing does not work or fails.
  */
-function c2pa_check_guard_copy(string $path, string $extension): ?string
+function c2pa_check_guard_copy(string $path, string $extension, bool $sign = false): ?string
 {
     require_once __DIR__ . '/clean.php';
 
@@ -176,6 +194,11 @@ function c2pa_check_guard_copy(string $path, string $extension): ?string
         return null;
     }
     $copy = c2pa_check_clean_copy($path, $extension, get_temp_dir(), $exiftool, $identify);
+    if ($copy !== null && $sign) {
+        $cleaned = $copy;
+        $copy = c2pa_check_guard_sign($cleaned, $extension, $exiftool, $identify);
+        unlink($cleaned);
+    }
     if ($copy !== null) {
         register_shutdown_function(static function () use ($copy): void {
             if (is_file($copy)) {
@@ -184,6 +207,23 @@ function c2pa_check_guard_copy(string $path, string $extension): ?string
         });
     }
     return $copy;
+}
+
+/**
+ * SPEC-029 AC1, AC3, AC5: the cleaned copy signed with the configured
+ * certificate, in ResourceSpace's temporary folder; null when signing does
+ * not work (AC2's checks, without the test signature: signing the copy is
+ * one) or the signed copy fails AC4.
+ */
+function c2pa_check_guard_sign(string $copy, string $extension, string $exiftool, string $identify): ?string
+{
+    require_once __DIR__ . '/sign.php';
+
+    $config = c2pa_check_signing_config($GLOBALS);
+    $state = c2pa_check_signing_state($config, dirname(__DIR__, 3), get_temp_dir(), null, false);
+    return $state['ok']
+        ? c2pa_check_sign_copy($copy, $extension, get_temp_dir(), $config, $exiftool, $identify)
+        : null;
 }
 
 /** A resource number from ResourceSpace (an int, or digits); 0 when it is none. */
@@ -251,7 +291,7 @@ function c2pa_check_guard_collection_file(mixed $resource, mixed $size, mixed $e
     require_once __DIR__ . '/levels.php';
 
     $ref = c2pa_check_guard_ref(is_array($resource) ? ($resource['ref'] ?? null) : null);
-    $clean = c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean';
+    $clean = c2pa_check_guard_cleans(c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null));
     if ($ref === 0 || ($size !== '' && $exists !== false && !$clean) || !c2pa_check_guard_blocks()) {
         return null;
     }
@@ -260,7 +300,11 @@ function c2pa_check_guard_collection_file(mixed $resource, mixed $size, mixed $e
     }
     $extension = is_array($resource) ? ($resource['file_extension'] ?? null) : null;
     if ($clean && $size === '' && is_string($extension)) {
-        $copy = c2pa_check_guard_copy(get_resource_path($ref, true, '', false, $extension), $extension);
+        $copy = c2pa_check_guard_copy(
+            get_resource_path($ref, true, '', false, $extension),
+            $extension,
+            c2pa_check_guard_signs()
+        );
         if ($copy !== null) {
             return $copy;
         }

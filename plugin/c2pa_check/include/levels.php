@@ -124,6 +124,7 @@ function c2pa_check_settings_to_save(
     mixed $profile,
     mixed $unchanged,
     mixed $guard = null,
+    bool $canSign = false,
 ): ?array {
     require_once __DIR__ . '/guard.php';
 
@@ -132,7 +133,9 @@ function c2pa_check_settings_to_save(
     $asked = $posted['c2pa_check_unchanged'] ?? null;
     $newUnchanged = $post && in_array($asked, ['on', 'off'], true) ? $asked : null;
     $asked = $posted['c2pa_check_guard'] ?? null;
-    $newGuard = $post && in_array($asked, ['off', 'warn', 'block', 'clean'], true) ? $asked : null;
+    // SPEC-029 AC1: clean and sign only while signing works
+    $choices = $canSign ? ['off', 'warn', 'block', 'clean', 'clean_sign'] : ['off', 'warn', 'block', 'clean'];
+    $newGuard = $post && in_array($asked, $choices, true) ? $asked : null;
     if ($newProfile === null && $newUnchanged === null && $newGuard === null) {
         return null;
     }
