@@ -234,6 +234,8 @@ function c2pa_check_render_profile(
         . '<div class="clearerleft"></div>'
         . $sign
         . ($guard === 'clean' ? '<p data-c2pa-guard-clean>' . $t('c2pa_check_guard_clean_does') . '</p>' : '')
+        . ($guard === 'clean_sign' && $signs // SPEC-029 AC8
+            ? '<p data-c2pa-guard-clean-sign>' . $t('c2pa_check_guard_clean_sign_does') . '</p>' : '')
         . ($guard === 'off' ? '' : '<p data-c2pa-guard-gaps>' . $t('c2pa_check_guard_gaps') . '</p>')
         . '</div>'
         . '<div class="Question"><input type="submit" value="' . $t('save') . '">'

@@ -4,7 +4,8 @@
 # download of one original of a file to review as a cleaned copy signed
 # with the configured certificate, by a user and through a share link
 # (AC3); blocked when signing stops working or fails (AC1, AC5); a
-# collection's zip with signed copies (AC6); nothing left behind (AC7).
+# collection's zip with signed copies (AC6); nothing left behind (AC7);
+# what the resource page and the setup page say (AC8).
 #
 # The test signer is made on the host, its names marked TEST, and copied
 # into the container outside the web folder; the paths are temporary
@@ -255,6 +256,37 @@ configure /usr/local/bin/no-such-c2patool
 check "AC5 c2patool missing: blocked" eq "$(get "$user_jar" "$r_high" jpg)" "403 blocked-page"
 configure "$tool"
 check "AC5 working again: signed" eq "$(get "$user_jar" "$r_high" jpg)" "200 signed"
+
+# --- AC8: what the user and the administrator read ---
+# warning <cookie-jar|-> <resource> [extra query]: the line above the download options of the resource page
+warning() {
+    local jar=()
+    [ "$1" != - ] && jar=(-b "$1")
+    curl -s ${jar[@]+"${jar[@]}"} -o "$tmp/view.html" "$rs_url/pages/view.php?ref=$2${3:-}"
+    grep -q 'id="RecordDownloadTabContainer"' "$tmp/view.html" || { echo no-page; return; }
+    grep -oE 'data-c2pa-download-warning="[a-z-]+"' "$tmp/view.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none
+}
+signed_en='This file is downloaded as a copy without personal data in its metadata, with Content Credentials of C2PA_ResourceSpace TEST.'
+check "AC8 user: the resource page says the original is a signed copy" eq "$(warning "$user_jar" "$r_high")" "signed"
+check "AC8 ... naming the organisation in the certificate" grep -qF "$signed_en" "$tmp/view.html"
+check "AC8 ... in Dutch" grep -qF \
+    'Dit bestand wordt gedownload als kopie zonder persoonsgegevens in de metadata, met Content Credentials van C2PA_ResourceSpace TEST.' \
+    <<< "$(curl -s -b "$user_jar" "$rs_url/pages/view.php?ref=$r_high&language=nl")"
+check "AC8 share link made by an administrator: the same" eq "$(warning - "$r_high" "&k=$key")" "signed"
+check "AC8 user: a file that is clear, nothing" eq "$(warning "$user_jar" "$r_clear")" "none"
+check "AC8 administrator: the warning of block" eq "$(warning "$admin_jar" "$r_high")" "to-review"
+docker exec "$rs_app" chmod 644 "$keys/org.key"
+check "AC8 signing does not work: the user is told the file is blocked" eq "$(warning "$user_jar" "$r_high")" "to-review"
+docker exec "$rs_app" chmod 600 "$keys/org.key"
+setup_en='With Clean and sign, files are cleaned as with Clean and then signed with the certificate below. The copy does not refer to the original. With a test or self-made certificate, everyone who checks the file sees an unknown signer.'
+curl -s -b "$admin_jar" -o "$tmp/setup.html" "$setup_url"
+check "AC8 the setup page says what clean and sign does" grep -qF "<p data-c2pa-guard-clean-sign>$setup_en</p>" "$tmp/setup.html"
+check "AC8 ... and names the ways not stopped" grep -q 'data-c2pa-guard-gaps' "$tmp/setup.html"
+check "AC8 ... with the certificate below it" python3 -I -c 'import sys; h = open(sys.argv[1]).read()
+s, c = h.find("data-c2pa-guard-clean-sign"), h.find("<h2>Signing cleaned copies</h2>")
+sys.exit(0 if 0 <= s < c else 1)' "$tmp/setup.html"
+check "AC8 ... in Dutch" grep -qF '<p data-c2pa-guard-clean-sign>Met Opschonen en ondertekenen worden bestanden opgeschoond' \
+    <<< "$(curl -s -b "$admin_jar" "$setup_url?language=nl")"
 
 # --- AC6: a collection ---
 rs_sql "UPDATE resource_type_field SET read_only = 0 WHERE ref = 29"

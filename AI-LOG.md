@@ -3209,3 +3209,32 @@ README are where the disclosure lives.
   files to review are blocked rather than sent as unsigned copies (open
   question 2).
 - Decided by Maurice: step 4 (akkoord).
+
+## 2026-12-14 — SPEC-029 step 5: the texts; SPEC-029 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the texts of AC8 in the words approved in the spec, and the
+  section on signing moved below the setting on the setup page, because
+  the approved text speaks of "the certificate below".
+- Produced: the resource page tells a user and a share link that the
+  original is downloaded as a copy "with Content Credentials of" the
+  organisation in the certificate (its name when it has none); when
+  signing does not work it warns as with block. The setup page, with
+  clean and sign, says what it does, that the copy does not refer to the
+  original, and that a test or self-made certificate shows an unknown
+  signer; the section on signing now follows the setting. README: the
+  choice, what it needs (c2patool, chain and key, the paths in
+  `include/config.php`), its limits and who sees the certificate's names.
+  `tests/unit/CleanSignTextsTest.php` (5 tests) and an AC8 part in
+  `tests/integration/sign-download.sh`. SPEC-029 status implemented,
+  traceability filled.
+- Measured: red first: 4 of 5 unit tests, 8 integration checks. Green
+  afterwards. Three unit mutations and two integration mutations (the
+  resource page still promising a signed copy when signing does not work;
+  never naming the organisation) caught. Full check with integration: all
+  checks passed.
+- Reasoned: the resource page checks signing without the test signature,
+  so that it does not promise a signed copy of a file that will be
+  blocked, and stays quick.
+- Decided by Maurice: step 5, and the section on signing below the
+  setting (akkoord).

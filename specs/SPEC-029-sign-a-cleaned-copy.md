@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-14                      |
 | Supersedes | —                                                 |
@@ -311,4 +311,4 @@ least one test; every source file maps back to this spec.
 | AC5 | `tests/unit/SignCopyTest.php` (group SPEC-029), `tests/integration/sign-download.sh` | `include/sign.php` (`c2pa_check_sign_copy`, `c2pa_check_run_tool`) |
 | AC6 | `tests/integration/sign-download.sh` | `include/guard.php` (`c2pa_check_guard_collection_file`), `hooks/all.php` (`HookC2pa_checkAllReplacedownloadfile`, `HookC2pa_checkAllModifycollectiondownload`) |
 | AC7 | `tests/unit/SignCopyTest.php`, `tests/integration/sign-download.sh` | `include/sign.php` (`c2pa_check_sign_copy`), `include/guard.php` (`c2pa_check_guard_copy`) |
-| AC8                  | —                           | —                    |
+| AC8 | `tests/unit/CleanSignTextsTest.php`, `tests/integration/sign-download.sh` | `include/guard.php` (`c2pa_check_render_guard_warning`, `c2pa_check_guard_signer`), `hooks/view.php` (`HookC2pa_checkViewRenderbeforerecorddownload`), `include/setup_page.php` (`c2pa_check_render_profile`), `pages/setup.php`, `languages/en.php`, `languages/nl.php`, `README.md` |

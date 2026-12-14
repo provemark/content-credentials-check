@@ -22,6 +22,29 @@ function c2pa_check_guard_cleans(string $mode): bool
     return $mode === 'clean' || $mode === 'clean_sign';
 }
 
+/**
+ * SPEC-029 AC8: for the resource page with clean and sign, the organisation
+ * in the certificate (its name when it has no organisation); null when
+ * signing does not work, so that the page warns as with block. AC2's checks
+ * without the test signature.
+ */
+function c2pa_check_guard_signer(): ?string
+{
+    require_once __DIR__ . '/sign.php';
+
+    $state = c2pa_check_signing_state(
+        c2pa_check_signing_config($GLOBALS),
+        dirname(__DIR__, 3),
+        get_temp_dir(),
+        null,
+        false
+    );
+    if (!$state['ok']) {
+        return null;
+    }
+    return ($state['organization'] ?? '') !== '' ? (string) $state['organization'] : (string) $state['name'];
+}
+
 /** SPEC-029: whether the setting is "clean and sign". */
 function c2pa_check_guard_signs(): bool
 {
@@ -114,11 +137,18 @@ function c2pa_check_guard_resource(int $ref, string $profile): string
  * clear. Only an administrator reads that the file has not been reviewed.
  * SPEC-027 AC7: with $copy (clean, a format that can be cleaned, not an
  * administrator), that the original is downloaded as a copy instead.
+ * SPEC-029 AC8: with $signer as well (clean and sign, signing works), that
+ * the copy has the Content Credentials of that organisation.
  *
  * @param array<string, string> $lang
  */
-function c2pa_check_render_guard_warning(string $state, bool $administrator, array $lang, bool $copy = false): string
-{
+function c2pa_check_render_guard_warning(
+    string $state,
+    bool $administrator,
+    array $lang,
+    bool $copy = false,
+    ?string $signer = null,
+): string {
     $key = match ($state) {
         'to_review' => $administrator ? 'c2pa_check_guard_admin' : 'c2pa_check_guard_user',
         'not_checked' => 'c2pa_check_guard_not_checked',
@@ -128,11 +158,13 @@ function c2pa_check_render_guard_warning(string $state, bool $administrator, arr
         return '';
     }
     $kind = $state === 'to_review' ? 'to-review' : 'not-checked';
+    $text = $lang[$key] ?? $key;
     if ($copy && !$administrator) {
-        [$key, $kind] = ['c2pa_check_guard_copy', 'copy'];
+        [$key, $kind] = $signer === null ? ['c2pa_check_guard_copy', 'copy'] : ['c2pa_check_guard_signed', 'signed'];
+        $text = str_replace('%s', $signer ?? '', $lang[$key] ?? $key);
     }
     return '<div class="c2pa-check-download-warning" data-c2pa-download-warning="' . $kind . '"><p><strong>'
-        . htmlspecialchars($lang[$key] ?? $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+        . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
         . '</strong></p></div>';
 }
 

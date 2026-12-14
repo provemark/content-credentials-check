@@ -102,7 +102,6 @@ include __DIR__ . '/../../../include/header.php';
 echo '<div class="BasicsBox">'
     . '<h1>' . escape($c2pa_check_lang['c2pa_check_title'] ?? 'c2pa_check_title') . '</h1>'
     . c2pa_check_render_environment($c2pa_check_result, $c2pa_check_lang)
-    . c2pa_check_render_signing($c2pa_check_signing, $c2pa_check_lang)
     . c2pa_check_render_downloads(
         $c2pa_check_downloads,
         $c2pa_check_lang,
@@ -116,5 +115,7 @@ echo '<div class="BasicsBox">'
         $c2pa_check_exiftool_outdated
     )
     . $c2pa_check_form
+    // SPEC-029 AC8: below the choice, whose text speaks of "the certificate below"
+    . c2pa_check_render_signing($c2pa_check_signing, $c2pa_check_lang)
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';

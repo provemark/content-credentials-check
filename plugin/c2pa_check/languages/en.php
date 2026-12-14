@@ -324,3 +324,10 @@ $lang['c2pa_check_signing_reason_test_signature'] = 'a test signature failed; ch
 $lang['c2pa_check_guard_clean_sign'] = 'Clean and sign';
 $lang['c2pa_check_guard_clean_sign_unavailable'] = 'Clean and sign can be chosen only while signing works:';
 $lang['c2pa_check_guard_clean_sign_broken'] = 'Signing no longer works, so files to review are blocked:';
+
+// SPEC-029 AC8: the resource page and the setup page with clean and sign.
+$lang['c2pa_check_guard_signed'] = 'This file is downloaded as a copy without personal data in its metadata, with '
+    . 'Content Credentials of %s.';
+$lang['c2pa_check_guard_clean_sign_does'] = 'With Clean and sign, files are cleaned as with Clean and then signed '
+    . 'with the certificate below. The copy does not refer to the original. With a test or self-made certificate, '
+    . 'everyone who checks the file sees an unknown signer.';

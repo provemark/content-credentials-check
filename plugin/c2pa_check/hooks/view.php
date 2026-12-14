@@ -226,11 +226,21 @@ function HookC2pa_checkViewRenderbeforerecorddownload(): void // phpcs:ignore PS
 
     $resource = $GLOBALS['resource'] ?? null; // get_resource_data() on pages/view.php
     $extension = is_array($resource) ? ($resource['file_extension'] ?? null) : null;
+    $state = c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null));
+    $administrator = c2pa_check_guard_administrator();
+    $copy = c2pa_check_guard_cleans(c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null))
+        && is_string($extension) && c2pa_check_clean_format($extension) !== null;
+    // SPEC-029 AC8: with clean and sign, the organisation; when signing does not work, the file is blocked
+    $signer = null;
+    if ($copy && $state !== 'clear' && !$administrator && c2pa_check_guard_signs()) {
+        $signer = c2pa_check_guard_signer();
+        $copy = $signer !== null;
+    }
     echo c2pa_check_render_guard_warning(
-        c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)),
-        c2pa_check_guard_administrator(),
+        $state,
+        $administrator,
         c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
-        c2pa_check_guard_cleans(c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null))
-            && is_string($extension) && c2pa_check_clean_format($extension) !== null
+        $copy,
+        $signer
     );
 }

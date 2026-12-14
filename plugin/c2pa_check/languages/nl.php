@@ -343,3 +343,11 @@ $lang['c2pa_check_guard_clean_sign_unavailable'] = 'Opschonen en ondertekenen ka
     . 'ondertekenen werkt:';
 $lang['c2pa_check_guard_clean_sign_broken'] = 'Ondertekenen werkt niet meer, dus te beoordelen bestanden worden '
     . 'geblokkeerd:';
+
+// SPEC-029 AC8: the resource page and the setup page with clean and sign.
+$lang['c2pa_check_guard_signed'] = 'Dit bestand wordt gedownload als kopie zonder persoonsgegevens in de metadata, '
+    . 'met Content Credentials van %s.';
+$lang['c2pa_check_guard_clean_sign_does'] = 'Met Opschonen en ondertekenen worden bestanden opgeschoond zoals bij '
+    . 'Opschonen en daarna ondertekend met het certificaat hieronder. De kopie verwijst niet naar het origineel. '
+    . 'Met een test- of zelfgemaakt certificaat ziet iedereen die het bestand controleert een onbekende '
+    . 'ondertekenaar.';

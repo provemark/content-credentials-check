@@ -9,8 +9,9 @@ setting of ResourceSpace. It stores its findings, and which resources have
 been reviewed, in three tables of its own, and three settings of its own:
 the profile, unchanged downloads, and what happens to downloads of files
 that have not been reviewed. When an administrator chooses so, a user
-downloads a cleaned copy of a file instead of the original; the original
-in the filestore stays as it is.
+downloads a cleaned copy of a file instead of the original, if so chosen
+signed with the organisation's own certificate; the original in the
+filestore stays as it is.
 
 **Status:** version 0.1, in development, not yet released. Tested with
 ResourceSpace 11.0 (SVN r30336) on Linux.
@@ -88,7 +89,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     it is stored, without ResourceSpace writing or removing metadata in it,
     so its Content Credentials stay valid; also in a collection's download.
   - *Downloads of files with personal data of level High that have not been
-    reviewed*: off (the default), warn, block or clean. Warn puts a line
+    reviewed*: off (the default), warn, block, clean, or clean and sign.
+    Warn puts a line
     above the download options of the resource page. Block refuses the
     original to users and share links, and leaves such files out of a
     collection's download; administrators still get them. Clean sends
@@ -100,7 +102,15 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     the download; when it does not pass, the file is blocked. JPEG, PNG,
     WebP and TIFF of one page can be cleaned; other files are blocked.
     The page of a collection's download says how many files are copies and
-    how many are left out.
+    how many are left out. Clean and sign does the same and then signs the
+    copy with the organisation's certificate, as a new manifest that holds
+    only the plugin as its maker, the title `image.<ext>`, an action
+    "opened" and the hard binding; the plugin checks the signed copy again
+    (valid, signed by that certificate, nothing else in the manifest,
+    nothing found, the same parts and pixels) before it is sent, and
+    blocks the file when signing fails. It can be chosen only while
+    signing works; the setup page shows whether it does, and the
+    certificate's organisation, name and end date.
 - When a resource is deleted, its rows are deleted too.
 
 ## Requirements
@@ -108,8 +118,20 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
 - ResourceSpace 11.0.
 - PHP 8.3 or newer, with the `openssl` and `mbstring` extensions.
 - ExifTool, configured in ResourceSpace (`$exiftool_path`).
-- For *clean* only: ImageMagick's `identify`, as ResourceSpace already uses
-  it.
+- For *clean* and *clean and sign*: ImageMagick's `identify`, as
+  ResourceSpace already uses it.
+- For *clean and sign* only: c2patool 0.29.0 or newer, a certificate chain
+  for signing Content Credentials and its private key, outside
+  ResourceSpace's folder and not readable by every user of the server.
+  Their paths are set in `include/config.php`, never on a web page:
+
+  ```php
+  $c2pa_check_c2patool = '/usr/local/bin/c2patool';
+  $c2pa_check_sign_chain = '/etc/c2pa/organisation-chain.pem';
+  $c2pa_check_sign_key = '/etc/c2pa/organisation.key';
+  ```
+
+  The plugin passes the key's path to c2patool and never reads the key.
 - ResourceSpace's cron job running, for resources that were there before
   the plugin.
 - Linux or another POSIX system. On Windows the plugin has not been tested,
@@ -173,15 +195,19 @@ operational. The plugin is active for all user groups or none.
 - After a verifier update, ResourceSpace's cron job checks every resource
   again once, after the resources that were never checked; after an
   ExifTool update it reads every file's metadata again once, last.
-- **Downloads are not stopped everywhere.** Warn, block and clean do not
+- **Downloads are not stopped everywhere.** Warn, block, clean, and clean
+  and sign do not
   reach: the file's address in the filestore, the API when
   `$hide_real_filepath` is off, alternative files in a collection, IIIF,
   and other plugins. Only the web server can close the first. Previews and
   other sizes are not cleaned; in a collection's download they are left
-  out with block and clean.
+  out with block, clean, and clean and sign.
 - **A cleaned copy keeps what is in the picture itself** (a face, a number
   plate, a name on a sign), and loses its Content Credentials: whoever
-  receives it cannot see where it came from.
+  receives it cannot see where it came from. A signed copy has the
+  organisation's Content Credentials instead of the original's, and does
+  not refer to the original. With a test or self-made certificate,
+  everyone who checks it sees an unknown signer.
 - Strings are in English and Dutch.
 
 ## Privacy
@@ -191,6 +217,8 @@ file metadata"), never the value itself, and are shown to administrators
 only. There is one exception: the organisation and name of the signer are
 copied from the certificate into the database, for as long as the resource
 exists, and shown to administrators only. That can be a person's name.
+Everyone who receives a copy signed with *clean and sign* sees the
+organisation and name in the organisation's certificate.
 The plugin also stores which ResourceSpace user marked a resource as
 reviewed, and when; administrators see that on the resource's page.
 Deactivating the plugin leaves its tables in place. Nothing is written to
