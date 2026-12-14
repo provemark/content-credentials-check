@@ -34,7 +34,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     such as a thumbnail, also of an earlier version in the Content
     Credentials, data after the end of a JPEG, PNG or WebP image, such as
     the video of a motion photo, the name of an earlier file, identity
-    assertion) and where: in the file metadata, in the
+    assertion, the name of an earlier signer, the text of a recorded
+    action) and where: in the file metadata, in the
     Content Credentials (also in the metadata assertions that replace
     `stds.exif`), or in those of an ingredient. Only the kind and the place are stored and
     shown here, never the value;

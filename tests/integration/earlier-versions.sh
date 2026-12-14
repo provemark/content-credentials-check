@@ -110,8 +110,9 @@ curl -s -b "$admin_jar" -o "$tmp/report.html" "$rs_url/plugins/c2pa_check/pages/
 curl -s -b "$admin_jar" -o "$tmp/report.csv" "$rs_url/plugins/c2pa_check/pages/report.php?format=csv"
 check "AC4 report: a file_name row" has "$tmp/report.html" 'data-count="file_name-credentials"'
 check "AC4 report: the English wording" has "$tmp/report.html" 'Name of an earlier file'
-check "AC4 CSV: I with both categories" \
-    grep -q "^$i,valid,embedded_image:manifest+ingredient_manifest;file_name:ingredient_manifest," "$tmp/report.csv"
+i_csv="embedded_image:manifest+ingredient_manifest;file_name:ingredient_manifest"
+i_csv="$i_csv;earlier_signer:ingredient_manifest" # SPEC-028 amendment 2
+check "AC4 CSV: I with its categories" grep -q "^$i,valid,$i_csv," "$tmp/report.csv"
 
 # --- AC7: no values ---
 check "AC7 no title, file name or reference stored" no_values "$(row_text "$i")"

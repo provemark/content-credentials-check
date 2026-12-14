@@ -24,6 +24,8 @@ const C2PA_CHECK_PROFILES = [
         'after_image' => 'medium', // SPEC-021
         'file_name' => 'low',
         'identity' => 'high',
+        'earlier_signer' => 'medium', // SPEC-028
+        'action_text' => 'low', // SPEC-028
     ],
     'source' => [
         'location' => 'high',
@@ -38,6 +40,8 @@ const C2PA_CHECK_PROFILES = [
         'after_image' => 'high', // SPEC-021
         'file_name' => 'medium',
         'identity' => 'high',
+        'earlier_signer' => 'high', // SPEC-028
+        'action_text' => 'medium', // SPEC-028
     ],
 ];
 

@@ -30,7 +30,7 @@ deleted = int(sys.argv[1])
 choice = sys.argv[2]
 pairs = lambda text: {(c, p) for part in text.split(";") if part for c, w in [part.split(":")] for p in w.split("+")}
 cats = ["location", "place", "device_serial", "person_name", "depicted_person", "contact", "rights", "maker_note", "embedded_image",
-        "after_image", "file_name", "identity"]  # rights: SPEC-003 amendment 1; maker_note, embedded_image: SPEC-014; file_name: SPEC-015; place, depicted_person: SPEC-017; after_image: SPEC-021
+        "after_image", "file_name", "identity", "earlier_signer", "action_text"]  # rights: SPEC-003 amendment 1; maker_note, embedded_image: SPEC-014; file_name: SPEC-015; place, depicted_person: SPEC-017; after_image: SPEC-021; earlier_signer, action_text: SPEC-028
 places_order = ["file", "manifest", "ingredient_manifest"]
 verdicts = ["trusted", "valid", "expired", "invalid", "none", "unsupported", "error"]  # expired: SPEC-013
 out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
@@ -38,8 +38,8 @@ out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
        "map": 0, "level": {"high": 0, "medium": 0, "low": 0}, "list": []}
 # SPEC-019: profile General, highest first
 by_level = [("high", {"location", "depicted_person", "contact", "identity"}),
-            ("medium", {"place", "device_serial", "person_name", "embedded_image", "after_image"}),
-            ("low", {"rights", "maker_note", "file_name"})]
+            ("medium", {"place", "device_serial", "person_name", "embedded_image", "after_image", "earlier_signer"}),
+            ("low", {"rights", "maker_note", "file_name", "action_text"})]
 def num(s):
     try: float(s); return s.strip() != ""
     except ValueError: return False

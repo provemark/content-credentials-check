@@ -6,7 +6,8 @@
 # ingredient's manifest, with rules version 7; no name or text is stored or
 # logged; the stored original is unchanged. Fixture L (fixture I signed again with the
 # parent's ingredient thumbnail redacted) gives no ingredient thumbnail at
-# the earlier version (AC4).
+# the earlier version (AC4). The panel (English and Dutch, administrators
+# only), the report, the CSV, search and the values page show them (AC5).
 #
 # Usage: tests/integration/earlier-signers.sh
 # Leaves behind: the uploaded test resources and their rows. The plugin ends
@@ -29,6 +30,7 @@ pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
 check() { local name="$1"; shift; if "$@"; then pass "$name"; else fail "$name"; fi; }
 eq() { [ "$1" = "$2" ]; }
+not() { ! "$@"; }
 
 cleanup() {
     rs_set_plugin "$admin_jar" deactivate "$plugin"
@@ -88,6 +90,63 @@ done
 check "AC5 K action_text at the ingredient's manifest" has_finding "$(pcol "$k" findings)" \
     '{"category":"action_text","where":"ingredient_manifest","item":"action.description"}'
 check "AC5 K the active signer is no finding" eq "$(pcol "$k" findings | grep -c '"earlier_signer","where":"manifest"')" 0
+
+# --- AC5: fixture K, the pages ---
+view() { curl -s -b "$1" -o "$tmp/$2" "$rs_url/pages/view.php?ref=$k&language=$3"; }
+view "$admin_jar" view-en.html en
+view "$admin_jar" view-nl.html nl
+view "$user_jar" view-user.html en
+item() { # $1 file, $2 category, $3 text, $4 level
+    grep -qF "<li data-category=\"$2\"><strong>$3</strong>: " "$tmp/$1" \
+        && grep -qE "<li data-category=\"$2\">[^<]*<strong>[^<]*</strong>: [^<]*<span class=\"c2pa-check-level\" data-c2pa-level=\"$4\">" "$tmp/$1"
+}
+check "AC5 panel: the earlier signer, medium" item view-en.html earlier_signer 'Name of an earlier signer (can be a person)' medium
+check "AC5 panel: the action text, low" item view-en.html action_text 'Text in a recorded action (may contain a name)' low
+check "AC5 panel: the advice" grep -qF 'Check whether this name may be passed on.' "$tmp/view-en.html"
+check "AC5 panel in Dutch: the earlier signer" \
+    item view-nl.html earlier_signer 'Naam van een eerdere ondertekenaar (kan een persoon zijn)' medium
+check "AC5 panel in Dutch: the action text" \
+    item view-nl.html action_text 'Tekst bij een vastgelegde bewerking (kan een naam bevatten)' low
+check "AC5 panel in Dutch: the advice" grep -qF 'Bekijk de tekst via Waarden bekijken.' "$tmp/view-nl.html"
+check "AC5 user: the verdict panel" grep -q 'data-c2pa-status=' "$tmp/view-user.html"
+check "AC5 user: nothing of the findings" not grep -q 'earlier_signer\|action_text\|earlier signer' "$tmp/view-user.html"
+
+report_url="$rs_url/plugins/$plugin/pages/report.php"
+curl -s -b "$admin_jar" -o "$tmp/report.html" "$report_url?language=en"
+curl -s -b "$admin_jar" -o "$tmp/report.csv" "$report_url?format=csv"
+stored() {
+    rs_sql "SELECT COUNT(*) FROM c2pa_check_privacy p JOIN resource r ON r.ref = p.resource
+        WHERE p.findings LIKE '%\"$1\"%' AND r.archive <> 3 AND r.ref > 0"
+}
+for category in earlier_signer action_text; do
+    n="$(stored "$category")"
+    check "AC5 report: $n resources with $category" \
+        grep -qF "data-count=\"$category-credentials\">$n<" "$tmp/report.html"
+done
+check "AC5 CSV: K with both" \
+    grep -qE "^$k,valid,[^,]*earlier_signer:ingredient_manifest;action_text:ingredient_manifest," "$tmp/report.csv"
+found() { # $1 search; whether K is on the first page, newest first
+    curl -s -b "$admin_jar" -o "$tmp/search.html" \
+        "$rs_url/pages/search.php?search=$1&order_by=resourceid&sort=DESC&display=list"
+    grep -qE "ResourceShell${k}[^0-9]" "$tmp/search.html"
+}
+check "AC5 search: the kind earlier_signer finds K" found '%21c2pakind%3Aearlier_signer'
+check "AC5 search: the kind action_text finds K" found '%21c2pakind%3Aaction_text'
+
+form_token() {
+    tr '\n' ' ' < "$1" | sed -nE 's/.*pages\/values.php"[^>]*>[^>]*name="CSRFToken" value="([^"]*)".*/\1/p'
+}
+token="$(form_token "$tmp/view-en.html")"
+check "AC5 values: the form has ResourceSpace's token" test -n "$token"
+curl -s -b "$admin_jar" -o "$tmp/values.html" --data-urlencode "CSRFToken=$token" -d "ref=$k" \
+    "$rs_url/plugins/$plugin/pages/values.php?language=en"
+check "AC5 values: the earlier signer's name" \
+    grep -qF '<dt>signer.name</dt><dd><bdi>Test Person (fictitious) - TEST, not trusted</bdi></dd>' "$tmp/values.html"
+check "AC5 values: the action text" \
+    grep -qF '<dt>action.description</dt><dd><bdi>Retouched for Test Person (fictitious)</bdi></dd>' "$tmp/values.html"
+for f in report.html report.csv view-user.html; do
+    check "AC8 $f: no name or text" no_values "$(cat "$tmp/$f")"
+done
 
 # --- AC4: fixture L, the parent's ingredient thumbnail redacted ---
 l="$(upload "$images/L-signed-redacted-thumbnail.jpg")"

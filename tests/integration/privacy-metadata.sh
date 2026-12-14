@@ -134,7 +134,20 @@ check "AC17 CSV: G with rights in file and credentials" grep -q "^$g,valid,.*rig
 cron_run() {
     docker exec -u www-data "$rs_app" php /var/www/html/batch/cron.php > "$tmp/cron-$1.out" 2>&1
 }
-cron_run settle # whatever earlier tests left for the other selections
+# whatever earlier tests left, and every row of AC15's new column: one run
+# has 300 seconds, and the development library can need more than one; the
+# rows cron selects (include/library_scan.php: a file, not deleted)
+outdated() {
+    rs_sql "SELECT COUNT(*) FROM c2pa_check_privacy p JOIN resource r ON r.ref = p.resource
+        WHERE r.ref > 0 AND TRIM(IFNULL(r.file_extension, '')) <> '' AND r.archive <> 3
+            AND (p.rules_version IS NULL OR p.rules_version < 7)"
+}
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    cron_run settle
+    left="$(outdated)"
+    echo "# cron: $left rows of older rules left"
+    [ "$left" = "0" ] && break
+done
 rs_sql "UPDATE c2pa_check_privacy SET rules_version = NULL, findings = '[]' WHERE resource = $g"
 rs_sql "UPDATE c2pa_check_privacy SET rules_version = 4 WHERE resource = $d" # SPEC-015 AC6, SPEC-017 AC9
 sleep 1

@@ -285,3 +285,9 @@ $lang['c2pa_check_guard_gaps'] = 'These ways to a file are not stopped: the file
     . 'server can close the first.';
 $lang['c2pa_check_downloads_unchanged_first'] = 'Files with intact Content Credentials are downloaded unchanged '
     . '(see below). What follows applies to the other files.';
+
+// SPEC-028: earlier signers and action texts. Wording as approved.
+$lang['c2pa_check_category_earlier_signer'] = 'Name of an earlier signer (can be a person)';
+$lang['c2pa_check_advice_earlier_signer'] = 'Check whether this name may be passed on.';
+$lang['c2pa_check_category_action_text'] = 'Text in a recorded action (may contain a name)';
+$lang['c2pa_check_advice_action_text'] = 'Check the text on the values page.';

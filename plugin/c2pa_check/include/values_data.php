@@ -135,10 +135,16 @@ function c2pa_check_read_values(string|false $path, callable $exiftool, callable
 function c2pa_check_manifest_values($stream): ?array
 {
     require_once __DIR__ . '/privacy.php';
+    require_once __DIR__ . '/verification.php';
 
     $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream);
     if (!$report->hasManifest) {
         return $report->format === 'unknown' ? null : [];
     }
-    return c2pa_check_manifest_found($report->toArray());
+    // SPEC-028: as on upload, with the earlier signers and without redacted thumbnails
+    return c2pa_check_manifest_found(
+        $report->toArray(),
+        c2pa_check_signers($report->evidence()),
+        c2pa_check_redacted_of($report->toCrJson(...))
+    );
 }

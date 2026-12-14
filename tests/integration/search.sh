@@ -172,6 +172,7 @@ done
 compare() {
     local words="${4:+ $4}" kinds s
     kinds="location place device_serial person_name depicted_person contact rights maker_note embedded_image after_image file_name identity"
+    kinds="$kinds earlier_signer action_text" # SPEC-028
     local all=("!c2pahigh$words" "!c2pamedium$words" "!c2palow$words" "!c2painvalid$words" "!c2paexpired$words")
     for s in $kinds; do all+=("!c2pakind:$s$words"); done
     search "$2" "$3" "${4:-}" "${all[@]}" > "$tmp/found.json"
@@ -193,7 +194,7 @@ for search, refs in found.items():
     if set(refs) != want or len(refs) != len(set(refs)):
         problems.append((search, len(refs), len(want), sorted(set(refs) ^ want)[:5]))
 print(f"# ordinary {len(ordinary)}, found {total} in {len(found)} searches")
-if problems or len(found) != 17: print(problems); sys.exit(1)
+if problems or len(found) != 19: print(problems); sys.exit(1)
 PY
     then pass "$1"; else fail "$1"; fi
 }

@@ -3008,3 +3008,48 @@ README are where the disclosure lives.
   string comparison misses a relative entry; that is reported as before
   (a false finding over a missed one).
 - Decided by Maurice: step 5 (akkoord).
+
+## 2026-12-13 — SPEC-028 step 6: levels, wording and display; implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: give `earlier_signer` and `action_text` their levels and approved
+  wording, show them in the panel, report, CSV and search, and let the
+  values page read the earlier signers and leave out redacted thumbnails;
+  then fill the spec's Traceability.
+- Produced: both categories in `C2PA_CHECK_PROFILES` (earlier_signer
+  medium/high, action_text low/medium) and `C2PA_CHECK_REPORT_CATEGORIES`;
+  the English and Dutch strings as approved; the panel, report, CSV and
+  search follow from those lists. `c2pa_check_manifest_values()` passes
+  the signers and the redactions as the upload does. README: the two
+  kinds in the list of what the panel shows. Tests:
+  `tests/unit/EarlierSignerDisplayTest.php` (8), the tables in
+  `tests/unit/LevelsTest.php`, the lists in `tests/lib/report.sh` and
+  `tests/integration/search.sh` (19 searches), and the pages of fixture K
+  in `tests/integration/earlier-signers.sh` (panel in English and Dutch, a
+  user sees nothing, report, CSV, search by kind, values page). SPEC-028
+  status implemented, Traceability filled.
+- Measured: before the code, 1 error and 9 failures in the unit tests and
+  13 failures in the integration test. A check that searching by level
+  medium finds K passed before the code (K also has a thumbnail, medium)
+  and was dropped as saying nothing; `search.sh` compares every level
+  search with the report. Mutations: the values page without signers or
+  without redactions, a different level in either profile, action_text
+  left out of the report, and a changed Dutch advice are each caught. The
+  first full check with integration tests failed in two older tests: the
+  CSV line of fixture I in `earlier-versions.sh` now ends with
+  `earlier_signer` (amendment 2), and `people-places.sh` looked for `ext:`
+  as a sign of a value, which is in the category name `action_text`; it
+  now looks for fixture J's own keys. Both pass alone. The second full
+  check failed in `privacy-metadata.sh` AC16: the test drops the column
+  `rules_version` (AC15), so every row of the development library (about
+  8,400) is outdated, and one cron run before the test's own did not
+  reach them all; G and D, the newest, were not rechecked. One cron run,
+  timed by hand, did 1,738 rows in 69 seconds; verifying one fixture takes
+  1 to 3 ms, of which the signers and the crJSON together under 0.5 ms, so
+  the new code is not the cause. The test now runs cron until no row of
+  older rules is left that cron would select (at most 10 runs) and prints
+  what is left; it needed two. Third full check with integration tests:
+  all passed, exit 0.
+- Reasoned: the panel, search and values page take their categories from
+  the level table, so no page code changed.
+- Decided by Maurice: step 6 (akkoord).

@@ -17,17 +17,22 @@ final class LevelsTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../plugin/c2pa_check';
 
-    /** The table of SPEC-019, scope item 2; after_image: SPEC-021, open question 4. */
+    /**
+     * The table of SPEC-019, scope item 2; after_image: SPEC-021, open question 4;
+     * earlier_signer, action_text: SPEC-028.
+     */
     private const LEVELS = [
         'general' => [
             'location' => 'high', 'place' => 'medium', 'device_serial' => 'medium', 'person_name' => 'medium',
             'depicted_person' => 'high', 'contact' => 'high', 'rights' => 'low', 'maker_note' => 'low',
             'embedded_image' => 'medium', 'after_image' => 'medium', 'file_name' => 'low', 'identity' => 'high',
+            'earlier_signer' => 'medium', 'action_text' => 'low',
         ],
         'source' => [
             'location' => 'high', 'place' => 'high', 'device_serial' => 'high', 'person_name' => 'high',
             'depicted_person' => 'high', 'contact' => 'high', 'rights' => 'medium', 'maker_note' => 'high',
             'embedded_image' => 'medium', 'after_image' => 'high', 'file_name' => 'medium', 'identity' => 'high',
+            'earlier_signer' => 'high', 'action_text' => 'medium',
         ],
     ];
 
@@ -50,6 +55,8 @@ final class LevelsTest extends TestCase
             'advice_embedded_image' => 'Compare it with the photo: it can show what was cropped away.',
             'advice_file_name' => 'Check whether the name gives away a person or a subject.',
             'advice_identity' => 'Check whether the signer may be known by name.',
+            'advice_earlier_signer' => 'Check whether this name may be passed on.', // SPEC-028
+            'advice_action_text' => 'Check the text on the values page.',
         ],
         'nl' => [
             'level_high' => 'Hoog', 'level_medium' => 'Middel', 'level_low' => 'Laag',
@@ -69,6 +76,8 @@ final class LevelsTest extends TestCase
             'advice_embedded_image' => 'Vergelijk deze met de foto: er kan op staan wat is weggesneden.',
             'advice_file_name' => 'Controleer of de naam een persoon of onderwerp verraadt.',
             'advice_identity' => 'Controleer of de ondertekenaar met naam bekend mag zijn.',
+            'advice_earlier_signer' => 'Controleer of deze naam doorgegeven mag worden.', // SPEC-028
+            'advice_action_text' => 'Bekijk de tekst via Waarden bekijken.',
         ],
     ];
 
@@ -185,8 +194,8 @@ final class LevelsTest extends TestCase
             preg_match_all('/<li data-category="([a-z_]+)">/', $html, $matches);
             self::assertSame([
                 'location', 'depicted_person', 'contact', 'identity',
-                'place', 'device_serial', 'person_name', 'embedded_image', 'after_image',
-                'rights', 'maker_note', 'file_name',
+                'place', 'device_serial', 'person_name', 'embedded_image', 'after_image', 'earlier_signer',
+                'rights', 'maker_note', 'file_name', 'action_text',
             ], $matches[1]);
             foreach (self::LEVELS['general'] as $category => $level) {
                 $e = static fn (string $key): string => htmlspecialchars($lang[$key] ?? '?', ENT_QUOTES);

@@ -64,7 +64,9 @@ same_findings() {
 # no value of J's fields in a text
 no_values() {
     local v
-    for v in 'fictitious' 'Test Person' 'Test Owner' 'Testcity' 'Test Street' 'Testland' '52.4' '52 deg' 'ext:'; do
+    # J's own keys; not 'ext:' alone, which is in the category name action_text (SPEC-028)
+    for v in 'fictitious' 'Test Person' 'Test Owner' 'Testcity' 'Test Street' 'Testland' '52.4' '52 deg' \
+        'ext:Person' 'ext:Location' 'ext:City'; do
         case "$1" in *"$v"*) echo "found: $v" >&2; return 1 ;; esac
     done
 }

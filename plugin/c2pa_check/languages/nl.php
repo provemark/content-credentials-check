@@ -299,3 +299,9 @@ $lang['c2pa_check_guard_gaps'] = 'Deze wegen naar een bestand worden niet tegeng
     . 'andere plugins. Alleen de webserver kan de eerste afsluiten.';
 $lang['c2pa_check_downloads_unchanged_first'] = 'Bestanden met geldige Content Credentials worden ongewijzigd '
     . 'gedownload (zie hieronder). Wat volgt geldt voor de andere bestanden.';
+
+// SPEC-028: earlier signers and action texts. Wording as approved.
+$lang['c2pa_check_category_earlier_signer'] = 'Naam van een eerdere ondertekenaar (kan een persoon zijn)';
+$lang['c2pa_check_advice_earlier_signer'] = 'Controleer of deze naam doorgegeven mag worden.';
+$lang['c2pa_check_category_action_text'] = 'Tekst bij een vastgelegde bewerking (kan een naam bevatten)';
+$lang['c2pa_check_advice_action_text'] = 'Bekijk de tekst via Waarden bekijken.';

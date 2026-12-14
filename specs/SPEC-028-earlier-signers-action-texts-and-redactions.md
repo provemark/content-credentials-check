@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-13                      |
 | Supersedes | —                                                 |
@@ -238,18 +238,26 @@ All resolved as proposed, Maurice van Loon, 2026-12-13.
 
 ## Traceability
 
-Filled when status becomes `implemented`.
+Filled when status becomes `implemented`. Every acceptance criterion maps to at
+least one test; every source file maps back to this spec. Fixtures K and L
+(amendment 1) and the person signer: `tests/fixtures/make-fixtures.sh`. The
+measurement: `tests/measurements/earlier-signers.py`,
+`docs/measurements/2026-12-13-earlier-signers.md`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
+| AC1 | `tests/unit/EarlierSignerTest.php` :: `ac1*`; `tests/integration/earlier-signers.sh` (AC5, the row) | `include/verification.php` :: `c2pa_check_signer_of()`, `c2pa_check_signers()`, `c2pa_check_verify_stream()`; `include/privacy.php` :: `c2pa_check_manifest_found()` |
+| AC2 | `tests/unit/EarlierSignerTest.php` :: `ac2*`; `tests/integration/earlier-signers.sh` (AC5, the active signer); `tests/integration/earlier-versions.sh` (fixture I, amendment 2) | `include/privacy.php` :: `c2pa_check_manifest_found()` |
+| AC3 | `tests/unit/ActionTextTest.php` :: `ac3*`; `tests/integration/earlier-signers.sh` (AC5, the action text) | `include/privacy.php` :: `c2pa_check_manifest_found()` |
+| AC4 | `tests/unit/RedactedThumbnailTest.php` :: `ac4*`; `tests/unit/EarlierSignerDisplayTest.php` :: `ac4*`; `tests/integration/earlier-signers.sh` (AC4, fixture L) | `include/verification.php` :: `c2pa_check_redacted()`, `c2pa_check_redacted_of()`; `include/privacy.php` :: `c2pa_check_earlier_versions()`; `include/values_data.php` :: `c2pa_check_manifest_values()` |
+| AC5 | `tests/unit/EarlierSignerDisplayTest.php` :: `ac5*`; `tests/unit/LevelsTest.php`; `tests/integration/earlier-signers.sh` (AC5); `tests/integration/search.sh`, `tests/integration/report.sh` (through `tests/lib/report.sh`) | `include/levels.php` :: `C2PA_CHECK_PROFILES`; `include/report.php` :: `C2PA_CHECK_REPORT_CATEGORIES`; `include/values_data.php` :: `c2pa_check_manifest_values()`; `languages/en.php`, `languages/nl.php` |
+| AC6 | `tests/unit/EarlierSignerTest.php` :: `ac6*`; `tests/unit/ActionTextTest.php` :: `ac6*`; `tests/unit/RedactedThumbnailTest.php` :: `ac6*` | `include/verification.php` :: `c2pa_check_signer_of()`, `c2pa_check_signers()`, `c2pa_check_redacted()`, `c2pa_check_redacted_of()`; `include/privacy.php` :: `c2pa_check_manifest_found()`, `c2pa_check_earlier_versions()` |
+| AC7 | `tests/unit/EarlierSignerTest.php` :: `ac7*`; `tests/unit/RulesRecheckTest.php`; `tests/integration/earlier-signers.sh` (AC7) | `include/privacy.php` :: `C2PA_CHECK_PRIVACY_RULES` |
+| AC8 | `tests/unit/EarlierSignerTest.php` :: `ac8*`; `tests/unit/ActionTextTest.php` :: `ac8*`; `tests/integration/earlier-signers.sh` (AC8) | `include/privacy.php` :: `c2pa_check_without_values()` (SPEC-003) |
+
+Step 1 (measurement), step 2 (fixtures K and L), step 3 (earlier signers),
+step 4 (action texts), step 5 (redacted thumbnails) and step 6 (levels,
+wording and display) done 2026-12-13.
 
 ## Amendment 1 — the fixtures' letters
 
