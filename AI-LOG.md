@@ -3323,3 +3323,38 @@ README are where the disclosure lives.
   last step of each spec and before a release. Also: cross-file
   linkability becomes SPEC-031, after SPEC-030; the report for the privacy
   officer becomes SPEC-032.
+
+## 2026-12-14 — SPEC-030 step 3: signing with the link, and the check after it
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: sign a cleaned copy with the original as parent ingredient and
+  its assertions redacted, and check the result (SPEC-030 AC3, AC4, AC5),
+  as functions; not yet used by the downloads.
+- Produced: in `include/sign.php`: `c2pa_check_sign_linked()` ('linked'
+  with the path, 'unlinkable', or 'failed'); `c2pa_check_original_link()`
+  (only valid or trusted originals); `c2pa_check_redactable()` (all
+  assertions the claims list except actions, ingredients and hard
+  bindings, and except what was already redacted);
+  `c2pa_check_manifest_linked()` (the new manifest: SPEC-029's claim,
+  exactly these redactions, the opening created, the redaction actions
+  gathered with reason c2pa.PII.present, the ingredient parentOf without a
+  thumbnail and failing at most on an untrusted signer). SPEC-029's
+  signing and check were split so that both share them
+  (`c2pa_check_sign_run()`, `c2pa_check_signed_result()`,
+  `c2pa_check_claim_fixed()`, `c2pa_check_claim_urls()`,
+  `c2pa_check_opened_fixed()`); `c2pa_check_sign_copy()` and
+  `c2pa_check_signed_passes()` behave as before. Tests:
+  `tests/unit/LinkedCopyTest.php` (46).
+- Measured: seen red (45 errors: the functions did not exist), then green;
+  SignCopyTest unchanged and green. Mutations: 20; in the end 19 caught; L7 (a
+  finding in the new manifest of a linked copy) survives: the fixed list
+  refuses such a manifest first, so the line is defence in depth. One
+  survivor (L5, the number of manifests) led to a test that calls the
+  check directly; another (L19) showed a redundant condition, removed.
+  `tools/check.sh` (without integration tests, as now agreed): all passed,
+  234 s. No integration script touches this step.
+- Reasoned: the plugin's findings are checked last, so that "unlinkable"
+  means everything else passed and only what stays of the original is
+  more than allowed; a finding in the copy itself or in the new manifest
+  is a failure.
+- Decided by Maurice: step 3 as proposed.

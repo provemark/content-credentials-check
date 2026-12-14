@@ -294,19 +294,41 @@ function c2pa_check_test_signature(
 /**
  * The manifest definition c2patool signs with: the algorithm, the paths of
  * the chain and the key, a fixed title (without one c2patool writes the
- * output file's name), and the plugin as the claim generator. Its path, or
+ * output file's name), and the plugin as the claim generator. SPEC-030 AC3:
+ * with $redactions, those assertions of the original's manifests redacted,
+ * each with a c2pa.redacted action (reason c2pa.PII.present). Its path, or
  * null when it cannot be written.
+ *
+ * @param list<string>|null $redactions
  */
-function c2pa_check_write_definition(string $dir, string $chain, string $key, string $alg, string $title): ?string
-{
+function c2pa_check_write_definition(
+    string $dir,
+    string $chain,
+    string $key,
+    string $alg,
+    string $title,
+    ?array $redactions = null,
+): ?string {
     $path = "$dir/manifest.json";
-    $json = json_encode([
+    $definition = [
         'alg' => $alg,
         'private_key' => $key,
         'sign_cert' => $chain,
         'title' => $title,
         'claim_generator_info' => [C2PA_CHECK_GENERATOR],
-    ], JSON_UNESCAPED_SLASHES);
+    ];
+    if ($redactions !== null && $redactions !== []) {
+        $definition['redactions'] = $redactions;
+        $definition['assertions'] = [['label' => 'c2pa.actions', 'data' => ['actions' => array_map(
+            static fn (string $uri): array => [
+                'action' => 'c2pa.redacted',
+                'parameters' => ['redacted' => $uri],
+                'reason' => 'c2pa.PII.present',
+            ],
+            $redactions
+        )]]];
+    }
+    $json = json_encode($definition, JSON_UNESCAPED_SLASHES);
     return is_string($json) && file_put_contents($path, $json) !== false ? $path : null;
 }
 
@@ -353,6 +375,13 @@ const C2PA_CHECK_SIGNED_CLAIM = ['instanceID', 'claim_generator_info', 'signatur
 const C2PA_CHECK_SIGNED_ASSERTIONS = ['c2pa.actions.v2', 'c2pa.hash.data', 'c2pa.ingredient.v3'];
 const C2PA_CHECK_SIGNED_INGREDIENT = ['dc:format', 'instanceID', 'relationship'];
 
+// SPEC-030 AC3, measured in step 1: what may not be redacted (actions and hard bindings, by the specification;
+// ingredients, by c2patool); the linked copy's ingredient fields; what the plugin may still find in it.
+const C2PA_CHECK_NOT_REDACTABLE = '/^c2pa\\.(actions|ingredient|hash)/';
+const C2PA_CHECK_LINKED_INGREDIENT = ['activeManifest', 'claimSignature', 'dc:format', 'instanceID', 'relationship',
+    'validationResults'];
+const C2PA_CHECK_LINKED_FINDINGS = ['earlier_signer', 'file_name'];
+
 /**
  * AC4 and AC5: SPEC-027's cleaned copy, signed with the configured
  * certificate, in $folder; null when it cannot be signed or the signed copy
@@ -378,6 +407,145 @@ function c2pa_check_sign_copy(
     ?Closure $run = null,
     ?int $seconds = null,
 ): ?string {
+    $result = c2pa_check_sign_run($copy, $extension, $folder, $config, $exiftool, $identify, $run, $seconds, null);
+    return $result['status'] === 'ok' ? $result['path'] : null;
+}
+
+/**
+ * SPEC-030 AC2 to AC5: as c2pa_check_sign_copy(), with $original, only read,
+ * as the parent ingredient and every assertion of its manifests redacted
+ * that may be. 'linked' with the path when the result passes AC4;
+ * 'unlinkable' when the original's Content Credentials are not valid or
+ * trusted, or when the plugin finds more in what stays of them than earlier
+ * signers and titles (the caller then signs without the link); 'failed'
+ * otherwise. Nothing is left but a linked copy.
+ *
+ * @param array{tool: ?string, chain: ?string, key: ?string} $config
+ * @param (Closure(list<string>, int): array{status: string, exit: int|null, output: string})|null $run
+ * @return array{status: 'linked'|'unlinkable'|'failed', path: string|null}
+ */
+function c2pa_check_sign_linked(
+    string $copy,
+    string $extension,
+    string $original,
+    string $folder,
+    array $config,
+    string $exiftool,
+    string $identify,
+    ?Closure $run = null,
+    ?int $seconds = null,
+): array {
+    $link = c2pa_check_original_link($original);
+    if ($link === null) {
+        return ['status' => 'unlinkable', 'path' => null];
+    }
+    $result = c2pa_check_sign_run($copy, $extension, $folder, $config, $exiftool, $identify, $run, $seconds, $link);
+    return match ($result['status']) {
+        'ok' => ['status' => 'linked', 'path' => $result['path']],
+        'findings' => ['status' => 'unlinkable', 'path' => null],
+        default => ['status' => 'failed', 'path' => null],
+    };
+}
+
+/**
+ * SPEC-030 AC2: what linking to $original needs: the assertions to redact
+ * and the number of its manifests; null when its Content Credentials are
+ * not valid or trusted, or it cannot be read.
+ *
+ * @return array{original: string, redactions: list<string>, manifests: int}|null
+ */
+function c2pa_check_original_link(string $original): ?array
+{
+    require_once __DIR__ . '/environment.php';
+    require_once __DIR__ . '/verification.php';
+    $verifier = c2pa_check_verifier(dirname(__DIR__) . '/vendor');
+    $stream = $verifier['ok'] === true && is_file($original) ? fopen($original, 'rb') : false;
+    if ($stream === false) {
+        return null;
+    }
+    try {
+        $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream);
+        $summary = c2pa_check_verification_summary($report);
+        $crJson = json_decode($report->toCrJson(), true);
+    } catch (Throwable) {
+        return null;
+    } finally {
+        fclose($stream);
+    }
+    if (!is_array($crJson) || !in_array(c2pa_check_status($summary), ['valid', 'trusted'], true)) {
+        return null;
+    }
+    $manifests = is_array($crJson['manifests'] ?? null) ? $crJson['manifests'] : [];
+    return ['original' => $original, 'redactions' => c2pa_check_redactable($crJson), 'manifests' => count($manifests)];
+}
+
+/**
+ * SPEC-030 AC3: the URIs of the assertions of the manifests in $crJson that
+ * may be redacted: all that the claims list, except actions, ingredients
+ * and hard bindings, and except what a claim already redacted.
+ *
+ * @param array<mixed> $crJson
+ * @return list<string>
+ */
+function c2pa_check_redactable(array $crJson): array
+{
+    $manifests = is_array($crJson['manifests'] ?? null) ? $crJson['manifests'] : [];
+    $claims = [];
+    $done = [];
+    foreach ($manifests as $manifest) {
+        $claim = is_array($manifest) ? ($manifest['claim.v2'] ?? $manifest['claim'] ?? null) : null;
+        if (!is_array($claim)) {
+            continue;
+        }
+        foreach (is_array($claim['redacted_assertions'] ?? null) ? $claim['redacted_assertions'] : [] as $uri) {
+            $done[] = $uri;
+        }
+        if (is_string($manifest['label'] ?? null) && $manifest['label'] !== '') {
+            $claims[] = [$manifest['label'], $claim];
+        }
+    }
+    $uris = [];
+    foreach ($claims as [$label, $claim]) {
+        foreach (['created_assertions', 'gathered_assertions', 'assertions'] as $list) {
+            foreach (is_array($claim[$list] ?? null) ? $claim[$list] : [] as $link) {
+                $url = is_array($link) ? ($link['url'] ?? null) : null;
+                $name = is_string($url) ? substr($url, (int) strrpos($url, '/') + 1) : '';
+                $uri = "self#jumbf=/c2pa/$label/c2pa.assertions/$name";
+                if (
+                    $name !== '' && preg_match(C2PA_CHECK_NOT_REDACTABLE, $name) !== 1
+                    && !in_array($uri, $done, true) && !in_array($uri, $uris, true)
+                ) {
+                    $uris[] = $uri;
+                }
+            }
+        }
+    }
+    return $uris;
+}
+
+/**
+ * The signing of c2pa_check_sign_copy() and c2pa_check_sign_linked(): with
+ * $link, the original as the parent ingredient and the redactions. 'ok' with
+ * the path; 'findings' when only the findings in the original's manifests
+ * are more than SPEC-030 allows; 'failed' otherwise.
+ *
+ * @param array{tool: ?string, chain: ?string, key: ?string} $config
+ * @param (Closure(list<string>, int): array{status: string, exit: int|null, output: string})|null $run
+ * @param array{original: string, redactions: list<string>, manifests: int}|null $link
+ * @return array{status: 'ok'|'findings'|'failed', path: string|null}
+ */
+function c2pa_check_sign_run(
+    string $copy,
+    string $extension,
+    string $folder,
+    array $config,
+    string $exiftool,
+    string $identify,
+    ?Closure $run,
+    ?int $seconds,
+    ?array $link,
+): array {
+    $failed = ['status' => 'failed', 'path' => null];
     require_once __DIR__ . '/clean.php';
     require_once __DIR__ . '/process.php';
     $format = c2pa_check_clean_format($extension);
@@ -386,40 +554,45 @@ function c2pa_check_sign_copy(
         $format === null || $tool === null || $chain === null || $key === null
         || !is_file($copy) || !is_dir($folder)
     ) {
-        return null;
+        return $failed;
     }
     $pem = c2pa_check_first_certificate($chain);
     $alg = $pem === null ? null : c2pa_check_signing_alg($pem);
     $realKey = realpath($key);
     if ($pem === null || $alg === null || $realKey === false) {
-        return null;
+        return $failed;
     }
     $run ??= c2pa_check_run_tool(...);
     $seconds ??= c2pa_check_exiftool_timeout();
     $extension = strtolower($extension);
     $work = $folder . '/c2pa_check_sign_' . bin2hex(random_bytes(8));
     $signed = $folder . '/c2pa_check_signed_' . bin2hex(random_bytes(12)) . '.' . $extension;
-    $passed = false;
+    $outcome = 'failed';
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true;
     try {
         if (!mkdir($work, 0700)) {
-            return null;
+            return $failed;
         }
-        $manifest = c2pa_check_write_definition($work, $chain, $realKey, $alg, 'image.' . $extension);
+        $title = 'image.' . $extension;
+        $manifest = c2pa_check_write_definition($work, $chain, $realKey, $alg, $title, $link['redactions'] ?? null);
         $settings = c2pa_check_write_settings($work);
         if ($manifest === null || $settings === null) {
-            return null;
+            return $failed;
         }
         $args = [$tool, $copy, '-m', $manifest, '-o', $signed, '-f', '--settings', $settings];
+        if ($link !== null) {
+            $args = [...$args, '-p', $link['original']]; // SPEC-030 AC3: only read
+        }
         $result = $run($args, c2pa_check_sign_timeout());
-        $passed = $result['status'] === 'ok' && is_file($signed) && filesize($signed) > 0 // item 1
-            && c2pa_check_signed_passes($signed, $copy, $format, $extension, $pem, $exiftool, $identify, $seconds);
-        return $passed ? $signed : null;
+        $outcome = $result['status'] === 'ok' && is_file($signed) && filesize($signed) > 0 // item 1
+            ? c2pa_check_signed_result($signed, $copy, $format, $extension, $pem, $exiftool, $identify, $seconds, $link)
+            : 'failed';
+        return $outcome === 'ok' ? ['status' => 'ok', 'path' => $signed] : ['status' => $outcome, 'path' => null];
     } catch (Throwable) {
-        $passed = false;
-        return null;
+        $outcome = 'failed';
+        return $failed;
     } finally {
         if (is_dir($work)) {
             foreach ((array) scandir($work) as $name) {
@@ -429,7 +602,7 @@ function c2pa_check_sign_copy(
             }
             rmdir($work);
         }
-        if (!$passed && is_file($signed)) {
+        if ($outcome !== 'ok' && is_file($signed)) {
             unlink($signed);
         }
         if ($hadMode) {
@@ -451,6 +624,29 @@ function c2pa_check_signed_passes(
     string $identify,
     int $seconds,
 ): bool {
+    return c2pa_check_signed_result($signed, $copy, $format, $extension, $pem, $exiftool, $identify, $seconds) === 'ok';
+}
+
+/**
+ * SPEC-029 AC4 items 2 to 5, and with $link SPEC-030 AC4: the original's
+ * manifests as well, the new manifest as c2pa_check_manifest_linked() says,
+ * and in the original's manifests only earlier signers and titles. 'ok';
+ * 'findings' when only that last part fails; 'failed' otherwise.
+ *
+ * @param array{original: string, redactions: list<string>, manifests: int}|null $link
+ * @return 'ok'|'findings'|'failed'
+ */
+function c2pa_check_signed_result(
+    string $signed,
+    string $copy,
+    string $format,
+    string $extension,
+    string $pem,
+    string $exiftool,
+    string $identify,
+    int $seconds,
+    ?array $link = null,
+): string {
     require_once __DIR__ . '/environment.php';
     require_once __DIR__ . '/verification.php';
     require_once __DIR__ . '/privacy.php';
@@ -458,7 +654,7 @@ function c2pa_check_signed_passes(
     $verifier = c2pa_check_verifier(dirname(__DIR__) . '/vendor');
     $stream = $verifier['ok'] === true ? fopen($signed, 'rb') : false;
     if ($stream === false) {
-        return false;
+        return 'failed';
     }
     try {
         $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream);
@@ -468,12 +664,13 @@ function c2pa_check_signed_passes(
     $summary = c2pa_check_verification_summary($report);
     $crJson = json_decode($report->toCrJson(), true);
     $manifests = is_array($crJson) && is_array($crJson['manifests'] ?? null) ? $crJson['manifests'] : [];
-    // item 2: exactly one manifest, valid; at most untrusted
+    // item 2: exactly one manifest (SPEC-030: and the original's), valid; at most untrusted
     if (
-        !in_array(c2pa_check_status($summary), ['valid', 'trusted'], true) || count($manifests) !== 1
+        !in_array(c2pa_check_status($summary), ['valid', 'trusted'], true)
+        || count($manifests) !== 1 + ($link['manifests'] ?? 0)
         || array_diff(array_column($summary['failures'], 'code'), ['signingCredential.untrusted']) !== []
     ) {
-        return false;
+        return 'failed';
     }
     // item 3: signed by the configured certificate
     $evidence = $report->evidence();
@@ -482,19 +679,20 @@ function c2pa_check_signed_passes(
         ? ($first->certificates[0] ?? null) : null;
     $der = base64_decode((string) preg_replace('/-----[A-Z ]+-----|\s/', '', $pem), true);
     if (!is_string($leaf) || $leaf === '' || $leaf !== $der) {
-        return false;
+        return 'failed';
     }
-    // item 4: the fixed list, and nothing the plugin's checks find in the manifest or the file
+    // item 4: the fixed list (SPEC-030: of a linked copy), and nothing the plugin's checks find in the file
     $manifest = reset($manifests);
     if (
-        !is_array($manifest) || !c2pa_check_manifest_fixed($manifest, $extension)
-        || $summary['manifest_findings'] !== []
+        !is_array($manifest) || !($link === null
+            ? c2pa_check_manifest_fixed($manifest, $extension)
+            : c2pa_check_manifest_linked($manifest, $extension, $link['redactions']))
     ) {
-        return false;
+        return 'failed';
     }
     $json = c2pa_check_run_exiftool($exiftool, $signed, $seconds);
     if (!is_array($json) || c2pa_check_file_findings($json) !== [] || c2pa_check_file_after_image($signed, $json)) {
-        return false;
+        return 'failed';
     }
     // item 5: the copy's parts, and the part with the Content Credentials; decoded, the same pixels
     $before = c2pa_check_parts($copy, $format);
@@ -504,7 +702,7 @@ function c2pa_check_signed_passes(
         $before === null || $after === null || !in_array($part, $after, true)
         || array_values(array_filter($after, static fn (string $kind): bool => $kind !== $part)) !== $before
     ) {
-        return false;
+        return 'failed';
     }
     $pixels = static fn (string $path): array => c2pa_check_run_limited(
         $identify . ' -format ' . escapeshellarg('%#') . ' ' . escapeshellarg($path),
@@ -512,9 +710,24 @@ function c2pa_check_signed_passes(
     );
     $was = $pixels($copy);
     $is = $pixels($signed);
-    return $was['status'] === 'ok' && $is['status'] === 'ok'
-        && preg_match('/^[0-9a-f]{64}$/D', trim($was['output'])) === 1
-        && trim($is['output']) === trim($was['output']);
+    if (
+        $was['status'] !== 'ok' || $is['status'] !== 'ok'
+        || preg_match('/^[0-9a-f]{64}$/D', trim($was['output'])) !== 1
+        || trim($is['output']) !== trim($was['output'])
+    ) {
+        return 'failed';
+    }
+    // item 4, last: what the plugin's checks find in the manifests; in a linked copy, only in the original's
+    // manifests, and only earlier signers and titles (SPEC-030 AC3)
+    foreach ($summary['manifest_findings'] as $finding) {
+        if ($link === null || $finding['where'] !== 'ingredient_manifest') {
+            return 'failed';
+        }
+        if (!in_array($finding['category'], C2PA_CHECK_LINKED_FINDINGS, true)) {
+            return 'findings';
+        }
+    }
+    return 'ok';
 }
 
 /**
@@ -531,31 +744,14 @@ function c2pa_check_manifest_fixed(array $manifest, string $extension): bool
     $claim = $manifest['claim.v2'] ?? null;
     $assertions = $manifest['assertions'] ?? null;
     if (
-        !is_array($claim) || !is_array($assertions)
-        || array_diff(array_keys($claim), C2PA_CHECK_SIGNED_CLAIM) !== []
+        !is_array($claim) || !is_array($assertions) || !c2pa_check_claim_fixed($claim, $extension)
         || ($claim['gathered_assertions'] ?? []) !== [] || ($claim['redacted_assertions'] ?? []) !== []
-        || ($claim['dc:title'] ?? null) !== 'image.' . strtolower($extension)
-    ) {
-        return false;
-    }
-    $generator = $claim['claim_generator_info'] ?? null;
-    if (
-        !is_array($generator)
-        || array_diff(array_keys($generator), ['name', 'version', 'org.contentauth.c2pa_rs']) !== []
-        || ($generator['name'] ?? null) !== C2PA_CHECK_GENERATOR['name']
-        || ($generator['version'] ?? null) !== C2PA_CHECK_GENERATOR['version']
     ) {
         return false;
     }
     $names = array_keys($assertions);
     sort($names);
-    $created = is_array($claim['created_assertions'] ?? null) ? $claim['created_assertions'] : [];
-    $urls = array_map(static fn (mixed $link): mixed => is_array($link) ? ($link['url'] ?? null) : null, $created);
-    sort($urls);
-    if (
-        $names !== C2PA_CHECK_SIGNED_ASSERTIONS
-        || $urls !== array_map(static fn (string $name): string => 'self#jumbf=c2pa.assertions/' . $name, $names)
-    ) {
+    if ($names !== C2PA_CHECK_SIGNED_ASSERTIONS || c2pa_check_claim_urls($claim, 'created_assertions') !== $names) {
         return false;
     }
     $ingredient = $assertions['c2pa.ingredient.v3'];
@@ -567,7 +763,128 @@ function c2pa_check_manifest_fixed(array $manifest, string $extension): bool
     ) {
         return false;
     }
-    $actions = $assertions['c2pa.actions.v2'];
+    return c2pa_check_opened_fixed($assertions['c2pa.actions.v2']);
+}
+
+/**
+ * SPEC-030 AC3 and AC4: the new manifest of a linked copy, as crJSON: the
+ * claim as SPEC-029's (title, generator, fields); exactly $redactions
+ * redacted; created the opening, the ingredient and the hard binding, and
+ * gathered only the actions that record the redactions, one c2pa.redacted
+ * action per redaction with the reason c2pa.PII.present; the ingredient
+ * the original, parentOf, without a thumbnail, its validation failing at
+ * most on an untrusted signer.
+ *
+ * @param array<mixed> $manifest
+ * @param list<string> $redactions
+ */
+function c2pa_check_manifest_linked(array $manifest, string $extension, array $redactions): bool
+{
+    $claim = $manifest['claim.v2'] ?? null;
+    $assertions = $manifest['assertions'] ?? null;
+    if (!is_array($claim) || !is_array($assertions) || !c2pa_check_claim_fixed($claim, $extension)) {
+        return false;
+    }
+    sort($redactions);
+    $redacted = is_array($claim['redacted_assertions'] ?? null) ? $claim['redacted_assertions'] : [];
+    sort($redacted);
+    $gathered = $redactions === [] ? [] : ['c2pa.actions.v2__1'];
+    $names = array_keys($assertions);
+    sort($names);
+    $expected = [...C2PA_CHECK_SIGNED_ASSERTIONS, ...$gathered];
+    sort($expected);
+    if (
+        $redacted !== $redactions || $names !== $expected
+        || c2pa_check_claim_urls($claim, 'created_assertions') !== C2PA_CHECK_SIGNED_ASSERTIONS
+        || c2pa_check_claim_urls($claim, 'gathered_assertions') !== $gathered
+        || !c2pa_check_opened_fixed($assertions['c2pa.actions.v2'])
+    ) {
+        return false;
+    }
+    $ingredient = $assertions['c2pa.ingredient.v3'];
+    $fields = is_array($ingredient) ? array_keys($ingredient) : [];
+    sort($fields);
+    $results = is_array($ingredient) ? ($ingredient['validationResults'] ?? null) : null;
+    $active = is_array($results) ? ($results['activeManifest'] ?? null) : null;
+    $failures = is_array($active) && is_array($active['failure'] ?? null) ? $active['failure'] : [];
+    $codes = array_map(
+        static fn (mixed $f): string => is_array($f) && is_string($f['code'] ?? null) ? $f['code'] : '',
+        $failures
+    );
+    if (
+        $fields !== C2PA_CHECK_LINKED_INGREDIENT || !is_array($ingredient)
+        || ($ingredient['relationship'] ?? null) !== 'parentOf' || !is_array($active)
+        || array_diff($codes, ['signingCredential.untrusted']) !== []
+    ) {
+        return false;
+    }
+    if ($redactions === []) {
+        return true;
+    }
+    $actions = $assertions['c2pa.actions.v2__1'];
+    $list = is_array($actions) && array_keys($actions) === ['actions'] && is_array($actions['actions'])
+        ? $actions['actions'] : [];
+    $uris = [];
+    foreach ($list as $action) {
+        $keys = is_array($action) ? array_keys($action) : [];
+        sort($keys);
+        $parameters = is_array($action) ? ($action['parameters'] ?? null) : null;
+        if (
+            !is_array($action) || $keys !== ['action', 'parameters', 'reason']
+            || $action['action'] !== 'c2pa.redacted' || $action['reason'] !== 'c2pa.PII.present'
+            || !is_array($parameters) || array_keys($parameters) !== ['redacted']
+        ) {
+            return false;
+        }
+        $uris[] = $parameters['redacted'];
+    }
+    sort($uris);
+    return $uris === $redactions;
+}
+
+/**
+ * SPEC-029 AC4 item 4, the claim: only the fixed fields, the title
+ * image.<ext>, and the plugin as the claim generator (with the version of
+ * c2pa-rs that c2patool adds).
+ *
+ * @param array<mixed> $claim
+ */
+function c2pa_check_claim_fixed(array $claim, string $extension): bool
+{
+    $generator = $claim['claim_generator_info'] ?? null;
+    return array_diff(array_keys($claim), C2PA_CHECK_SIGNED_CLAIM) === []
+        && ($claim['dc:title'] ?? null) === 'image.' . strtolower($extension)
+        && is_array($generator)
+        && array_diff(array_keys($generator), ['name', 'version', 'org.contentauth.c2pa_rs']) === []
+        && ($generator['name'] ?? null) === C2PA_CHECK_GENERATOR['name']
+        && ($generator['version'] ?? null) === C2PA_CHECK_GENERATOR['version'];
+}
+
+/**
+ * The names of the assertions that a claim lists in $list, sorted; a name
+ * for each link, null for one that is not an assertion of this manifest.
+ *
+ * @param array<mixed> $claim
+ * @return list<string|null>
+ */
+function c2pa_check_claim_urls(array $claim, string $list): array
+{
+    $links = is_array($claim[$list] ?? null) ? $claim[$list] : [];
+    $names = array_values(array_map(static function (mixed $link): ?string {
+        $url = is_array($link) ? ($link['url'] ?? null) : null;
+        return is_string($url) && str_starts_with($url, 'self#jumbf=c2pa.assertions/')
+            ? substr($url, strlen('self#jumbf=c2pa.assertions/')) : null;
+    }, $links));
+    sort($names);
+    return $names;
+}
+
+/**
+ * SPEC-029 AC4 item 4: an actions assertion with one c2pa.opened action, its
+ * one parameter one ingredient.
+ */
+function c2pa_check_opened_fixed(mixed $actions): bool
+{
     $list = is_array($actions) && array_keys($actions) === ['actions'] && is_array($actions['actions'])
         ? $actions['actions'] : [];
     $action = count($list) === 1 ? reset($list) : null;
