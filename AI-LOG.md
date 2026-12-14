@@ -3436,3 +3436,28 @@ README are where the disclosure lives.
   numbers; a keyed one cannot without the configuration file.
 - Decided by Maurice: SPEC-031 approved; serial numbers and signer
   certificates first; the key derived from `$scramble_key`.
+
+## 2026-12-14 — SPEC-031 step 1: what can be compared, and how fast
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: measure, before building, which serial numbers and certificates
+  the scan sees, whether the verifier gives each signer's certificate, which
+  placeholder numbers occur, and how fast the group queries are.
+- Produced: `tests/measurements/linkability.py`;
+  `docs/measurements/2026-12-14-linkability.md`. No code of the plugin.
+  The untracked handoff note on linkability was deleted on Maurice's word,
+  now that SPEC-031 holds it.
+- Measured: the scan's own functions give every serial number with its
+  item, in the file, the active manifest and an ingredient's manifest; the
+  verifier's evidence gives the leaf certificate of every manifest, earlier
+  ones too. The same number came in three spellings; a placeholder came as
+  the number 0; a PNG's EXIF was gone after signing. In a table of 90,000
+  rows for 60,000 resources: the panel and the search below what the route
+  can show, a report of 5,000 resources about 20 ms, the library's report
+  about 0.28 s and its CSV about 0.2 s (two runs).
+- Reasoned: normalise to upper case without spaces, after turning a scalar
+  into a string; drop values of only zeros or without a letter or digit
+  (a real number can start with zeros); put the kind (body, lens,
+  certificate) in the fingerprint; one row per resource, kind and
+  fingerprint. No cache is needed.
+- Decided by Maurice: step 1 as proposed; delete the handoff note.
