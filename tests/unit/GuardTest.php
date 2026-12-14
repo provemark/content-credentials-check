@@ -108,7 +108,8 @@ final class GuardTest extends TestCase
     public function ac1EachSettingIsSavedWithTheOthersKept(): void
     {
         $set = static fn (string $profile, string $unchanged, string $guard): array =>
-            ['c2pa_check_profile' => $profile, 'c2pa_check_unchanged' => $unchanged, 'c2pa_check_guard' => $guard];
+            ['c2pa_check_profile' => $profile, 'c2pa_check_unchanged' => $unchanged, 'c2pa_check_guard' => $guard,
+                'c2pa_check_link' => 'off']; // SPEC-030
         $save = static fn (
             array $posted,
             mixed $guard = 'warn',

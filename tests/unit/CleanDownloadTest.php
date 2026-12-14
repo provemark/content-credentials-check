@@ -90,7 +90,8 @@ final class CleanDownloadTest extends TestCase
         self::assertSame('off', c2pa_check_guard_mode('Clean'));
         $saved = c2pa_check_settings_to_save(true, 'POST', ['c2pa_check_guard' => 'clean'], 'source', 'on', 'block');
         self::assertSame(
-            ['c2pa_check_profile' => 'source', 'c2pa_check_unchanged' => 'on', 'c2pa_check_guard' => 'clean'],
+            ['c2pa_check_profile' => 'source', 'c2pa_check_unchanged' => 'on', 'c2pa_check_guard' => 'clean',
+                'c2pa_check_link' => 'off'], // SPEC-030
             $saved
         );
         $kept = c2pa_check_settings_to_save(true, 'POST', ['c2pa_check_unchanged' => 'off'], 'source', 'on', 'clean');

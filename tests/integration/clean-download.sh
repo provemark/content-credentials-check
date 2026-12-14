@@ -218,7 +218,7 @@ check "precondition: the TIFF has two pages" eq "$(magick identify "$tmp/pages.t
 # --- AC1: the setting ---
 check "AC1 clean is saved" eq "$(save "$admin_jar" c2pa_check_guard=clean)" "200"
 check "AC1 ... and stored, the others kept" eq "$(stored)" \
-    '{"c2pa_check_profile":"general", "c2pa_check_unchanged":"off", "c2pa_check_guard":"clean"}'
+    '{"c2pa_check_profile":"general", "c2pa_check_unchanged":"off", "c2pa_check_guard":"clean", "c2pa_check_link":"off"}'
 check "AC1 the form shows it chosen" grep -q '<option value="clean" selected>Clean</option>' "$tmp/saved.html"
 check "AC1 ... in Dutch" grep -q '<option value="clean" selected>Opschonen</option>' \
     <<< "$(curl -s -b "$admin_jar" "$setup_url?language=nl")"

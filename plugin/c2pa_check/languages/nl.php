@@ -351,3 +351,10 @@ $lang['c2pa_check_guard_clean_sign_does'] = 'Met Opschonen en ondertekenen worde
     . 'Opschonen en daarna ondertekend met het certificaat hieronder. De kopie verwijst niet naar het origineel. '
     . 'Met een test- of zelfgemaakt certificaat ziet iedereen die het bestand controleert een onbekende '
     . 'ondertekenaar.';
+
+// SPEC-030 AC1: the link to the original.
+$lang['c2pa_check_link'] = 'Koppelen aan het origineel';
+$lang['c2pa_check_link_does'] = 'Met Koppelen aan het origineel verwijst een ondertekende kopie naar de Content '
+    . 'Credentials van het origineel, met alles verwijderd wat verwijderd kan worden. Iedereen die de kopie '
+    . 'ontvangt, kan nog steeds de organisatie en naam van elke eerdere ondertekenaar en elke eerdere titel '
+    . 'lezen. Bestanden waarin de plugin iets anders vindt, krijgen een kopie zonder koppeling.';

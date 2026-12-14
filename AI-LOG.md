@@ -3279,3 +3279,27 @@ README are where the disclosure lives.
   copy; its failures are only in the ingredient's validationResults.
 - Reasoned: consequences for AC2, AC3 and AC5 (section 6 of the report).
 - Decided by Maurice: step 1 as proposed.
+
+## 2026-12-14 — SPEC-030 step 2: the setting "link to the original"
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the setting and the setup page (SPEC-030 AC1).
+- Produced: `c2pa_check_link` ('on'/'off', off by default), saved by
+  `c2pa_check_settings_to_save()` only with clean and sign while signing
+  works, kept otherwise and always saved with the other settings; on the
+  setup page a checkbox under the downloads choice, disabled and not sent
+  otherwise, always with the text that names what recipients of a linked
+  copy can read (English and Dutch, the approved wording). Tests:
+  `tests/unit/LinkSettingTest.php`, `tests/integration/link-setting.sh`.
+  Four earlier tests (SPEC-025, SPEC-026, SPEC-027, SPEC-029) compared the
+  complete saved settings; they now include the new key, off.
+- Measured: seen red (unit: 11 failures; integration: 18), then green.
+  Mutations: 10 of 10 in levels.php and setup_page.php caught by the unit
+  tests, 2 of 2 in pages/setup.php by the integration test. The full
+  check (`tools/check.sh --integration`) passed except clean-download.sh,
+  which compared the whole stored settings; with the new key it passes.
+  A first unit run crashed PHP (exit 139): a test helper called itself
+  after a careless replacement; fixed in the test.
+- Reasoned: a disabled checkbox sends no hidden "off", so switching to
+  clean and sign does not overwrite a stored "on".
+- Decided by Maurice: step 2 as proposed.

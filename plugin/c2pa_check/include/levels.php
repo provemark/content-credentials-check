@@ -111,11 +111,13 @@ function c2pa_check_profile_to_save(bool $active, mixed $method, mixed $posted):
 /**
  * SPEC-025 AC1, SPEC-026 AC1: the plugin's settings after a request to the
  * setup page, all of them, because ResourceSpace saves them as one; null
- * when there is nothing to save. $profile, $unchanged and $guard are the
- * settings now.
+ * when there is nothing to save. $profile, $unchanged, $guard and $link are
+ * the settings now. SPEC-030 AC1: the link to the original is saved only
+ * with clean and sign while signing works; otherwise it is kept.
  *
  * @param array<mixed> $posted
- * @return array{c2pa_check_profile: string, c2pa_check_unchanged: string, c2pa_check_guard: string}|null
+ * @return array{c2pa_check_profile: string, c2pa_check_unchanged: string, c2pa_check_guard: string,
+ *     c2pa_check_link: string}|null
  */
 function c2pa_check_settings_to_save(
     bool $active,
@@ -125,6 +127,7 @@ function c2pa_check_settings_to_save(
     mixed $unchanged,
     mixed $guard = null,
     bool $canSign = false,
+    mixed $link = null,
 ): ?array {
     require_once __DIR__ . '/guard.php';
 
@@ -136,13 +139,17 @@ function c2pa_check_settings_to_save(
     // SPEC-029 AC1: clean and sign only while signing works
     $choices = $canSign ? ['off', 'warn', 'block', 'clean', 'clean_sign'] : ['off', 'warn', 'block', 'clean'];
     $newGuard = $post && in_array($asked, $choices, true) ? $asked : null;
-    if ($newProfile === null && $newUnchanged === null && $newGuard === null) {
+    $asked = $posted['c2pa_check_link'] ?? null;
+    $linkable = $canSign && ($newGuard ?? c2pa_check_guard_mode($guard)) === 'clean_sign';
+    $newLink = $post && $linkable && in_array($asked, ['on', 'off'], true) ? $asked : null;
+    if ($newProfile === null && $newUnchanged === null && $newGuard === null && $newLink === null) {
         return null;
     }
     return [
         'c2pa_check_profile' => $newProfile ?? c2pa_check_profile($profile),
         'c2pa_check_unchanged' => $newUnchanged ?? ($unchanged === 'on' ? 'on' : 'off'),
         'c2pa_check_guard' => $newGuard ?? c2pa_check_guard_mode($guard),
+        'c2pa_check_link' => $newLink ?? ($link === 'on' ? 'on' : 'off'),
     ];
 }
 

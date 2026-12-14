@@ -111,7 +111,8 @@ final class UnchangedTest extends TestCase
             return null;
         }
         self::assertSame('off', $saved['c2pa_check_guard'], 'SPEC-026: never saved, so off');
-        unset($saved['c2pa_check_guard']);
+        self::assertSame('off', $saved['c2pa_check_link'], 'SPEC-030: never saved, so off');
+        unset($saved['c2pa_check_guard'], $saved['c2pa_check_link']);
         return $saved;
     }
 

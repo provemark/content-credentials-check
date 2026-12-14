@@ -73,16 +73,19 @@ final class CleanSignSettingTest extends TestCase
     {
         $posted = ['c2pa_check_guard' => 'clean_sign', 'c2pa_check_profile' => 'source'];
         self::assertSame(
-            ['c2pa_check_profile' => 'source', 'c2pa_check_unchanged' => 'on', 'c2pa_check_guard' => 'clean_sign'],
+            ['c2pa_check_profile' => 'source', 'c2pa_check_unchanged' => 'on', 'c2pa_check_guard' => 'clean_sign',
+                'c2pa_check_link' => 'off'], // SPEC-030
             c2pa_check_settings_to_save(true, 'POST', $posted, 'general', 'on', 'block', true)
         );
         // not working: the rest is saved, the guard stays as it was
         self::assertSame(
-            ['c2pa_check_profile' => 'source', 'c2pa_check_unchanged' => 'on', 'c2pa_check_guard' => 'block'],
+            ['c2pa_check_profile' => 'source', 'c2pa_check_unchanged' => 'on', 'c2pa_check_guard' => 'block',
+                'c2pa_check_link' => 'off'], // SPEC-030
             c2pa_check_settings_to_save(true, 'POST', $posted, 'general', 'on', 'block', false)
         );
         self::assertSame(
-            ['c2pa_check_profile' => 'source', 'c2pa_check_unchanged' => 'on', 'c2pa_check_guard' => 'block'],
+            ['c2pa_check_profile' => 'source', 'c2pa_check_unchanged' => 'on', 'c2pa_check_guard' => 'block',
+                'c2pa_check_link' => 'off'], // SPEC-030
             c2pa_check_settings_to_save(true, 'POST', $posted, 'general', 'on', 'block')
         );
         self::assertNull(

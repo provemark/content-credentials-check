@@ -331,3 +331,10 @@ $lang['c2pa_check_guard_signed'] = 'This file is downloaded as a copy without pe
 $lang['c2pa_check_guard_clean_sign_does'] = 'With Clean and sign, files are cleaned as with Clean and then signed '
     . 'with the certificate below. The copy does not refer to the original. With a test or self-made certificate, '
     . 'everyone who checks the file sees an unknown signer.';
+
+// SPEC-030 AC1: the link to the original.
+$lang['c2pa_check_link'] = 'Link to the original';
+$lang['c2pa_check_link_does'] = 'With Link to the original, a signed copy refers to the original\'s Content '
+    . 'Credentials, with everything removed that can be removed. Everyone who receives it can still read the '
+    . 'organisation and name of each earlier signer and each earlier title. Files in which the plugin finds '
+    . 'anything else get a copy without the link.';

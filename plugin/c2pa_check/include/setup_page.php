@@ -173,6 +173,9 @@ function c2pa_check_render_scan_status(
  * ($signing, as c2pa_check_signing_state() gives it; not working when null);
  * otherwise the page says why, and, when it was chosen earlier, that files
  * to review are blocked.
+ * SPEC-030 AC1: the link to the original ($link, stored on or not), offered
+ * with clean and sign while signing works, otherwise disabled and not sent;
+ * always with what every recipient of a linked copy can read.
  *
  * @param array<string, string> $lang
  * @param array{ok: bool, reason: string}|null $signing
@@ -187,6 +190,7 @@ function c2pa_check_render_profile(
     bool $removes = false,
     string $guard = 'off',
     ?array $signing = null,
+    bool $link = false,
 ): string {
     require_once __DIR__ . '/levels.php';
 
@@ -217,6 +221,14 @@ function c2pa_check_render_profile(
             . $t('c2pa_check_guard_clean_sign_unavailable') . ' ' . $t('c2pa_check_signing_reason_' . $reason)
             . '</p>';
     }
+    $linkable = $guard === 'clean_sign' && $signs;
+    $linkBox = '<div class="Question"><label for="c2pa_check_link">' . $t('c2pa_check_link') . '</label>'
+        . ($linkable ? '<input type="hidden" name="c2pa_check_link" value="off">' : '')
+        . '<input type="checkbox" id="c2pa_check_link" name="c2pa_check_link" value="on"'
+        . ($link ? ' checked' : '') . ($linkable ? '' : ' disabled') . '>'
+        . '<div class="clearerleft"></div>'
+        . '<p data-c2pa-link-does>' . $t('c2pa_check_link_does') . '</p>'
+        . '</div>';
     return '<form method="post" action="' . $e($action) . '" class="c2pa-check-profile">' . $tokenHtml
         . '<div class="Question"><label for="c2pa_check_profile">' . $t('c2pa_check_profile') . '</label>'
         . '<select class="stdwidth" id="c2pa_check_profile" name="c2pa_check_profile">' . $options . '</select>'
@@ -238,6 +250,7 @@ function c2pa_check_render_profile(
             ? '<p data-c2pa-guard-clean-sign>' . $t('c2pa_check_guard_clean_sign_does') . '</p>' : '')
         . ($guard === 'off' ? '' : '<p data-c2pa-guard-gaps>' . $t('c2pa_check_guard_gaps') . '</p>')
         . '</div>'
+        . $linkBox
         . '<div class="Question"><input type="submit" value="' . $t('save') . '">'
         . ($saved ? ' <span role="status">' . $t('saved') . '</span>' : '')
         . '<div class="clearerleft"></div></div></form>';

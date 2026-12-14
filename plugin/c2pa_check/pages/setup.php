@@ -55,7 +55,8 @@ $c2pa_check_save = c2pa_check_settings_to_save(
     $GLOBALS['c2pa_check_profile'] ?? null,
     $GLOBALS['c2pa_check_unchanged'] ?? null,
     $GLOBALS['c2pa_check_guard'] ?? null,
-    $c2pa_check_signing['ok'] // SPEC-029 AC1
+    $c2pa_check_signing['ok'], // SPEC-029 AC1
+    $GLOBALS['c2pa_check_link'] ?? null // SPEC-030 AC1
 );
 if ($c2pa_check_save !== null) {
     set_plugin_config('c2pa_check', $c2pa_check_save);
@@ -94,7 +95,8 @@ if ($c2pa_check_active) {
         ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on',
         in_array('strip', $c2pa_check_downloads ?? [], true), // SPEC-025 AC8
         c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null), // SPEC-026 AC1
-        $c2pa_check_signing // SPEC-029 AC1
+        $c2pa_check_signing, // SPEC-029 AC1
+        ($GLOBALS['c2pa_check_link'] ?? null) === 'on' // SPEC-030 AC1
     );
 }
 
