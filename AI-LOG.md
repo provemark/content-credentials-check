@@ -3259,3 +3259,23 @@ README are where the disclosure lives.
   than falling back silently, so that a fault in signing is seen.
 - Decided by Maurice: SPEC-030 approved, open questions as proposed;
   the clean-up.
+
+## 2026-12-14 — SPEC-030 step 1: measure linking a signed copy to the original
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: measure, before any code, what c2patool in the development image
+  makes of a cleaned copy signed with the original as parent ingredient and
+  the original's assertions redacted.
+- Produced: `tests/measurements/link-original.py` and
+  `docs/measurements/2026-12-14-link-to-the-original.md`.
+- Measured: 15 originals (four formats, a large JPEG, fixtures C, D, E, E
+  changed, F, I, J, K, L): all signed and Valid for c2patool and the
+  verifier, pixels the copy's, the original unchanged; 5 to 86 ms.
+  c2patool redacts no ingredient assertion and refuses what the original
+  already redacted; it adds `c2pa.opened` in its own actions assertion
+  and refuses it in the given one, leaving a full output file on that
+  error. What stays: earlier signer, earlier title, and in six of fifteen
+  the action description. An invalid or expired original gives a Valid
+  copy; its failures are only in the ingredient's validationResults.
+- Reasoned: consequences for AC2, AC3 and AC5 (section 6 of the report).
+- Decided by Maurice: step 1 as proposed.
