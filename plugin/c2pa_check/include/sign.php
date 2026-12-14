@@ -336,3 +336,379 @@ function c2pa_check_signed_by(string $path, ?string $organization, ?string $name
         fclose($stream);
     }
 }
+
+// AC4 item 5: the part that holds the Content Credentials, per format: a JPEG's APP11 segments, a PNG's
+// caBX chunk, a WebP's C2PA chunk, a TIFF's tag 52545 (measured: c2patool adds only these).
+const C2PA_CHECK_SIGNED_PART = ['jpeg' => 'EB', 'png' => 'caBX', 'webp' => 'C2PA', 'tiff' => '52545'];
+
+// AC4 item 4: the fixed list of step 1. The claim's fields; the assertions; the ingredient's fields.
+const C2PA_CHECK_SIGNED_CLAIM = ['instanceID', 'claim_generator_info', 'signature', 'created_assertions', 'dc:title',
+    'alg', 'gathered_assertions', 'redacted_assertions'];
+const C2PA_CHECK_SIGNED_ASSERTIONS = ['c2pa.actions.v2', 'c2pa.hash.data', 'c2pa.ingredient.v3'];
+const C2PA_CHECK_SIGNED_INGREDIENT = ['dc:format', 'instanceID', 'relationship'];
+
+/**
+ * AC4 and AC5: SPEC-027's cleaned copy, signed with the configured
+ * certificate, in $folder; null when it cannot be signed or the signed copy
+ * fails a check of AC4. The copy is only read. The manifest definition and
+ * the settings are written in a folder of their own, removed in every case,
+ * and so is a signed copy that fails. Nothing c2patool writes to its error
+ * output is kept. While it runs, ResourceSpace's errorhandler() throws, as
+ * in c2pa_check_clean_copy(), so that any warning ends in null.
+ *
+ * @param array{tool: ?string, chain: ?string, key: ?string} $config
+ * @param string $exiftool escaped command, as get_utility_path() gives it
+ * @param string $identify escaped command, as get_utility_path() gives it
+ * @param (Closure(list<string>, int): array{status: string, exit: int|null, output: string})|null $run
+ * @param int|null $seconds each run of ExifTool or ImageMagick; SPEC-007's limit when null
+ */
+function c2pa_check_sign_copy(
+    string $copy,
+    string $extension,
+    string $folder,
+    array $config,
+    string $exiftool,
+    string $identify,
+    ?Closure $run = null,
+    ?int $seconds = null,
+): ?string {
+    require_once __DIR__ . '/clean.php';
+    require_once __DIR__ . '/process.php';
+    $format = c2pa_check_clean_format($extension);
+    ['tool' => $tool, 'chain' => $chain, 'key' => $key] = $config;
+    if (
+        $format === null || $tool === null || $chain === null || $key === null
+        || !is_file($copy) || !is_dir($folder)
+    ) {
+        return null;
+    }
+    $pem = c2pa_check_first_certificate($chain);
+    $alg = $pem === null ? null : c2pa_check_signing_alg($pem);
+    $realKey = realpath($key);
+    if ($pem === null || $alg === null || $realKey === false) {
+        return null;
+    }
+    $run ??= c2pa_check_run_tool(...);
+    $seconds ??= c2pa_check_exiftool_timeout();
+    $extension = strtolower($extension);
+    $work = $folder . '/c2pa_check_sign_' . bin2hex(random_bytes(8));
+    $signed = $folder . '/c2pa_check_signed_' . bin2hex(random_bytes(12)) . '.' . $extension;
+    $passed = false;
+    $hadMode = array_key_exists('use_error_exception', $GLOBALS);
+    $previousMode = $GLOBALS['use_error_exception'] ?? null;
+    $GLOBALS['use_error_exception'] = true;
+    try {
+        if (!mkdir($work, 0700)) {
+            return null;
+        }
+        $manifest = c2pa_check_write_definition($work, $chain, $realKey, $alg, 'image.' . $extension);
+        $settings = c2pa_check_write_settings($work);
+        if ($manifest === null || $settings === null) {
+            return null;
+        }
+        $args = [$tool, $copy, '-m', $manifest, '-o', $signed, '-f', '--settings', $settings];
+        $result = $run($args, c2pa_check_sign_timeout());
+        $passed = $result['status'] === 'ok' && is_file($signed) && filesize($signed) > 0 // item 1
+            && c2pa_check_signed_passes($signed, $copy, $format, $extension, $pem, $exiftool, $identify, $seconds);
+        return $passed ? $signed : null;
+    } catch (Throwable) {
+        $passed = false;
+        return null;
+    } finally {
+        if (is_dir($work)) {
+            foreach ((array) scandir($work) as $name) {
+                if (is_string($name) && $name !== '.' && $name !== '..') {
+                    unlink($work . '/' . $name);
+                }
+            }
+            rmdir($work);
+        }
+        if (!$passed && is_file($signed)) {
+            unlink($signed);
+        }
+        if ($hadMode) {
+            $GLOBALS['use_error_exception'] = $previousMode;
+        } else {
+            unset($GLOBALS['use_error_exception']);
+        }
+    }
+}
+
+/** AC4 items 2 to 5 on a signed copy that c2patool wrote without an error. */
+function c2pa_check_signed_passes(
+    string $signed,
+    string $copy,
+    string $format,
+    string $extension,
+    string $pem,
+    string $exiftool,
+    string $identify,
+    int $seconds,
+): bool {
+    require_once __DIR__ . '/environment.php';
+    require_once __DIR__ . '/verification.php';
+    require_once __DIR__ . '/privacy.php';
+    require_once __DIR__ . '/after_image.php';
+    $verifier = c2pa_check_verifier(dirname(__DIR__) . '/vendor');
+    $stream = $verifier['ok'] === true ? fopen($signed, 'rb') : false;
+    if ($stream === false) {
+        return false;
+    }
+    try {
+        $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream);
+    } finally {
+        fclose($stream);
+    }
+    $summary = c2pa_check_verification_summary($report);
+    $crJson = json_decode($report->toCrJson(), true);
+    $manifests = is_array($crJson) && is_array($crJson['manifests'] ?? null) ? $crJson['manifests'] : [];
+    // item 2: exactly one manifest, valid; at most untrusted
+    if (
+        !in_array(c2pa_check_status($summary), ['valid', 'trusted'], true) || count($manifests) !== 1
+        || array_diff(array_column($summary['failures'], 'code'), ['signingCredential.untrusted']) !== []
+    ) {
+        return false;
+    }
+    // item 3: signed by the configured certificate
+    $evidence = $report->evidence();
+    $first = reset($evidence);
+    $leaf = $first instanceof Provemark\C2paVerifier\Verifier\ManifestEvidence
+        ? ($first->certificates[0] ?? null) : null;
+    $der = base64_decode((string) preg_replace('/-----[A-Z ]+-----|\s/', '', $pem), true);
+    if (!is_string($leaf) || $leaf === '' || $leaf !== $der) {
+        return false;
+    }
+    // item 4: the fixed list, and nothing the plugin's checks find in the manifest or the file
+    $manifest = reset($manifests);
+    if (
+        !is_array($manifest) || !c2pa_check_manifest_fixed($manifest, $extension)
+        || $summary['manifest_findings'] !== []
+    ) {
+        return false;
+    }
+    $json = c2pa_check_run_exiftool($exiftool, $signed, $seconds);
+    if (!is_array($json) || c2pa_check_file_findings($json) !== [] || c2pa_check_file_after_image($signed, $json)) {
+        return false;
+    }
+    // item 5: the copy's parts, and the part with the Content Credentials; decoded, the same pixels
+    $before = c2pa_check_parts($copy, $format);
+    $after = c2pa_check_parts($signed, $format);
+    $part = C2PA_CHECK_SIGNED_PART[$format] ?? '';
+    if (
+        $before === null || $after === null || !in_array($part, $after, true)
+        || array_values(array_filter($after, static fn (string $kind): bool => $kind !== $part)) !== $before
+    ) {
+        return false;
+    }
+    $pixels = static fn (string $path): array => c2pa_check_run_limited(
+        $identify . ' -format ' . escapeshellarg('%#') . ' ' . escapeshellarg($path),
+        $seconds
+    );
+    $was = $pixels($copy);
+    $is = $pixels($signed);
+    return $was['status'] === 'ok' && $is['status'] === 'ok'
+        && preg_match('/^[0-9a-f]{64}$/D', trim($was['output'])) === 1
+        && trim($is['output']) === trim($was['output']);
+}
+
+/**
+ * AC4 item 4: the manifest, as crJSON, holds only the fixed list of step 1:
+ * the claim's fields, the plugin as the claim generator (with the version
+ * of c2pa-rs that c2patool adds), the title image.<ext>, nothing gathered
+ * or redacted, and the assertions c2pa.opened, its ingredient (format,
+ * instance ID, relationship) and the hard binding.
+ *
+ * @param array<mixed> $manifest
+ */
+function c2pa_check_manifest_fixed(array $manifest, string $extension): bool
+{
+    $claim = $manifest['claim.v2'] ?? null;
+    $assertions = $manifest['assertions'] ?? null;
+    if (
+        !is_array($claim) || !is_array($assertions)
+        || array_diff(array_keys($claim), C2PA_CHECK_SIGNED_CLAIM) !== []
+        || ($claim['gathered_assertions'] ?? []) !== [] || ($claim['redacted_assertions'] ?? []) !== []
+        || ($claim['dc:title'] ?? null) !== 'image.' . strtolower($extension)
+    ) {
+        return false;
+    }
+    $generator = $claim['claim_generator_info'] ?? null;
+    if (
+        !is_array($generator)
+        || array_diff(array_keys($generator), ['name', 'version', 'org.contentauth.c2pa_rs']) !== []
+        || ($generator['name'] ?? null) !== C2PA_CHECK_GENERATOR['name']
+        || ($generator['version'] ?? null) !== C2PA_CHECK_GENERATOR['version']
+    ) {
+        return false;
+    }
+    $names = array_keys($assertions);
+    sort($names);
+    $created = is_array($claim['created_assertions'] ?? null) ? $claim['created_assertions'] : [];
+    $urls = array_map(static fn (mixed $link): mixed => is_array($link) ? ($link['url'] ?? null) : null, $created);
+    sort($urls);
+    if (
+        $names !== C2PA_CHECK_SIGNED_ASSERTIONS
+        || $urls !== array_map(static fn (string $name): string => 'self#jumbf=c2pa.assertions/' . $name, $names)
+    ) {
+        return false;
+    }
+    $ingredient = $assertions['c2pa.ingredient.v3'];
+    $fields = is_array($ingredient) ? array_keys($ingredient) : [];
+    sort($fields);
+    if (
+        $fields !== C2PA_CHECK_SIGNED_INGREDIENT || !is_array($ingredient)
+        || ($ingredient['relationship'] ?? null) !== 'parentOf'
+    ) {
+        return false;
+    }
+    $actions = $assertions['c2pa.actions.v2'];
+    $list = is_array($actions) && array_keys($actions) === ['actions'] && is_array($actions['actions'])
+        ? $actions['actions'] : [];
+    $action = count($list) === 1 ? reset($list) : null;
+    $parameters = is_array($action) ? ($action['parameters'] ?? null) : null;
+    return is_array($action) && array_diff(array_keys($action), ['action', 'parameters']) === []
+        && ($action['action'] ?? null) === 'c2pa.opened'
+        && is_array($parameters) && array_keys($parameters) === ['ingredients']
+        && is_array($parameters['ingredients']) && count($parameters['ingredients']) === 1;
+}
+
+/**
+ * AC4 item 5: the kinds of the file's parts, in order: a JPEG's markers (two
+ * hexadecimal digits), a PNG's or WebP's chunks, a TIFF's tags in its first
+ * directory (as numbers); null when the file cannot be read as its format.
+ *
+ * @return list<string>|null
+ */
+function c2pa_check_parts(string $path, string $format): ?array
+{
+    require_once __DIR__ . '/after_image.php';
+    $stream = is_file($path) ? fopen($path, 'rb') : false;
+    if ($stream === false) {
+        return null;
+    }
+    try {
+        return match ($format) {
+            'jpeg' => c2pa_check_jpeg_parts($stream),
+            'png' => c2pa_check_png_parts($stream),
+            'webp' => c2pa_check_webp_parts($stream),
+            'tiff' => c2pa_check_tiff_parts($stream),
+            default => null,
+        };
+    } finally {
+        fclose($stream);
+    }
+}
+
+/**
+ * @param resource $stream
+ * @return list<string>|null
+ */
+function c2pa_check_jpeg_parts($stream): ?array
+{
+    if (c2pa_check_read($stream, 0, 2) !== "\xFF\xD8") {
+        return null;
+    }
+    $parts = [];
+    $position = 2;
+    for ($part = 0; $part < C2PA_CHECK_JPEG_PARTS; $part++) {
+        $head = c2pa_check_read($stream, $position, 4);
+        if (strlen($head) < 2 || $head[0] !== "\xFF") {
+            return null;
+        }
+        $parts[] = sprintf('%02X', ord($head[1]));
+        if ($head[1] === "\xD9") {
+            return $parts;
+        }
+        if (strlen($head) < 4) {
+            return null;
+        }
+        $position += 2 + c2pa_check_number('n', substr($head, 2));
+        if ($head[1] === "\xDA") {
+            $next = c2pa_check_jpeg_next_marker($stream, $position);
+            if ($next === null) {
+                return null;
+            }
+            $position = $next;
+        }
+    }
+    return null;
+}
+
+/**
+ * @param resource $stream
+ * @return list<string>|null
+ */
+function c2pa_check_png_parts($stream): ?array
+{
+    if (c2pa_check_read($stream, 0, 8) !== "\x89PNG\r\n\x1A\n") {
+        return null;
+    }
+    $parts = [];
+    $position = 8;
+    for ($chunk = 0; $chunk < C2PA_CHECK_PNG_CHUNKS; $chunk++) {
+        $head = c2pa_check_read($stream, $position, 8);
+        if (strlen($head) < 8) {
+            return null;
+        }
+        $parts[] = substr($head, 4);
+        if (substr($head, 4) === 'IEND') {
+            return $parts;
+        }
+        $position += 12 + c2pa_check_number('N', substr($head, 0, 4));
+    }
+    return null;
+}
+
+/**
+ * @param resource $stream
+ * @return list<string>|null
+ */
+function c2pa_check_webp_parts($stream): ?array
+{
+    $start = c2pa_check_read($stream, 0, 12);
+    if (strlen($start) < 12 || !str_starts_with($start, 'RIFF') || substr($start, 8) !== 'WEBP') {
+        return null;
+    }
+    $size = c2pa_check_stream_size($stream);
+    $parts = [];
+    $position = 12;
+    for ($chunk = 0; $chunk < C2PA_CHECK_PNG_CHUNKS && $position + 8 <= $size; $chunk++) {
+        $head = c2pa_check_read($stream, $position, 8);
+        $parts[] = substr($head, 0, 4);
+        $length = c2pa_check_number('V', substr($head, 4));
+        $position += 8 + $length + $length % 2;
+    }
+    return $position === $size ? $parts : null;
+}
+
+/**
+ * @param resource $stream
+ * @return list<string>|null
+ */
+function c2pa_check_tiff_parts($stream): ?array
+{
+    $head = c2pa_check_read($stream, 0, 8);
+    $order = match (substr($head, 0, 2)) {
+        'II' => 'v',
+        'MM' => 'n',
+        default => null,
+    };
+    if ($order === null || strlen($head) < 8) {
+        return null;
+    }
+    $directory = c2pa_check_number($order === 'v' ? 'V' : 'N', substr($head, 4, 4));
+    $count = c2pa_check_read($stream, $directory, 2);
+    if ($directory < 8 || strlen($count) < 2) {
+        return null;
+    }
+    $entries = c2pa_check_number($order, $count);
+    $tags = c2pa_check_read($stream, $directory + 2, 12 * $entries);
+    if (strlen($tags) < 12 * $entries) {
+        return null;
+    }
+    $parts = [];
+    for ($entry = 0; $entry < $entries; $entry++) {
+        $parts[] = (string) c2pa_check_number($order, substr($tags, 12 * $entry, 2));
+    }
+    return $parts;
+}

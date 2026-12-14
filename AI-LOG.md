@@ -3138,3 +3138,40 @@ README are where the disclosure lives.
   the page shows the certificate's organisation, name and end date, never a
   path or anything of the key.
 - Decided by Maurice: step 2 (akkoord).
+
+## 2026-12-14 — SPEC-029 step 3: signing a cleaned copy, and the check after signing
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: signing SPEC-027's cleaned copy and the check of AC4 as
+  functions, without a setting or a download yet; on any failure nothing
+  is given and nothing of c2patool's error output is shown or logged
+  (AC5); tests for JPEG, PNG, WebP and TIFF first.
+- Produced: in `include/sign.php`, `c2pa_check_sign_copy` (writes the
+  manifest definition and settings in a folder of its own, runs c2patool,
+  removes the folder and a failed result in every case) and the check
+  `c2pa_check_signed_passes`: c2patool without an error and a non-empty
+  file; exactly one manifest, valid or trusted, no failure but
+  `signingCredential.untrusted`; the leaf certificate byte for byte the
+  configured one; the fixed list (`c2pa_check_manifest_fixed`); nothing
+  the plugin's manifest and file checks find; the copy's parts plus only
+  the Content Credentials part (`c2pa_check_parts`); the same pixels
+  (ImageMagick's pixel signature). `c2pa_check_verify_stream` split so
+  that the report is verified once (`c2pa_check_verification_summary`).
+  `tests/unit/SignCopyTest.php` (41 tests).
+- Measured: what c2patool adds to a cleaned copy, per format: a JPEG's
+  APP11 segment, a PNG's `caBX` chunk, a WebP's `C2PA` chunk, a TIFF's tag
+  52545, every other part in the same order; no tags but the JUMBF and
+  CBOR of the manifest; the same pixel signature. Red first: 21 errors (no
+  `c2pa_check_sign_copy`). Green on PHP 8.5 and 8.3. Mutations: 26 of 30
+  caught; the status check and the check of the failure codes each catch
+  what the other lets through (both removed: caught); the check for an
+  empty file and the count of manifests are caught by later checks, and the
+  manifest findings cannot be reached past the fixed list; all kept as
+  AC4 asks. Two tests were rewritten because they changed the copy itself
+  or failed on another check than the one they meant. Full check with
+  integration: all checks passed.
+- Reasoned: the check compares the certificate itself, not its names, so a
+  second certificate with the same organisation and name does not pass;
+  the parts are compared in order, so anything c2patool adds besides its
+  own part is refused.
+- Decided by Maurice: step 3 (akkoord).

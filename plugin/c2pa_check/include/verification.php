@@ -367,7 +367,20 @@ function c2pa_check_signed_at(string $timestampStatus, mixed $time): ?string
  */
 function c2pa_check_verify_stream($stream): array
 {
-    $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream);
+    return c2pa_check_verification_summary((new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream));
+}
+
+/**
+ * The summary of c2pa_check_verify_stream() of a report the verifier gave.
+ *
+ * @return array{format: string, has_manifest: bool, state: string,
+ *     failures: list<array{code: string, url: string}>, version: string,
+ *     timestamp_status: string, signed_at: string|null,
+ *     signer_organization: string, signer_name: string,
+ *     manifest_findings: list<array{category: string, where: string, item: string}>}
+ */
+function c2pa_check_verification_summary(Provemark\C2paVerifier\Verifier\VerificationReport $report): array
+{
     $results = $report->result->toArray()['validation_results'] ?? null;
     $active = is_array($results) ? ($results['activeManifest'] ?? null) : null;
     $codesOf = static function (mixed $active, string $kind): array {
