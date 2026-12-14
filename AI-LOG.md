@@ -3053,3 +3053,25 @@ README are where the disclosure lives.
 - Reasoned: the panel, search and values page take their categories from
   the level table, so no page code changed.
 - Decided by Maurice: step 6 (akkoord).
+
+## 2026-12-14 — SPEC-029 drafted and approved
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-029, the first of the two signing specs: c2patool and
+  the organisation's key set up, and SPEC-027's cleaned copy signed as a
+  new manifest of the organisation.
+- Produced: `specs/SPEC-029-sign-a-cleaned-copy.md`: a fifth download
+  choice, *clean and sign*; the paths of c2patool, the certificate chain
+  and the key in ResourceSpace's `include/config.php` only, the setup page
+  showing the state read-only; the plugin passes the key's path and never
+  reads its content; a check of the signed copy before it is sent, and a
+  block when anything fails; no link to the original (SPEC-030), no
+  external signer and no time-stamp (later specs). Five steps, the first a
+  measurement; the download of c2patool for the development image is
+  asked for separately.
+- Measured: nothing new; the spec rests on
+  `docs/measurements/2026-12-13-re-signing.md`.
+- Reasoned: a program or key path set through a web page would let anyone
+  who can save the setup page run a program or read a file of their
+  choice, so the paths are server configuration only.
+- Decided by Maurice: SPEC-029 approved, open questions as proposed.
