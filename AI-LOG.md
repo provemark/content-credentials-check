@@ -3303,3 +3303,23 @@ README are where the disclosure lives.
 - Reasoned: a disabled checkbox sends no hidden "off", so switching to
   clean and sign does not overwrite a stored "on".
 - Decided by Maurice: step 2 as proposed.
+
+## 2026-12-14 — The time per check, and when the integration tests run
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: show the time of each check; the full check takes about 20
+  minutes per step.
+- Produced: `tools/check.sh` reports the time of each step and, at the
+  end, all steps by time, slowest first, with the total.
+- Measured: without `--integration`: 193 s in all, of which PHPUnit on the
+  host 95 s and on PHP 8.3 79 s. The 37 integration scripts make up the
+  rest of the about 20 minutes of a full check; their times show in the
+  next full run.
+- Reasoned: the integration scripts share one ResourceSpace and its
+  plugin settings, so they cannot run in parallel.
+- Decided by Maurice: from SPEC-030 step 3 on, each step runs
+  `tools/check.sh` without `--integration` plus the integration scripts
+  the step touches; the full `tools/check.sh --integration` runs at the
+  last step of each spec and before a release. Also: cross-file
+  linkability becomes SPEC-031, after SPEC-030; the report for the privacy
+  officer becomes SPEC-032.

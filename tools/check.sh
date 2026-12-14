@@ -15,6 +15,8 @@
 #      on port 8081, removed afterwards); needs the development
 #      installation running, for reference rows
 #
+# Each step reports its time; at the end, all steps by time, slowest first.
+#
 # Usage: tools/check.sh [--integration] [--release]   (or: composer check)
 
 set -uo pipefail
@@ -23,16 +25,21 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root" || exit 1
 image=docker-resourcespace
 failed=()
+times=()
+started=$SECONDS
 
 step() {
-    local name="$1"; shift
+    local name="$1" start=$SECONDS took; shift
     echo "== $name"
     if "$@"; then
-        echo "   ok"
+        took=$((SECONDS - start))
+        echo "   ok ($took s)"
     else
-        echo "   FAILED"
+        took=$((SECONDS - start))
+        echo "   FAILED ($took s)"
         failed+=("$name")
     fi
+    times+=("$took $name")
 }
 
 php_files() {
@@ -99,6 +106,9 @@ if [ "$release" = yes ]; then
     done
 fi
 
+echo
+echo "== time per step, slowest first (total $((SECONDS - started)) s)"
+printf '%s\n' "${times[@]}" | sort -rn | awk '{ t = $1; $1 = ""; printf "%5d s %s\n", t, $0 }'
 echo
 if [ ${#failed[@]} -eq 0 ]; then
     echo "all checks passed"
