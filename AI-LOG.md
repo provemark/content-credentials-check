@@ -3075,3 +3075,32 @@ README are where the disclosure lives.
   who can save the setup page run a program or read a file of their
   choice, so the paths are server configuration only.
 - Decided by Maurice: SPEC-029 approved, open questions as proposed.
+
+## 2026-12-14 — SPEC-029 step 1: measuring the signing of a cleaned copy
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: measure, without code of the plugin, what c2patool puts in a new
+  manifest of the organisation, which certificates and keys it signs
+  with, how it fails, how long it takes, and whether it runs in the
+  ResourceSpace image (downloads of the Rust image and of c2patool's
+  sources approved by Maurice).
+- Produced: `tests/measurements/sign-copy.py` and
+  `docs/measurements/2026-12-14-signing-a-copy.md`.
+- Measured: with a title, a signed copy of each format holds only the
+  claim fields, a `c2pa.opened` action and a bare ingredient (format,
+  instance ID, relationship) besides the hard binding, nothing of the
+  host, the same pixels, and the plugin finds nothing in it; without a
+  title c2patool writes the output file's name as the title. c2patool
+  refuses a certificate without EKU, with anyExtendedKeyUsage or with
+  serverAuth only, but signs with timeStamping only. P-256, P-384, P-521,
+  Ed25519 and RSA 2048 sign; a key that does not fit the algorithm, the
+  certificate's dates or the certificate itself is refused, four times
+  leaving an empty output file. Large files: signing at most 0.36 s, the
+  plugin's check at most 1.19 s. c2patool 0.29.0 built from crates.io
+  (sources 328 MB) runs in the ResourceSpace image (aarch64) and signs
+  there; the GitHub release builds for Linux stop at 0.27.23, x86_64 only,
+  not measured.
+- Reasoned: the plugin must always give a title; it should refuse a
+  timeStamping- or OCSPSigning-only certificate under §14.5.1.1 although
+  c2patool accepts it; a test signature on the setup page is cheap.
+- Decided by Maurice: step 1 and the downloads (akkoord).
