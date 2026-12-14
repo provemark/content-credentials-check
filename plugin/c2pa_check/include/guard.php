@@ -51,6 +51,12 @@ function c2pa_check_guard_signs(): bool
     return c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean_sign';
 }
 
+/** SPEC-030 AC1, AC2: whether a signed copy is linked to the original: clean and sign, with the link on. */
+function c2pa_check_guard_links(): bool
+{
+    return c2pa_check_guard_signs() && ($GLOBALS['c2pa_check_link'] ?? null) === 'on';
+}
+
 /**
  * Whether a resource is to review: its highest level in $profile is High
  * and no mark counts for it (SPEC-022 AC3). "not_checked" when its findings
@@ -214,7 +220,8 @@ function c2pa_check_guard_clean_download(array $globals, bool $sign = false): ?s
  * folder, removed at the end of the request if it is still there; null when
  * no copy passes (AC4). SPEC-029 AC3, AC5: with $sign, the copy signed with
  * the organisation's certificate, and the copy itself removed at once; null
- * when signing does not work or fails.
+ * when signing does not work or fails. SPEC-030 AC2: linked to $path, the
+ * original, when the setting says so.
  */
 function c2pa_check_guard_copy(string $path, string $extension, bool $sign = false): ?string
 {
@@ -228,7 +235,8 @@ function c2pa_check_guard_copy(string $path, string $extension, bool $sign = fal
     $copy = c2pa_check_clean_copy($path, $extension, get_temp_dir(), $exiftool, $identify);
     if ($copy !== null && $sign) {
         $cleaned = $copy;
-        $copy = c2pa_check_guard_sign($cleaned, $extension, $exiftool, $identify);
+        $original = c2pa_check_guard_links() ? $path : null; // SPEC-030 AC2
+        $copy = c2pa_check_guard_sign($cleaned, $extension, $exiftool, $identify, $original);
         unlink($cleaned);
     }
     if ($copy !== null) {
@@ -245,16 +253,22 @@ function c2pa_check_guard_copy(string $path, string $extension, bool $sign = fal
  * SPEC-029 AC1, AC3, AC5: the cleaned copy signed with the configured
  * certificate, in ResourceSpace's temporary folder; null when signing does
  * not work (AC2's checks, without the test signature: signing the copy is
- * one) or the signed copy fails AC4.
+ * one) or the signed copy fails AC4. SPEC-030 AC2, AC5: with $original,
+ * linked to it as c2pa_check_sign_download() says.
  */
-function c2pa_check_guard_sign(string $copy, string $extension, string $exiftool, string $identify): ?string
-{
+function c2pa_check_guard_sign(
+    string $copy,
+    string $extension,
+    string $exiftool,
+    string $identify,
+    ?string $original = null,
+): ?string {
     require_once __DIR__ . '/sign.php';
 
     $config = c2pa_check_signing_config($GLOBALS);
     $state = c2pa_check_signing_state($config, dirname(__DIR__, 3), get_temp_dir(), null, false);
     return $state['ok']
-        ? c2pa_check_sign_copy($copy, $extension, get_temp_dir(), $config, $exiftool, $identify)
+        ? c2pa_check_sign_download($copy, $extension, $original, get_temp_dir(), $config, $exiftool, $identify)
         : null;
 }
 

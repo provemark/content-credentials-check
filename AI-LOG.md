@@ -3358,3 +3358,28 @@ README are where the disclosure lives.
   more than allowed; a finding in the copy itself or in the new manifest
   is a failure.
 - Decided by Maurice: step 3 as proposed.
+
+## 2026-12-14 — SPEC-030 step 4: which downloads get the linked copy
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: use the linked copy for downloads of one original and of a
+  collection (SPEC-030 AC2, AC5, AC6, AC7).
+- Produced: `c2pa_check_guard_links()` (clean and sign with the link on);
+  `c2pa_check_sign_download()` in `include/sign.php`: linked when the
+  original can be linked, SPEC-029's signed copy when it cannot, null when
+  signing fails, also when a linked copy failed; `c2pa_check_guard_copy()`
+  and `c2pa_check_guard_sign()` pass the original when the setting says
+  so, so that a single download and a collection's zip both use it.
+  Tests: `tests/unit/LinkDownloadTest.php` (14),
+  `tests/integration/link-download.sh`.
+- Measured: seen red (unit: 14 errors; integration: 7 failures where the
+  unlinked copy came), then green. The first red run showed that a PNG's
+  location in the file is lost when c2patool signs it, so the made
+  originals carry their location in the Content Credentials as well.
+  Mutations: 4 of 4 unit, 3 of 3 integration caught. `tools/check.sh`
+  (without integration) passed, 233 s; the integration scripts this step
+  touches passed: link-download.sh (30 s), sign-download.sh (48 s),
+  clean-download.sh (26 s), download-guard.sh (8 s).
+- Reasoned: the decision sits in one function both download paths call,
+  so a collection cannot behave differently from a single download.
+- Decided by Maurice: step 4 as proposed.

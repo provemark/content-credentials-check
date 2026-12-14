@@ -412,6 +412,34 @@ function c2pa_check_sign_copy(
 }
 
 /**
+ * SPEC-030 AC2, AC5: the signed copy for a download: with $original, linked
+ * to it when it can be (c2pa_check_sign_linked()); when it cannot,
+ * SPEC-029's signed copy; null when signing fails, also when a linked copy
+ * failed (no unlinked copy instead, so that a fault is seen).
+ *
+ * @param array{tool: ?string, chain: ?string, key: ?string} $config
+ * @param (Closure(list<string>, int): array{status: string, exit: int|null, output: string})|null $run
+ */
+function c2pa_check_sign_download(
+    string $copy,
+    string $extension,
+    ?string $original,
+    string $folder,
+    array $config,
+    string $exiftool,
+    string $identify,
+    ?Closure $run = null,
+): ?string {
+    if ($original !== null) {
+        $linked = c2pa_check_sign_linked($copy, $extension, $original, $folder, $config, $exiftool, $identify, $run);
+        if ($linked['status'] !== 'unlinkable') {
+            return $linked['path'];
+        }
+    }
+    return c2pa_check_sign_copy($copy, $extension, $folder, $config, $exiftool, $identify, $run);
+}
+
+/**
  * SPEC-030 AC2 to AC5: as c2pa_check_sign_copy(), with $original, only read,
  * as the parent ingredient and every assertion of its manifests redacted
  * that may be. 'linked' with the path when the result passes AC4;
