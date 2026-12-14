@@ -60,7 +60,8 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
             }
             $downloads = c2pa_check_view_download_state(is_array($row) ? $row : null, $resource);
             $review = c2pa_check_view_values((int) $ref, $privacy)
-                . c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource);
+                . c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource)
+                . c2pa_check_view_link((int) $ref, is_array($row) ? $row : null, $privacy);
         }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
@@ -171,6 +172,31 @@ function c2pa_check_view_review(int $ref, ?array $row, ?array $privacy, ?array $
 }
 
 /**
+ * SPEC-030 AC8: for a file to review, with clean and sign and the link on,
+ * whether downloads by users would be linked to the original, and if not,
+ * why. Empty otherwise. Administrators only; the caller sets
+ * $use_error_exception.
+ *
+ * @param array<array-key, mixed>|null $row
+ * @param array<array-key, mixed>|null $privacy
+ */
+function c2pa_check_view_link(int $ref, ?array $row, ?array $privacy): string
+{
+    require_once __DIR__ . '/../include/guard.php';
+
+    if (
+        !c2pa_check_guard_links()
+        || c2pa_check_guard_resource($ref, c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null)) !== 'to_review'
+    ) {
+        return '';
+    }
+    return c2pa_check_render_link_panel(
+        c2pa_check_link_prediction($row, $privacy),
+        c2pa_check_lang_strings($GLOBALS['lang'] ?? [])
+    );
+}
+
+/**
  * SPEC-023 AC1: the button to see the values, when the panel names kinds of
  * personal data and this administrator has full access to the resource. The
  * caller sets $use_error_exception.
@@ -236,11 +262,14 @@ function HookC2pa_checkViewRenderbeforerecorddownload(): void // phpcs:ignore PS
         $signer = c2pa_check_guard_signer();
         $copy = $signer !== null;
     }
+    // SPEC-030 AC8: linked to the original, when it would be
+    $linked = $signer !== null && c2pa_check_guard_links() && c2pa_check_guard_link_prediction($ref) === 'linked';
     echo c2pa_check_render_guard_warning(
         $state,
         $administrator,
         c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
         $copy,
-        $signer
+        $signer,
+        $linked
     );
 }

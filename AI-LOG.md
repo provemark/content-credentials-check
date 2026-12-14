@@ -3383,3 +3383,35 @@ README are where the disclosure lives.
 - Reasoned: the decision sits in one function both download paths call,
   so a collection cannot behave differently from a single download.
 - Decided by Maurice: step 4 as proposed.
+
+## 2026-12-14 — SPEC-030 step 5: the texts, and SPEC-030 implemented
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the texts of SPEC-030 AC8 on the resource page, the panel and
+  the setup page, the README, and finishing the spec.
+- Produced: `c2pa_check_link_prediction()` (linked, or why not: no
+  Content Credentials, not valid, an action text) from what the plugin
+  stored, `c2pa_check_guard_link_prediction()` for a resource, and
+  `c2pa_check_render_link_panel()` in `include/guard.php`; a linked
+  variant of the resource page's line for users and share links; the
+  panel's line for administrators (`c2pa_check_view_link()` in
+  `hooks/view.php`); the setup page's text on clean and sign without "The
+  copy does not refer to the original." while the link is on; English
+  and Dutch strings; a README section and the privacy note. SPEC-030 set
+  to implemented, with its traceability. Tests:
+  `tests/unit/LinkTextsTest.php` (25), AC8 in
+  `tests/integration/link-download.sh`.
+- Measured: seen red (unit: 22 errors, 2 failures; integration: 10
+  failures), then green. Mutations: 6 of 6 unit, 3 of 3 integration
+  caught. The full `tools/check.sh --integration` passed (1019 s). In
+  Chrome, logged in as administrator: the setup page, the panel of a
+  linkable file ("gekoppeld aan het origineel") and of a file with an
+  action text ("zonder koppeling: de tekst van een eerdere actie …"). The
+  panel's line stood 9 px left of the rest; one CSS rule aligns it, seen
+  in Chrome, and `tools/check.sh` (without integration) passed again. The
+  user's resource page and the share link were checked by the
+  integration test, not in Chrome.
+- Reasoned: the panel and the resource page predict from stored data;
+  the download decides after signing and checking, so a prediction that
+  is wrong gives the unlinked copy, never an unchecked one.
+- Decided by Maurice: the wordings and step 5 as proposed.

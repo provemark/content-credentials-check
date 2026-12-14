@@ -247,7 +247,9 @@ function c2pa_check_render_profile(
         . $sign
         . ($guard === 'clean' ? '<p data-c2pa-guard-clean>' . $t('c2pa_check_guard_clean_does') . '</p>' : '')
         . ($guard === 'clean_sign' && $signs // SPEC-029 AC8
-            ? '<p data-c2pa-guard-clean-sign>' . $t('c2pa_check_guard_clean_sign_does') . '</p>' : '')
+            ? '<p data-c2pa-guard-clean-sign>' // SPEC-030 AC8: with the link, the copy does refer to the original
+                . $t($link ? 'c2pa_check_guard_clean_sign_linked_does' : 'c2pa_check_guard_clean_sign_does') . '</p>'
+            : '')
         . ($guard === 'off' ? '' : '<p data-c2pa-guard-gaps>' . $t('c2pa_check_guard_gaps') . '</p>')
         . '</div>'
         . $linkBox

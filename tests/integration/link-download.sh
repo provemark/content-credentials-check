@@ -6,7 +6,8 @@
 # more than earlier signers and titles left) as SPEC-029's signed copy; an
 # administrator the original; with the link off, SPEC-029's copy; blocked
 # when signing does not work (AC5); a collection's zip (AC6); nothing left
-# behind and the originals unchanged (AC7).
+# behind and the originals unchanged (AC7); what the resource page, the
+# panel and the setup page say (AC8).
 #
 # The test signers are made on the host, their names marked TEST; the
 # organisation's is copied into the container outside the web folder, its
@@ -285,6 +286,45 @@ docker exec "$rs_app" chmod 644 "$keys/org.key"
 check "AC5 the key readable by all: blocked" eq "$(get "$user_jar" "$r_d" jpg)" "403 blocked-page"
 docker exec "$rs_app" chmod 600 "$keys/org.key"
 check "AC5 working again: linked" eq "$(get "$user_jar" "$r_d" jpg)" "200 linked 2"
+
+# --- AC8: what the user and the administrator read ---
+# warning <cookie-jar|-> <resource> [extra query]: the line above the download options of the resource page
+warning() {
+    local jar=()
+    [ "$1" != - ] && jar=(-b "$1")
+    curl -s ${jar[@]+"${jar[@]}"} -o "$tmp/view.html" "$rs_url/pages/view.php?ref=$2${3:-}"
+    grep -q 'id="RecordDownloadTabContainer"' "$tmp/view.html" || { echo no-page; return; }
+    grep -oE 'data-c2pa-download-warning="[a-z-]+"' "$tmp/view.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none
+}
+# panel <resource>: what the administrator's panel says about the link
+panel() {
+    curl -s -b "$admin_jar" -o "$tmp/panel.html" "$rs_url/pages/view.php?ref=$1"
+    grep -oE 'data-c2pa-link="[a-z_]+"' "$tmp/panel.html" | sed -E 's/.*="(.*)"/\1/' | grep . || echo none
+}
+linked_en='This file is downloaded as a copy without personal data in its metadata, with Content Credentials of C2PA_ResourceSpace TEST, linked to the original. The names of earlier signers and earlier titles stay visible.'
+linked_nl='Dit bestand wordt gedownload als kopie zonder persoonsgegevens in de metadata, met Content Credentials van C2PA_ResourceSpace TEST, gekoppeld aan het origineel. De namen van eerdere ondertekenaars en eerdere titels blijven zichtbaar.'
+check "AC8 user: the resource page says the copy is linked" eq "$(warning "$user_jar" "$r_d")" "linked"
+check "AC8 ... in these words" grep -qF "$linked_en" "$tmp/view.html"
+check "AC8 ... in Dutch" grep -qF "$linked_nl" <<< "$(curl -s -b "$user_jar" "$rs_url/pages/view.php?ref=$r_d&language=nl")"
+check "AC8 share link made by an administrator: the same" eq "$(warning - "$r_d" "&k=$key")" "linked"
+check "AC8 an action text would stay: SPEC-029's line" eq "$(warning "$user_jar" "$r_text")" "signed"
+check "AC8 not valid: SPEC-029's line" eq "$(warning "$user_jar" "$r_changed")" "signed"
+check "AC8 administrator: the line of block" eq "$(warning "$admin_jar" "$r_d")" "to-review"
+check "AC8 panel: would be linked" eq "$(panel "$r_d")" "linked"
+check "AC8 ... in these words" grep -qF '<p data-c2pa-link="linked">Downloads by users get a copy linked to the original.</p>' "$tmp/panel.html"
+check "AC8 panel: an action text, and why" eq "$(panel "$r_text")" "action_text"
+check "AC8 ... in these words" grep -qF 'Downloads by users get a copy without the link: the text of an earlier action cannot be removed.' "$tmp/panel.html"
+check "AC8 panel: not valid, and why" eq "$(panel "$r_changed")" "not_valid"
+check "AC8 panel: a file that is clear, nothing" eq "$(panel "$r_clear")" "none"
+setup_en='With Clean and sign, files are cleaned as with Clean and then signed with the certificate below. With a test or self-made certificate, everyone who checks the file sees an unknown signer.'
+curl -s -b "$admin_jar" -o "$tmp/setup.html" "$setup_url"
+check "AC8 setup page: clean and sign without 'does not refer to the original'" grep -qF "<p data-c2pa-guard-clean-sign>$setup_en</p>" "$tmp/setup.html"
+check "AC8 ... and what the link does" grep -q '<p data-c2pa-link-does>' "$tmp/setup.html"
+save c2pa_check_link=off >/dev/null
+check "AC8 the link off: SPEC-029's line" eq "$(warning "$user_jar" "$r_d")" "signed"
+check "AC8 ... and nothing on the panel" eq "$(panel "$r_d")" "none"
+check "AC8 ... and SPEC-029's setup text" grep -qF 'The copy does not refer to the original.' <<< "$(curl -s -b "$admin_jar" "$setup_url")"
+save c2pa_check_link=on >/dev/null
 
 # --- AC6: a collection ---
 rs_sql "UPDATE resource_type_field SET read_only = 0 WHERE ref = 29"

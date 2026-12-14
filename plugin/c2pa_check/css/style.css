@@ -179,6 +179,11 @@
     margin: 0 0 8px;
 }
 
+/* SPEC-030 AC8: whether downloads are linked, in line with the mark above */
+.c2pa-check-panel p[data-c2pa-link] {
+    margin: 8px 10px 0;
+}
+
 /* SPEC-023: the button, and the page with the values */
 /* two classes: outweighs ResourceSpace's margin of a form */
 .c2pa-check-panel .c2pa-check-values-form {

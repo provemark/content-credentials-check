@@ -352,6 +352,19 @@ $lang['c2pa_check_guard_clean_sign_does'] = 'Met Opschonen en ondertekenen worde
     . 'Met een test- of zelfgemaakt certificaat ziet iedereen die het bestand controleert een onbekende '
     . 'ondertekenaar.';
 
+// SPEC-030 AC8: the resource page, the panel and the setup page with the link to the original.
+$lang['c2pa_check_guard_linked'] = 'Dit bestand wordt gedownload als kopie zonder persoonsgegevens in de metadata, '
+    . 'met Content Credentials van %s, gekoppeld aan het origineel. De namen van eerdere ondertekenaars en eerdere '
+    . 'titels blijven zichtbaar.';
+$lang['c2pa_check_link_panel_linked'] = 'Downloads door gebruikers krijgen een kopie gekoppeld aan het origineel.';
+$lang['c2pa_check_link_panel_unlinked'] = 'Downloads door gebruikers krijgen een kopie zonder koppeling:';
+$lang['c2pa_check_link_reason_no_credentials'] = 'het origineel heeft geen Content Credentials.';
+$lang['c2pa_check_link_reason_not_valid'] = 'de Content Credentials van het origineel zijn niet geldig.';
+$lang['c2pa_check_link_reason_action_text'] = 'de tekst van een eerdere actie kan niet worden verwijderd.';
+$lang['c2pa_check_guard_clean_sign_linked_does'] = 'Met Opschonen en ondertekenen worden bestanden opgeschoond '
+    . 'zoals bij Opschonen en daarna ondertekend met het certificaat hieronder. Met een test- of zelfgemaakt '
+    . 'certificaat ziet iedereen die het bestand controleert een onbekende ondertekenaar.';
+
 // SPEC-030 AC1: the link to the original.
 $lang['c2pa_check_link'] = 'Koppelen aan het origineel';
 $lang['c2pa_check_link_does'] = 'Met Koppelen aan het origineel verwijst een ondertekende kopie naar de Content '

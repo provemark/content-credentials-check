@@ -111,6 +111,19 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     blocks the file when signing fails. It can be chosen only while
     signing works; the setup page shows whether it does, and the
     certificate's organisation, name and end date.
+  - *Link to the original* (off by default; only with clean and sign):
+    the signed copy takes the original as its parent ingredient, so that
+    the original's Content Credentials go along and stay verifiable, with
+    everything removed that the C2PA specification lets be removed
+    ("redacted", each with a recorded action). What cannot be removed
+    stays readable: the organisation and name of each earlier signer, each
+    earlier title, and the text of earlier actions. Only an original whose
+    Content Credentials are valid is linked, and only when the plugin finds
+    nothing in what stays beyond earlier signers and titles; any other file
+    gets the unlinked signed copy. The plugin checks the linked copy as
+    above, and blocks the file when signing fails. The resource's panel
+    tells an administrator whether its downloads would be linked, and if
+    not, why.
 - When a resource is deleted, its rows are deleted too.
 
 ## Requirements
@@ -206,8 +219,9 @@ operational. The plugin is active for all user groups or none.
   plate, a name on a sign), and loses its Content Credentials: whoever
   receives it cannot see where it came from. A signed copy has the
   organisation's Content Credentials instead of the original's, and does
-  not refer to the original. With a test or self-made certificate,
-  everyone who checks it sees an unknown signer.
+  not refer to the original unless *link to the original* is on. With a
+  test or self-made certificate, everyone who checks it sees an unknown
+  signer.
 - Strings are in English and Dutch.
 
 ## Privacy
@@ -218,7 +232,11 @@ only. There is one exception: the organisation and name of the signer are
 copied from the certificate into the database, for as long as the resource
 exists, and shown to administrators only. That can be a person's name.
 Everyone who receives a copy signed with *clean and sign* sees the
-organisation and name in the organisation's certificate.
+organisation and name in the organisation's certificate. With *link to the
+original*, everyone who receives a linked copy can also read the
+organisation and name of each earlier signer (which can be a person) and
+each earlier title, and can tie the copy to the original and to other
+copies made from it.
 The plugin also stores which ResourceSpace user marked a resource as
 reviewed, and when; administrators see that on the resource's page.
 Deactivating the plugin leaves its tables in place. Nothing is written to

@@ -332,6 +332,19 @@ $lang['c2pa_check_guard_clean_sign_does'] = 'With Clean and sign, files are clea
     . 'with the certificate below. The copy does not refer to the original. With a test or self-made certificate, '
     . 'everyone who checks the file sees an unknown signer.';
 
+// SPEC-030 AC8: the resource page, the panel and the setup page with the link to the original.
+$lang['c2pa_check_guard_linked'] = 'This file is downloaded as a copy without personal data in its metadata, with '
+    . 'Content Credentials of %s, linked to the original. The names of earlier signers and earlier titles stay '
+    . 'visible.';
+$lang['c2pa_check_link_panel_linked'] = 'Downloads by users get a copy linked to the original.';
+$lang['c2pa_check_link_panel_unlinked'] = 'Downloads by users get a copy without the link:';
+$lang['c2pa_check_link_reason_no_credentials'] = 'the original has no Content Credentials.';
+$lang['c2pa_check_link_reason_not_valid'] = 'the original\'s Content Credentials are not valid.';
+$lang['c2pa_check_link_reason_action_text'] = 'the text of an earlier action cannot be removed.';
+$lang['c2pa_check_guard_clean_sign_linked_does'] = 'With Clean and sign, files are cleaned as with Clean and then '
+    . 'signed with the certificate below. With a test or self-made certificate, everyone who checks the file sees '
+    . 'an unknown signer.';
+
 // SPEC-030 AC1: the link to the original.
 $lang['c2pa_check_link'] = 'Link to the original';
 $lang['c2pa_check_link_does'] = 'With Link to the original, a signed copy refers to the original\'s Content '

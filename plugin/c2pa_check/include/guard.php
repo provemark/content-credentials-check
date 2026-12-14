@@ -51,6 +51,89 @@ function c2pa_check_guard_signs(): bool
     return c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null) === 'clean_sign';
 }
 
+/**
+ * SPEC-030 AC8: whether a download would be linked to the original, from
+ * what the plugin stored: 'linked'; 'no_credentials' when the original has
+ * none; 'not_valid' when they are not valid or trusted, or when the
+ * findings are not known; 'action_text' when the text of an action, which
+ * cannot be redacted, was found in them. The download itself decides,
+ * after signing and the check (AC2, AC4). Pure.
+ *
+ * @param array<array-key, mixed>|null $row     status of c2pa_check_verification
+ * @param array<array-key, mixed>|null $privacy status, findings of c2pa_check_privacy
+ * @return 'linked'|'no_credentials'|'not_valid'|'action_text'
+ */
+function c2pa_check_link_prediction(?array $row, ?array $privacy): string
+{
+    $status = $row['status'] ?? null;
+    if (in_array($status, ['none', 'unsupported'], true)) {
+        return 'no_credentials';
+    }
+    $findings = is_array($privacy) && ($privacy['status'] ?? null) === 'done' && is_string($privacy['findings'] ?? null)
+        ? json_decode($privacy['findings'], true) : null;
+    if (!in_array($status, ['valid', 'trusted'], true) || !is_array($findings)) {
+        return 'not_valid';
+    }
+    foreach ($findings as $finding) {
+        if (
+            is_array($finding) && ($finding['category'] ?? null) === 'action_text'
+            && in_array($finding['where'] ?? null, ['manifest', 'ingredient_manifest'], true)
+        ) {
+            return 'action_text';
+        }
+    }
+    return 'linked';
+}
+
+/**
+ * SPEC-030 AC8: c2pa_check_link_prediction() for a resource, read from the
+ * database; 'not_valid' when that cannot be read.
+ *
+ * @return 'linked'|'no_credentials'|'not_valid'|'action_text'
+ */
+function c2pa_check_guard_link_prediction(int $ref): string
+{
+    require_once __DIR__ . '/database.php';
+
+    $first = static function (array $rows): ?array {
+        $row = $rows[0] ?? null;
+        return is_array($row) ? $row : null;
+    };
+    $hadMode = array_key_exists('use_error_exception', $GLOBALS);
+    $previousMode = $GLOBALS['use_error_exception'] ?? null;
+    $GLOBALS['use_error_exception'] = true;
+    try {
+        return c2pa_check_link_prediction(
+            $first(c2pa_check_query('SELECT status FROM c2pa_check_verification WHERE resource = ?', ['i', $ref])),
+            $first(c2pa_check_query('SELECT status, findings FROM c2pa_check_privacy WHERE resource = ?', ['i', $ref]))
+        );
+    } catch (Throwable) {
+        return 'not_valid';
+    } finally {
+        if ($hadMode) {
+            $GLOBALS['use_error_exception'] = $previousMode;
+        } else {
+            unset($GLOBALS['use_error_exception']);
+        }
+    }
+}
+
+/**
+ * SPEC-030 AC8: the panel's line for an administrator: whether downloads
+ * by users get a linked copy, and if not, why.
+ *
+ * @param array<string, string> $lang
+ */
+function c2pa_check_render_link_panel(string $prediction, array $lang): string
+{
+    $text = $prediction === 'linked'
+        ? ($lang['c2pa_check_link_panel_linked'] ?? 'c2pa_check_link_panel_linked')
+        : ($lang['c2pa_check_link_panel_unlinked'] ?? 'c2pa_check_link_panel_unlinked') . ' '
+            . ($lang['c2pa_check_link_reason_' . $prediction] ?? 'c2pa_check_link_reason_' . $prediction);
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return '<p data-c2pa-link="' . $e($prediction) . '">' . $e($text) . '</p>';
+}
+
 /** SPEC-030 AC1, AC2: whether a signed copy is linked to the original: clean and sign, with the link on. */
 function c2pa_check_guard_links(): bool
 {
@@ -154,6 +237,7 @@ function c2pa_check_render_guard_warning(
     array $lang,
     bool $copy = false,
     ?string $signer = null,
+    bool $linked = false,
 ): string {
     $key = match ($state) {
         'to_review' => $administrator ? 'c2pa_check_guard_admin' : 'c2pa_check_guard_user',
@@ -166,7 +250,11 @@ function c2pa_check_render_guard_warning(
     $kind = $state === 'to_review' ? 'to-review' : 'not-checked';
     $text = $lang[$key] ?? $key;
     if ($copy && !$administrator) {
-        [$key, $kind] = $signer === null ? ['c2pa_check_guard_copy', 'copy'] : ['c2pa_check_guard_signed', 'signed'];
+        [$key, $kind] = match (true) {
+            $signer === null => ['c2pa_check_guard_copy', 'copy'],
+            $linked => ['c2pa_check_guard_linked', 'linked'], // SPEC-030 AC8
+            default => ['c2pa_check_guard_signed', 'signed'],
+        };
         $text = str_replace('%s', $signer ?? '', $lang[$key] ?? $key);
     }
     return '<div class="c2pa-check-download-warning" data-c2pa-download-warning="' . $kind . '"><p><strong>'

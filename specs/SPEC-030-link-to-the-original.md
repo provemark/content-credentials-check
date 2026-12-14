@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-14                      |
 | Supersedes | —                                                 |
@@ -293,11 +293,13 @@ least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
+| AC1 | `tests/unit/LinkSettingTest.php` (group SPEC-030); `tests/integration/link-setting.sh` | `include/levels.php` `c2pa_check_settings_to_save()`; `include/setup_page.php` `c2pa_check_render_profile()`; `pages/setup.php`; `languages/en.php`, `nl.php` (`c2pa_check_link`, `c2pa_check_link_does`) |
+| AC2 | `tests/unit/LinkDownloadTest.php`; `tests/unit/LinkedCopyTest.php` :: ac2AnOriginalThatIsNotValidIsNotLinkedAndNotSigned; `tests/integration/link-download.sh` (AC2) | `include/guard.php` `c2pa_check_guard_links()`, `c2pa_check_guard_copy()`, `c2pa_check_guard_sign()`; `include/sign.php` `c2pa_check_sign_download()`, `c2pa_check_original_link()` |
+| AC3 | `tests/unit/LinkedCopyTest.php` :: ac3* ; `tests/integration/link-download.sh` (linked copies) | `include/sign.php` `c2pa_check_sign_linked()`, `c2pa_check_redactable()`, `c2pa_check_write_definition()`, `c2pa_check_sign_run()` |
+| AC4 | `tests/unit/LinkedCopyTest.php` :: ac4* | `include/sign.php` `c2pa_check_signed_result()`, `c2pa_check_manifest_linked()`, `c2pa_check_claim_fixed()`, `c2pa_check_claim_urls()`, `c2pa_check_opened_fixed()` |
+| AC5 | `tests/unit/LinkedCopyTest.php` :: ac5*; `tests/unit/LinkDownloadTest.php` :: ac5AFailedLinkedCopyIsNotReplacedByAnUnlinkedOne; `tests/integration/link-download.sh` (AC5) | `include/sign.php` `c2pa_check_sign_run()`, `c2pa_check_sign_download()` |
+| AC6 | `tests/integration/link-download.sh` (AC6) | `include/guard.php` `c2pa_check_guard_collection_file()` through `c2pa_check_guard_copy()` |
+| AC7 | `tests/unit/LinkedCopyTest.php` :: ac3ALinkedCopyOfEachFormat, ac5*; `tests/unit/LinkDownloadTest.php`; `tests/integration/link-download.sh` (AC7) | `include/sign.php` `c2pa_check_sign_run()`; `include/guard.php` `c2pa_check_guard_copy()` |
+| AC8 | `tests/unit/LinkTextsTest.php`; `tests/integration/link-download.sh` (AC8) | `include/guard.php` `c2pa_check_link_prediction()`, `c2pa_check_guard_link_prediction()`, `c2pa_check_render_link_panel()`, `c2pa_check_render_guard_warning()`; `hooks/view.php` `c2pa_check_view_link()`, `HookC2pa_checkViewRenderbeforerecorddownload()`; `include/setup_page.php`; `css/style.css`; `languages/en.php`, `nl.php`; `README.md` |
+
+Step 1, the measurement: `tests/measurements/link-original.py`, `docs/measurements/2026-12-14-link-to-the-original.md`.
