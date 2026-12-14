@@ -3238,3 +3238,24 @@ README are where the disclosure lives.
   blocked, and stays quick.
 - Decided by Maurice: step 5, and the section on signing below the
   setting (akkoord).
+
+## 2026-12-14 — SPEC-030 drafted and approved: link a signed copy to the original
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: clean up what the measurements of SPEC-029 left behind (the Rust
+  image, the build volume, the probe certificates), and draft SPEC-030.
+- Produced: `specs/SPEC-030-link-to-the-original.md`: a setting "link to
+  the original", off by default, under clean and sign; the original as
+  the parent ingredient of the signed copy, every assertion redacted that
+  the specification lets be redacted, each with a `c2pa.redacted` action;
+  linked only when the original is valid or trusted and the plugin finds
+  nothing in what stays beyond earlier signers and titles, otherwise
+  SPEC-029's unlinked copy; the check after signing extended for the
+  ingredient; five steps, the first a measurement.
+- Measured: nothing new; the spec rests on
+  `docs/measurements/2026-12-13-re-signing.md` (way *candidate*).
+- Reasoned: redacting everything that can be redacted does not depend on
+  the plugin's checks being complete; a failed linked copy blocks rather
+  than falling back silently, so that a fault in signing is seen.
+- Decided by Maurice: SPEC-030 approved, open questions as proposed;
+  the clean-up.
