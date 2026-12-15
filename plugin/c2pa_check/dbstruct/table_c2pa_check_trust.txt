@@ -1,0 +1,10 @@
+ref,int(11),NO,PRI,,auto_increment
+kind,varchar(20),NO,,,
+form,varchar(10),NO,,,
+sha256,char(64),NO,,,
+content,mediumtext,NO,,,
+certificates,int(11),NO,,0,
+issued,varchar(40),YES,,,
+sequence,bigint(20),YES,,,
+added_by,int(11),NO,,,
+added_at,datetime,NO,,,

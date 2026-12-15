@@ -4037,3 +4037,22 @@ README are where the disclosure lives.
 - Decided by Maurice: approved, with the five proposals: lists are uploaded
   on the setup page; none is bundled or fetched; everyone sees "trusted"; a
   reminder after 90 days; checking again by cron.
+
+## 2026-12-15 — SPEC-035 step 1: adding and removing trust lists
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-035.
+- Produced: the section "Trust lists" on the setup page, the page behind its
+  forms, a fifth table. No verdict changes yet: the lists are not used until
+  step 2.
+- Measured: 27 unit tests failing first. In the development ResourceSpace: a
+  list as PEM and one as JSON are added, shown and removed, and read back with
+  the SHA-256 of the upload; seven kinds of files are refused and not stored;
+  a user without permission "a", also with c2pa_review, and a request without
+  a token change nothing. 21 mutations: 19 caught; for one a test was added;
+  one makes no difference (an unreadable date is old either way).
+- Reasoned: the verifier's own message is not shown, because it can quote the
+  file. A list is stored as base64, because it need not be UTF-8. The
+  certificate of a signer itself is also accepted as a list: the verifier
+  allows it, and it then vouches for that signer only.
+- Decided by Maurice: approved step 1 and its texts.

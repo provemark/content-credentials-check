@@ -73,6 +73,9 @@ function ps_query(
     if (str_contains($sql, 'FROM c2pa_check_review')) {
         return FakeResourceSpace::$reviewRows;
     }
+    if (str_contains($sql, 'FROM c2pa_check_trust')) {
+        return FakeResourceSpace::$trustRows;
+    }
     if (str_contains($sql, 'FROM c2pa_check_privacy')) {
         return FakeResourceSpace::$privacyRows;
     }

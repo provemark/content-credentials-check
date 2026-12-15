@@ -26,6 +26,8 @@ require_once __DIR__ . '/../include/guard.php';
 require_once __DIR__ . '/../include/linkability.php';
 require_once __DIR__ . '/../include/officer.php';
 require_once __DIR__ . '/../include/sign.php';
+require_once __DIR__ . '/../include/trust.php';
+require_once __DIR__ . '/../include/trust_data.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
@@ -102,6 +104,21 @@ if ($c2pa_check_active) {
     );
 }
 
+// SPEC-035 AC1: the forms go to pages/trust.php, which sends the user back here
+$c2pa_check_trust = '';
+if ($c2pa_check_active) {
+    ob_start();
+    generateFormToken('c2pa_check_trust');
+    $c2pa_check_trust = c2pa_check_render_trust(
+        c2pa_check_trust_rows(),
+        $c2pa_check_lang,
+        $c2pa_check_base . 'plugins/c2pa_check/pages/trust.php',
+        (string) ob_get_clean(),
+        $_GET['c2pa_check_trust'] ?? null,
+        time()
+    );
+}
+
 include __DIR__ . '/../../../include/header.php';
 echo '<div class="BasicsBox">'
     . '<h1>' . escape($c2pa_check_lang['c2pa_check_title'] ?? 'c2pa_check_title') . '</h1>'
@@ -125,5 +142,6 @@ echo '<div class="BasicsBox">'
     . $c2pa_check_form
     // SPEC-029 AC8: below the choice, whose text speaks of "the certificate below"
     . c2pa_check_render_signing($c2pa_check_signing, $c2pa_check_lang)
+    . $c2pa_check_trust
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';

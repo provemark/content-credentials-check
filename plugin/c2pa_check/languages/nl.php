@@ -487,3 +487,33 @@ $lang['c2pa_check_permission_report'] = 'Kan de rapporten over persoonsgegevens 
     . 'niet mag openen (nummers en soorten, nooit waarden)';
 $lang['c2pa_check_permission_review'] = 'Kan ook bronnen beoordelen en de waarden zien in bestanden waartoe men '
     . 'volledige toegang heeft';
+
+// SPEC-035: the setup page's section on trust lists (AC1, AC2, AC12).
+$lang['c2pa_check_trust_title'] = 'Vertrouwenslijsten';
+$lang['c2pa_check_trust_does'] = 'Een vertrouwenslijst zegt welke certificaatuitgevers u accepteert. '
+    . '"Vertrouwd" betekent dat een van hen voor de ondertekenaar instaat, niet dat het beeld waar is.';
+$lang['c2pa_check_trust_none'] = 'Er is geen vertrouwenslijst. Ondertekenaars worden niet gecontroleerd.';
+$lang['c2pa_check_trust_unreadable'] = 'De vertrouwenslijsten kunnen niet worden gelezen.';
+$lang['c2pa_check_trust_signers'] = 'Voor ondertekenaars';
+$lang['c2pa_check_trust_timestamps'] = 'Voor tijdstempels';
+$lang['c2pa_check_trust_kind'] = 'Gebruik';
+$lang['c2pa_check_trust_form'] = 'Vorm';
+$lang['c2pa_check_trust_certificates'] = 'Uitgevers';
+$lang['c2pa_check_trust_issued'] = 'Datum van de lijst';
+$lang['c2pa_check_trust_added'] = 'Toegevoegd';
+$lang['c2pa_check_trust_sha256'] = 'SHA-256';
+$lang['c2pa_check_trust_file'] = 'Vertrouwenslijst (JSON of PEM)';
+$lang['c2pa_check_trust_add'] = 'Lijst toevoegen';
+$lang['c2pa_check_trust_remove'] = 'Verwijderen';
+$lang['c2pa_check_trust_old'] = 'Deze lijst is meer dan 90 dagen geleden toegevoegd en is mogelijk '
+    . 'verouderd. Voeg de nieuwe versie toe en verwijder daarna deze.';
+$lang['c2pa_check_trust_outcome_added'] = 'De lijst is toegevoegd.';
+$lang['c2pa_check_trust_outcome_removed'] = 'De lijst is verwijderd.';
+$lang['c2pa_check_trust_outcome_size'] = 'Het bestand is leeg of groter dan 1 MB.';
+$lang['c2pa_check_trust_outcome_list'] = 'Dit is geen vertrouwenslijst die de plugin kan lezen (JSON of PEM).';
+$lang['c2pa_check_trust_outcome_certificate'] = 'In deze lijst staat geen bruikbaar certificaat.';
+$lang['c2pa_check_trust_outcome_many'] = 'In deze lijst staan meer dan 256 certificaten.';
+$lang['c2pa_check_trust_outcome_key'] = 'Dit bestand bevat een privésleutel. Het is niet bewaard. '
+    . 'Gebruik alleen certificaten.';
+$lang['c2pa_check_trust_outcome_there'] = 'Deze lijst is er al voor dit gebruik.';
+$lang['c2pa_check_trust_outcome_failed'] = 'Dat is niet gelukt. Er is niets veranderd.';

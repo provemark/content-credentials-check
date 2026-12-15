@@ -131,6 +131,7 @@ final class PermissionsTest extends TestCase
             'hooks/view.php' => 1,    // the link to the setup page
             'include/guard.php' => 1, // AC5: the exception to the download setting
             'include/permissions.php' => 3,
+            'include/trust_data.php' => 1, // SPEC-035 AC3: adding and removing a trust list
             'pages/setup.php' => 1,
         ], $found);
     }

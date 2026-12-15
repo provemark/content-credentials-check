@@ -56,6 +56,9 @@ final class FakeResourceSpace
 
     /** @var list<array<string, string|null>> SPEC-022: what a SELECT from c2pa_check_review returns */
     public static array $reviewRows = [];
+
+    /** @var list<array<string, mixed>> rows of c2pa_check_trust (SPEC-035) */
+    public static array $trustRows = [];
     /** SPEC-022: what get_resource_access() returns */
     public static mixed $access = 0;
     /** SPEC-022: whether get_resource_access() fails */
@@ -84,6 +87,7 @@ final class FakeResourceSpace
         self::$collections = [];
         self::$titles = [];
         self::$reviewRows = [];
+        self::$trustRows = [];
         self::$access = 0;
         self::$accessThrows = false;
         self::$privacyRows = [];

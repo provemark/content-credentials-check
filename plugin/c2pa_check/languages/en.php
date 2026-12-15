@@ -466,3 +466,32 @@ $lang['c2pa_check_permission_report'] = 'Can read the reports on personal data, 
     . 'not open (numbers and kinds, never values)';
 $lang['c2pa_check_permission_review'] = 'Can also review resources and see the values in the files they have full '
     . 'access to';
+
+// SPEC-035: the setup page's section on trust lists (AC1, AC2, AC12).
+$lang['c2pa_check_trust_title'] = 'Trust lists';
+$lang['c2pa_check_trust_does'] = 'A trust list says which certificate authorities you accept. "Trusted" means that '
+    . 'one of them vouches for the signer, not that the picture is true.';
+$lang['c2pa_check_trust_none'] = 'There is no trust list. Signers are not checked.';
+$lang['c2pa_check_trust_unreadable'] = 'The trust lists cannot be read.';
+$lang['c2pa_check_trust_signers'] = 'For signers';
+$lang['c2pa_check_trust_timestamps'] = 'For time-stamps';
+$lang['c2pa_check_trust_kind'] = 'Use';
+$lang['c2pa_check_trust_form'] = 'Form';
+$lang['c2pa_check_trust_certificates'] = 'Authorities';
+$lang['c2pa_check_trust_issued'] = 'Date of the list';
+$lang['c2pa_check_trust_added'] = 'Added';
+$lang['c2pa_check_trust_sha256'] = 'SHA-256';
+$lang['c2pa_check_trust_file'] = 'Trust list (JSON or PEM)';
+$lang['c2pa_check_trust_add'] = 'Add list';
+$lang['c2pa_check_trust_remove'] = 'Remove';
+$lang['c2pa_check_trust_old'] = 'This list was added more than 90 days ago and may be out of date. Add the new '
+    . 'version, then remove this one.';
+$lang['c2pa_check_trust_outcome_added'] = 'The list has been added.';
+$lang['c2pa_check_trust_outcome_removed'] = 'The list has been removed.';
+$lang['c2pa_check_trust_outcome_size'] = 'The file is empty or larger than 1 MB.';
+$lang['c2pa_check_trust_outcome_list'] = 'This is not a trust list that the plugin can read (JSON or PEM).';
+$lang['c2pa_check_trust_outcome_certificate'] = 'There is no usable certificate in this list.';
+$lang['c2pa_check_trust_outcome_many'] = 'There are more than 256 certificates in this list.';
+$lang['c2pa_check_trust_outcome_key'] = 'This file holds a private key. It has not been kept. Use certificates only.';
+$lang['c2pa_check_trust_outcome_there'] = 'This list is already there for this use.';
+$lang['c2pa_check_trust_outcome_failed'] = 'That did not work. Nothing has changed.';

@@ -194,6 +194,8 @@ final class UploadHookTest extends TestCase
                                 => '/include/review_many_data.php',
                             $write === 'DELETE c2pa_check_link' && str_ends_with($path, '/upload_hook.php')
                                 => '/include/upload_hook.php',
+                            // SPEC-035 AC1: and of a trust list
+                            $write === 'DELETE c2pa_check_trust' => '/include/trust_data.php',
                             default => '/include/delete_hook.php',
                         },
                         $path,
@@ -208,8 +210,10 @@ final class UploadHookTest extends TestCase
             'DELETE c2pa_check_link', 'DELETE c2pa_check_link',
             'DELETE c2pa_check_privacy',
             'DELETE c2pa_check_review', 'DELETE c2pa_check_review', 'DELETE c2pa_check_review',
+            'DELETE c2pa_check_trust',
             'DELETE c2pa_check_verification',
             'INSERT c2pa_check_link',
+            'INSERT c2pa_check_trust',
             'REPLACE c2pa_check_privacy',
             'REPLACE c2pa_check_review', 'REPLACE c2pa_check_review', // SPEC-033 AC3: the second
             'REPLACE c2pa_check_verification',
