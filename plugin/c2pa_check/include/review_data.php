@@ -17,7 +17,8 @@ function c2pa_check_review_mark(int $ref): ?array
     require_once __DIR__ . '/database.php';
 
     $rows = c2pa_check_query(
-        'SELECT m.file_sha256, m.places, m.map_copied, m.verdict, m.reviewed_at, u.fullname, u.username'
+        // m.*: the column "together" can be missing until c2pa_check_tables_ready() has run
+        'SELECT m.*, u.fullname, u.username'
             . ' FROM c2pa_check_review m LEFT JOIN user u ON u.ref = m.reviewed_by WHERE m.resource = ?',
         ['i', $ref]
     );

@@ -235,3 +235,32 @@ least one test; every source file maps back to this spec.
 Counts made from the tables: `tests/lib/report.sh`. That comparing is off without
 a key (part 6) is tested at unit level only: changing `$scramble_key` would change
 ResourceSpace's own sessions.
+
+## Amendment 1 — how many were reviewed together
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-033 |
+
+### Problem
+
+Since SPEC-033 (approved 2026-12-15) an administrator can mark up to 100
+resources in one go. The privacy officer should be able to tell such marks
+from those made one at a time.
+
+### Changes
+
+- AC3: the list of reviewers has one more column, "Together with others":
+  how many of that reviewer's resources were marked in a go of more than
+  one. Accounts that are gone are added up in it too.
+
+### Privacy, addition
+
+The column says something about how a colleague works. It is shown to
+administrators only, like the rest of the page. See SPEC-033.
+
+### Open questions
+
+- None.

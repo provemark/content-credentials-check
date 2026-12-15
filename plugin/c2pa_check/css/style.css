@@ -272,3 +272,8 @@
     margin-top: 4px;
     font-size: 90%;
 }
+
+/* SPEC-033 AC1: ResourceSpace shows a link as plain text; a group is opened by its link */
+.c2pa-check-many .InfoTable td a {
+    text-decoration: underline;
+}

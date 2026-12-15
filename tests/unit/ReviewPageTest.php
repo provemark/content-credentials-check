@@ -106,6 +106,8 @@ final class ReviewPageTest extends TestCase
             'en' => [
                 'review_mark' => 'Mark as reviewed',
                 'review_done' => 'Reviewed by %u on %d.',
+                'review_done_many' => 'Reviewed by %u on %d, together with %n others.',
+                'review_done_one' => 'Reviewed by %u on %d, together with 1 other.',
                 'review_remove' => 'Take the mark away',
                 'review_again' => 'Reviewed before, but something new has been found since. Needs review again.',
                 'review_changed' => 'This resource has changed since the page was shown. Look at it again.',
@@ -114,6 +116,8 @@ final class ReviewPageTest extends TestCase
             'nl' => [
                 'review_mark' => 'Markeer als beoordeeld',
                 'review_done' => 'Beoordeeld door %u op %d.',
+                'review_done_many' => 'Beoordeeld door %u op %d, samen met %n andere.',
+                'review_done_one' => 'Beoordeeld door %u op %d, samen met 1 andere.',
                 'review_remove' => 'Markering weghalen',
                 'review_again' => 'Eerder beoordeeld, maar er is sindsdien iets nieuws gevonden. Opnieuw beoordelen.',
                 'review_changed' => 'Deze bron is gewijzigd sinds u de pagina opende. Bekijk de bron opnieuw.',
@@ -169,6 +173,37 @@ final class ReviewPageTest extends TestCase
         self::assertStringContainsString(self::text('review_again'), $html);
         self::assertStringContainsString('value="mark"', $html);
         self::assertStringNotContainsString('Test &lt;User&gt;', $html);
+    }
+
+    /** SPEC-033 AC8 */
+    #[Test]
+    public function ac8AMarkMadeTogetherWithOthersSaysSo(): void
+    {
+        self::assertStringContainsString(
+            '<p>Reviewed by Test &lt;User&gt; on 2026-12-11 12:34:56, together with 39 others.</p>',
+            self::view([self::mark(['together' => '40'])])
+        );
+        self::assertStringContainsString(
+            '<p>Reviewed by Test &lt;User&gt; on 2026-12-11 12:34:56, together with 1 other.</p>',
+            self::view([self::mark(['together' => '2'])])
+        );
+        // alone, from before the column, or not a number: as before
+        foreach ([['together' => '1'], [], ['together' => null], ['together' => 'x'], ['together' => '0']] as $with) {
+            self::assertStringContainsString(
+                '<p>Reviewed by Test &lt;User&gt; on 2026-12-11 12:34:56.</p>',
+                self::view([self::mark($with)])
+            );
+        }
+        // a mark that no longer counts does not say with how many
+        self::assertStringNotContainsString(
+            'together',
+            self::view([self::mark(['together' => '40', 'places' => ''])])
+        );
+        // read so that a table that does not have the column yet is no error
+        self::assertStringNotContainsString(
+            'together',
+            implode("\n", array_column(FakeResourceSpace::$queries, 'sql'))
+        );
     }
 
     #[Test]

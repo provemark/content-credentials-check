@@ -92,6 +92,18 @@ function c2pa_check_review_token(array $state): string
 }
 
 /**
+ * SPEC-033 AC8: how many resources were marked in the go that made $mark; 1
+ * for one made on the resource's own page, or before this was recorded.
+ *
+ * @param array<array-key, mixed> $mark
+ */
+function c2pa_check_review_together(array $mark): int
+{
+    $together = $mark['together'] ?? null;
+    return is_numeric($together) ? max(1, (int) $together) : 1;
+}
+
+/**
  * AC1: the line and the button on a resource's page, for administrators.
  *
  * @param array{file_sha256: string, places: string, map_copied: bool, verdict: string} $state
@@ -125,10 +137,12 @@ function c2pa_check_render_review(
         $who = $text($mark['fullname'] ?? null);
         $who = $who !== '' ? $who : $text($mark['username'] ?? null);
         $who = $who !== '' ? $who : $t('c2pa_check_review_former_user');
+        $others = c2pa_check_review_together($mark) - 1;
+        $key = $others === 0 ? '' : ($others === 1 ? '_one' : '_many');
         // strtr() does not look again at what it has put in
         $html .= '<p>' . $e(strtr(
-            $t('c2pa_check_review_done'),
-            ['%u' => $who, '%d' => $text($mark['reviewed_at'] ?? null)]
+            $t('c2pa_check_review_done' . $key),
+            ['%u' => $who, '%d' => $text($mark['reviewed_at'] ?? null), '%n' => (string) $others]
         )) . '</p>';
     } elseif ($mark !== null) {
         $html .= '<p>' . $e($t('c2pa_check_review_again')) . '</p>';

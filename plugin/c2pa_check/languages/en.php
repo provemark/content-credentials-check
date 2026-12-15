@@ -226,6 +226,8 @@ $lang['c2pa_check_where_in_file'] = 'in the file'; // amendment 1
 // SPEC-022: a resource marked as reviewed. Wording as approved.
 $lang['c2pa_check_review_mark'] = 'Mark as reviewed';
 $lang['c2pa_check_review_done'] = 'Reviewed by %u on %d.';
+$lang['c2pa_check_review_done_many'] = 'Reviewed by %u on %d, together with %n others.';
+$lang['c2pa_check_review_done_one'] = 'Reviewed by %u on %d, together with 1 other.';
 $lang['c2pa_check_review_remove'] = 'Take the mark away';
 $lang['c2pa_check_review_again'] = 'Reviewed before, but something new has been found since. Needs review again.';
 $lang['c2pa_check_review_changed'] = 'This resource has changed since the page was shown. Look at it again.';
@@ -390,6 +392,7 @@ $lang['c2pa_check_officer_reviewed_note'] = 'Resources with personal data, or wh
     . 'or what was found in it, has changed since.';
 $lang['c2pa_check_officer_who'] = 'Who reviewed';
 $lang['c2pa_check_officer_reviewer'] = 'Reviewer';
+$lang['c2pa_check_officer_together'] = 'Together with others';
 $lang['c2pa_check_officer_first'] = 'First';
 $lang['c2pa_check_officer_last'] = 'Last';
 $lang['c2pa_check_officer_removed_user'] = 'a removed user';

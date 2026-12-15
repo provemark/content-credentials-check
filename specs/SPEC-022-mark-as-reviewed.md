@@ -228,3 +228,39 @@ values.
 ### Open questions
 
 - None.
+
+## Amendment 2 — several resources together
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-033 |
+
+### Problem
+
+A mark could be made only on the resource's own page. SPEC-033 (approved
+2026-12-15) adds a page on which up to 100 resources are marked in one go.
+
+### Changes
+
+- A mark can also be made on the page of SPEC-033, under the same rules:
+  the file and findings that were shown (AC4), and access to the resource
+  (AC5). What a mark means, and when it no longer counts, does not change.
+- The table `c2pa_check_review` has one more column, `together`: how many
+  resources were marked in that go; 1 for a mark made on the resource's own
+  page and for every mark from before.
+- The panel's line says "Reviewed by … on …, together with 39 others." for
+  a mark made with others (AC1).
+- Out of scope no longer names marking several resources at once, as far as
+  SPEC-033 does it. Its answer to open question 3 takes the place of this
+  spec's.
+
+### Privacy, addition
+
+Stored with each mark: how many resources were marked in that go. See the
+Privacy section of SPEC-033.
+
+### Open questions
+
+- None.

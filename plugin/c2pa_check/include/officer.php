@@ -154,14 +154,17 @@ function c2pa_check_render_officer_personal(?array $personal, string $profile, a
 /**
  * AC3: $reviewers with the mark of $row, a report row as
  * c2pa_check_report_rows_marked() gives it with who: per user, how many
- * resources and the first and last day. A row without a mark that counts, or
+ * resources, how many of those together with others (SPEC-033 AC8), and the
+ * first and last day. A row without a mark that counts, or
  * without a user, adds nothing.
  *
- * @param array<int, array{count: int, first: string, last: string}> $reviewers
- * @return array<int, array{count: int, first: string, last: string}>
+ * @param array<int, array{count: int, together: int, first: string, last: string}> $reviewers
+ * @return array<int, array{count: int, together: int, first: string, last: string}>
  */
 function c2pa_check_officer_add_review(array $reviewers, mixed $row): array
 {
+    require_once __DIR__ . '/review.php';
+
     $at = is_array($row) ? ($row['reviewed_at'] ?? null) : null;
     $by = is_array($row) ? ($row['reviewed_by'] ?? null) : null;
     if (!is_string($at) || preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}/', $at) !== 1 || !is_numeric($by)) {
@@ -169,9 +172,10 @@ function c2pa_check_officer_add_review(array $reviewers, mixed $row): array
     }
     $day = substr($at, 0, 10);
     $user = (int) $by;
-    $known = $reviewers[$user] ?? ['count' => 0, 'first' => $day, 'last' => $day];
+    $known = $reviewers[$user] ?? ['count' => 0, 'together' => 0, 'first' => $day, 'last' => $day];
     $reviewers[$user] = [
         'count' => $known['count'] + 1,
+        'together' => $known['together'] + (c2pa_check_review_together($row) > 1 ? 1 : 0),
         'first' => min($known['first'], $day),
         'last' => max($known['last'], $day),
     ];
@@ -184,9 +188,9 @@ function c2pa_check_officer_add_review(array $reviewers, mixed $row): array
  * null; most resources first, then by name, those without a name last.
  * Null when the names could not be read (AC7).
  *
- * @param array<int, array{count: int, first: string, last: string}> $reviewers
+ * @param array<int, array{count: int, together: int, first: string, last: string}> $reviewers
  * @param array<int, string>|null $names
- * @return list<array{name: string|null, count: int, first: string, last: string}>|null
+ * @return list<array{name: string|null, count: int, together: int, first: string, last: string}>|null
  */
 function c2pa_check_officer_reviewers(array $reviewers, ?array $names): ?array
 {
@@ -203,6 +207,7 @@ function c2pa_check_officer_reviewers(array $reviewers, ?array $names): ?array
         $removed = $removed === null ? ['name' => null] + $review : [
             'name' => null,
             'count' => $removed['count'] + $review['count'],
+            'together' => $removed['together'] + $review['together'],
             'first' => min($removed['first'], $review['first']),
             'last' => max($removed['last'], $review['last']),
         ];
@@ -225,7 +230,7 @@ function c2pa_check_officer_reviewers(array $reviewers, ?array $names): ?array
  * the marks could not be read; $reviewers null: who could not be (AC7).
  *
  * @param array{to_review: int, reviewed: int}|null $totals
- * @param list<array{name: string|null, count: int, first: string, last: string}>|null $reviewers
+ * @param list<array{name: string|null, count: int, together: int, first: string, last: string}>|null $reviewers
  * @param array<array-key, mixed> $lang
  */
 function c2pa_check_render_officer_reviewed(?array $totals, ?array $reviewers, array $lang): string
@@ -253,8 +258,8 @@ function c2pa_check_render_officer_reviewed(?array $totals, ?array $reviewers, a
         return c2pa_check_officer_part('reviewed', $html . '<p>' . $t('c2pa_check_officer_nobody') . '</p>');
     }
     $html .= '<table class="InfoTable"><tr><th>' . $t('c2pa_check_officer_reviewer') . '</th><th>'
-        . $t('c2pa_check_report_in_scope') . '</th><th>' . $t('c2pa_check_officer_first') . '</th><th>'
-        . $t('c2pa_check_officer_last') . '</th></tr>';
+        . $t('c2pa_check_report_in_scope') . '</th><th>' . $t('c2pa_check_officer_together') . '</th><th>'
+        . $t('c2pa_check_officer_first') . '</th><th>' . $t('c2pa_check_officer_last') . '</th></tr>';
     foreach ($reviewers as $reviewer) {
         $name = match ($reviewer['name']) {
             null => $t('c2pa_check_officer_removed_user'),
@@ -262,8 +267,8 @@ function c2pa_check_render_officer_reviewed(?array $totals, ?array $reviewers, a
             default => $e($reviewer['name']),
         };
         $html .= '<tr data-c2pa-officer-reviewer><td>' . $name . '</td><td data-reviewed="' . $reviewer['count']
-            . '">' . $reviewer['count'] . '</td><td>' . $e($reviewer['first']) . '</td><td>'
-            . $e($reviewer['last']) . '</td></tr>';
+            . '">' . $reviewer['count'] . '</td><td>' . $reviewer['together'] . '</td><td>'
+            . $e($reviewer['first']) . '</td><td>' . $e($reviewer['last']) . '</td></tr>';
     }
     return c2pa_check_officer_part('reviewed', $html . '</table>');
 }

@@ -236,6 +236,8 @@ $lang['c2pa_check_where_in_file'] = 'in het bestand'; // amendment 1
 // SPEC-022: a resource marked as reviewed. Wording as approved.
 $lang['c2pa_check_review_mark'] = 'Markeer als beoordeeld';
 $lang['c2pa_check_review_done'] = 'Beoordeeld door %u op %d.';
+$lang['c2pa_check_review_done_many'] = 'Beoordeeld door %u op %d, samen met %n andere.';
+$lang['c2pa_check_review_done_one'] = 'Beoordeeld door %u op %d, samen met 1 andere.';
 $lang['c2pa_check_review_remove'] = 'Markering weghalen';
 $lang['c2pa_check_review_again'] = 'Eerder beoordeeld, maar er is sindsdien iets nieuws gevonden. Opnieuw beoordelen.';
 $lang['c2pa_check_review_changed'] = 'Deze bron is gewijzigd sinds u de pagina opende. Bekijk de bron opnieuw.';
@@ -410,6 +412,7 @@ $lang['c2pa_check_officer_reviewed_note'] = 'Bronnen met persoonsgegevens, of me
     . 'bestand, of wat erin gevonden is, sindsdien veranderd is.';
 $lang['c2pa_check_officer_who'] = 'Wie beoordeelde';
 $lang['c2pa_check_officer_reviewer'] = 'Beoordelaar';
+$lang['c2pa_check_officer_together'] = 'Samen met andere';
 $lang['c2pa_check_officer_first'] = 'Eerste';
 $lang['c2pa_check_officer_last'] = 'Laatste';
 $lang['c2pa_check_officer_removed_user'] = 'een verwijderde gebruiker';

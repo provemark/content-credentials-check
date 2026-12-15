@@ -40,8 +40,15 @@ put_table_back() {
         rs_sql "DROP TABLE IF EXISTS c2pa_check_review; RENAME TABLE c2pa_test_aside_review TO c2pa_check_review"
     fi
 }
+put_column_back() {
+    if [ -n "$(rs_sql "SHOW COLUMNS FROM c2pa_check_review LIKE 'c2pa_test_aside'")" ]; then
+        rs_sql "ALTER TABLE c2pa_check_review DROP COLUMN IF EXISTS together;
+            ALTER TABLE c2pa_check_review RENAME COLUMN c2pa_test_aside TO together"
+    fi
+}
 # shellcheck disable=SC2329 # invoked by the trap
 cleanup() {
+    put_column_back
     put_table_back
     [ -n "$refs" ] && rs_sql "DELETE FROM c2pa_check_review WHERE resource IN ($refs)"
     for table in c2pa_check_verification c2pa_check_privacy; do
@@ -163,6 +170,7 @@ check "AC3 the page says so" has "$tmp/answer.html" '2 marked as reviewed.'
 check "AC3 and shows what is left" eq "$(boxes answer.html | cut -d- -f1)" "$(sed 1,2d <<< "$chosen")"
 get "$admin_jar" view.html "$rs_url/pages/view.php?ref=$first&language=en"
 check "AC3 the resource's page: reviewed" has "$tmp/view.html" 'data-c2pa-review="reviewed"'
+check "AC8 together with one other" grep -qE 'Reviewed by [^<]+ on [0-9: -]{19}, together with 1 other\.' "$tmp/view.html"
 check "AC9 nothing else changed" eq "$(others)" "$before"
 
 # --- AC7: undoing it ---
@@ -214,9 +222,29 @@ check "AC3 the last one is left" eq "$(boxes answer.html | cut -d- -f1)" "$last"
 answer="$(send "$admin_jar" "$token" action=mark "${place[@]}" "ticked[]=$(boxes answer.html)")"
 check "AC3 after the last the groups are shown" eq "$(number "$tmp/answer.html" '<tr data-c2pa-group=')" 1
 check "AC3 ... with what was marked" has "$tmp/answer.html" '1 marked as reviewed.'
+
+# --- AC8: the record ---
+get "$admin_jar" view100.html "$rs_url/pages/view.php?ref=$first&language=en"
+check "AC8 together with 99 others" has "$tmp/view100.html" ', together with 99 others.'
+get "$admin_jar" alone.html "$rs_url/pages/view.php?ref=$last&language=en"
+check "AC8 the last one was marked alone" grep -qE 'Reviewed by [^<]+ on [0-9: -]{19}\.<' "$tmp/alone.html"
+officer="$rs_url/plugins/$plugin/pages/officer.php?$in&language=en"
+get "$admin_jar" officer.html "$officer"
+today="$(docker exec "$rs_app" date +%Y-%m-%d)"
+check "AC8 the privacy officer's page: 101, of which 100 together" has "$tmp/officer.html" \
+    "<td data-reviewed=\"101\">101</td><td>100</td><td>$today</td><td>$today</td>"
+check "AC8 and its heading" has "$tmp/officer.html" '<th>Together with others</th>'
+# an installation whose table does not have the column yet: both pages still work
+rs_sql "ALTER TABLE c2pa_check_review RENAME COLUMN together TO c2pa_test_aside"
+get "$admin_jar" oldview.html "$rs_url/pages/view.php?ref=$first&language=en"
+get "$admin_jar" oldofficer.html "$officer"
+put_column_back
+check "AC8 without the column: reviewed, as before" grep -qE 'Reviewed by [^<]+ on [0-9: -]{19}\.<' "$tmp/oldview.html"
+check "AC8 without the column: counted as one at a time" has "$tmp/oldofficer.html" \
+    "<td data-reviewed=\"101\">101</td><td>0</td>"
 rs_sql "DELETE FROM c2pa_check_review WHERE resource IN ($refs)"
 
-for f in report groups first next block answer view sent nogroup user; do
+for f in view100 alone officer oldview oldofficer report groups first next block answer view sent nogroup user; do
     check "$f page shows no error" \
         not grep -qE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' "$tmp/$f.html"
 done

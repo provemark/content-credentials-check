@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-15                      |
 | Supersedes | —                                                 |
@@ -219,14 +219,14 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
-| AC11                 | —                           | —                    |
+| AC1 | `tests/unit/ReviewManyGroupsTest.php` :: ac1* (group SPEC-033); `tests/integration/review-many-groups.sh` | `include/review_many.php` `c2pa_check_review_group()`, `_groups_add()`, `_groups_sorted()`, `c2pa_check_render_review_groups()`; `include/review_many_data.php` `c2pa_check_review_many_groups()` |
+| AC2 | `tests/unit/ReviewManyPageTest.php` :: ac2*; `tests/integration/review-many.sh` (AC2) | `include/review_many_data.php` `c2pa_check_review_many_group()`, `_items()`; `include/review_many.php` `c2pa_check_render_review_many()`, `c2pa_check_render_many_link()`; `pages/review_many.php`; `pages/report.php` |
+| AC3 | `tests/unit/ReviewManyStoreTest.php`, `ReviewManyPageTest.php` :: ac3*; `tests/integration/review-many-store.sh`, `review-many.sh` (AC3) | `include/review_many_data.php` `c2pa_check_review_many_post()`, `_ticked()`, `_store()`, `_message()` |
+| AC4 | the same files :: ac4*, (AC4) | `include/review_many_data.php` `c2pa_check_review_many_store()`, `_items()`; `include/review.php` `c2pa_check_review_token()` |
+| AC5 | the same files :: ac5*, (AC5); `tests/integration/plugin-http.sh` | `include/review_many_data.php` `c2pa_check_review_many_post()`, `_ticked()`, `_query()`; `pages/review_many.php` |
+| AC6 | the same files :: ac6*, (AC6) | `include/review_many_data.php` `c2pa_check_review_many_post()`, `_store()`, `_group()`; `pages/review_many.php` |
+| AC7 | the same files :: ac7*, (AC7) | `include/review_many_data.php` `c2pa_check_review_many_undo()`, `_go()`, `_count()`; `include/review_many.php` `c2pa_check_render_review_many_message()` |
+| AC8 | `tests/unit/ReviewPageTest.php` :: ac8AMarkMadeTogetherWithOthersSaysSo; `tests/unit/OfficerReviewTest.php` :: ac3* (group SPEC-032); `tests/integration/review-many.sh` (AC8), `officer.sh` (AC3) | `dbstruct/table_c2pa_check_review.txt`; `include/review.php` `c2pa_check_review_together()`, `c2pa_check_render_review()`; `include/review_data.php` `c2pa_check_review_mark()`; `include/report_data.php` `c2pa_check_report_rows_marked()`; `include/officer.php` `c2pa_check_officer_add_review()`, `c2pa_check_officer_reviewers()`, `c2pa_check_render_officer_reviewed()` |
+| AC9 | `tests/integration/review-many.sh`, `review-many-store.sh` (AC9); `tests/unit/UploadHookTest.php` (the list of writes) | `include/review_many_data.php` |
+| AC10 | `tests/measurements/review-many.sh`; `docs/measurements/2026-12-15-review-together.md` | `include/review_many_data.php` |
+| AC11 | `tests/unit/ReviewManyPageTest.php`, `ReviewManyGroupsTest.php`, `ReviewPageTest.php`, `OfficerReviewTest.php`; `tests/integration/dutch-strings.sh` | `languages/en.php`, `nl.php` (`c2pa_check_many_*`, `c2pa_check_review_done_*`, `c2pa_check_officer_together`) |

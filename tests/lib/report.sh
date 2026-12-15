@@ -18,7 +18,8 @@ expected() {
                    IFNULL(p.status, '-'), IFNULL(TO_BASE64(p.findings), ''), IFNULL(r.geo_lat, ''),
                    IFNULL(r.geo_long, ''), IFNULL(v.verified_at, ''), IFNULL(v.file_sha256, ''),
                    IFNULL(m.file_sha256, '-'), IFNULL(m.places, ''), IFNULL(m.map_copied, 0),
-                   IFNULL(m.verdict, ''), IFNULL(m.reviewed_at, ''), IFNULL(m.reviewed_by, '')
+                   IFNULL(m.verdict, ''), IFNULL(m.reviewed_at, ''), IFNULL(m.reviewed_by, ''),
+                   IFNULL(m.together, 1)
             FROM resource r
             LEFT JOIN c2pa_check_verification v ON v.resource = r.ref
             LEFT JOIN c2pa_check_privacy p ON p.resource = r.ref
@@ -37,7 +38,7 @@ out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
        "verdict": {v: 0 for v in verdicts}, "cat": {c: {"file": 0, "credentials": 0} for c in cats},
        "map": 0, "level": {"high": 0, "medium": 0, "low": 0}, "list": [],
        "kind": {c: 0 for c in cats},  # SPEC-032: resources per kind, wherever it is
-       "to_review": 0, "reviewed": 0, "reviewer": {},  # SPEC-032 AC3: per reviewer [count, first day, last day]
+       "to_review": 0, "reviewed": 0, "reviewer": {},  # SPEC-032 AC3, SPEC-033 AC8: per reviewer [count, with others, first day, last day]
        "guard": []}  # SPEC-032 AC4: [state, extension, link prediction] of each resource the download setting acts on
 # SPEC-030 AC8: whether a download could be linked to the original
 def prediction(vs, data):
@@ -54,7 +55,7 @@ def num(s):
     try: float(s); return s.strip() != ""
     except ValueError: return False
 for line in sys.stdin:
-    ref, ext, archive, vs, ps, findings, lat, lon, at, sha, msha, mplaces, mmap, mverdict, mat, mby = line.rstrip("\n").split("\t")
+    ref, ext, archive, vs, ps, findings, lat, lon, at, sha, msha, mplaces, mmap, mverdict, mat, mby, mtog = line.rstrip("\n").split("\t")
     if int(archive) == deleted: continue
     out["in_scope"] += 1
     if ext.strip() == "": out["without_file"] += 1; continue
@@ -106,8 +107,8 @@ for line in sys.stdin:
             out["guard"].append(["to_review", ext.strip().lower(), prediction(vs, data)])
         if counts:
             day = mat[:10]
-            r = out["reviewer"].setdefault(mby, [0, day, day])
-            r[0] += 1; r[1] = min(r[1], day); r[2] = max(r[2], day)
+            r = out["reviewer"].setdefault(mby, [0, 0, day, day])
+            r[0] += 1; r[1] += int(mtog) > 1; r[2] = min(r[2], day); r[3] = max(r[3], day)
         if choice in ("all", "reviewed" if counts else "open"):
             out["list"].append([ref, shown, places, "yes" if mapped else "no", at, level, mat if counts else ""])
 print(json.dumps(out))

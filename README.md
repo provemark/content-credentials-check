@@ -78,6 +78,16 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   the review as its last columns. The report of one collection is in the
   menu with that collection's actions. It contains resource numbers, fixed words and
   dates only.
+- **Reviewing together**: linked from the report, for the whole library or
+  one collection. The resources to review are grouped by what was found in
+  them: the same kinds of data, the same verdict. A group opens as a page of
+  at most 100, each with its picture, title and where the data is; the
+  administrator ticks the ones that are fine and marks them in one go, which
+  can be undone directly after it. Nothing is ticked beforehand, and one that
+  changed since the page was shown is not marked. A marked file is
+  downloaded as it is, with the data in it, so each needs a look; whether
+  it got one is not something the plugin can tell. It does record that a mark
+  was made together with others, and how many.
 - **Searching**: administrators can type `!c2pahigh`, `!c2pamedium`,
   `!c2palow`, `!c2pakind:<kind>` (for example `!c2pakind:location`),
   `!c2painvalid` or `!c2paexpired` in ResourceSpace's search box, and work
@@ -154,7 +164,7 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   - how many resources hold each kind of personal data, with its level, and
     how many have each level as their highest;
   - how many resources are reviewed, and by whom: the full name, the number,
-    and the first and last day;
+    how many of those together with others, and the first and last day;
   - the download setting, and what a user's download would give today for
     the files it acts on: the original, a copy, or nothing;
   - how many resources share a serial number or a signer certificate;
@@ -278,9 +288,11 @@ organisation and name of each earlier signer (which can be a person) and
 each earlier title, and can tie the copy to the original and to other
 copies made from it.
 The plugin also stores which ResourceSpace user marked a resource as
-reviewed, and when; administrators see that on the resource's page. The
+reviewed, and when, and how many were marked in the same go; administrators
+see that on the resource's page. The
 report for the privacy officer lists each reviewer by full name, with how
-many resources they reviewed and the first and last day; someone whose
+many resources they reviewed, how many of those together with others, and the
+first and last day; someone whose
 account is gone is "a removed user". It shows no username or e-mail address.
 Whoever prints or saves that page has those names in it.
 To tell which files come from the same camera or signer, it stores keyed

@@ -3898,3 +3898,31 @@ README are where the disclosure lives.
   give: "Next 100", "All groups", "%n not shown, because
   you may not open them.", "No preview", "%n marks taken away.", "There is
   nothing to review in this group any more."
+
+## 2026-12-15 — SPEC-033 step 4: the record, the measurement, and the end of it
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 4 of SPEC-033.
+- Produced: the resource's page says with how many others a mark was made;
+  the privacy officer's page has the column "Together with others"; the
+  measurement of AC10; README; amendment 2 to SPEC-022 and amendment 1 to
+  SPEC-032; Traceability. SPEC-033 is implemented.
+- Measured: 8 unit tests failing first. 9 mutations, all caught. With
+  100 000 resources to review the groups take 1.2 s next to 1.1 s for the
+  report without its list, a page of 100 takes 1.2 s, marking 100 less than
+  0.01 s, at most 3.6 MiB (docs/measurements/2026-12-15-review-together.md).
+  The full check with all 46 integration scripts passed (1451 unit tests).
+  In Chrome, in Dutch: the groups, a group of 78 with its pictures, two
+  marked, both pages of the record, and undone; afterwards the table of
+  marks had the same checksum as before. "Tick all" did nothing at the first
+  of five presses and worked at the other four, one of them in the same
+  order of steps; the cause was not found. The groups could not be
+  recognised as links, so they are underlined now; the short check and the
+  scripts for these pages were run again after that.
+- Reasoned: a table that does not have the new column yet is read as if each
+  mark was made alone, so the resource's page and the download setting keep
+  working until the column is added; tested for both pages of the record.
+  Whether people look at a hundred pictures before they tick them cannot be
+  tested here.
+- Decided by Maurice: approved step 4. Not in the approved wording, and to be
+  confirmed: "together with 1 other", because "1 others" is not English.

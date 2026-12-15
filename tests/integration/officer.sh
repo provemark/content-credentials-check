@@ -153,14 +153,14 @@ d.update({"level-" + k: v for k, v in e["level"].items()})
 d.update({k: e[k] for k in ("to_review", "reviewed")})
 print(json.dumps(d, sort_keys=True))' "$1"
 }
-# the reviewers on a page, as "name|count|first|last" lines in their order
+# the reviewers on a page, as "name|count|with others|first|last" lines in their order
 page_reviewers() {
     python3 -I -c '
 import sys, re, html
 text = open(sys.argv[1]).read()
-for name, n, first, last in re.findall(
-        r"<tr data-c2pa-officer-reviewer><td>(.*?)</td><td data-reviewed=\"\d+\">(\d+)</td><td>([^<]*)</td><td>([^<]*)</td></tr>", text):
-    print("|".join([html.unescape(name), n, first, last]))' "$1"
+for found in re.findall(
+        r"<tr data-c2pa-officer-reviewer><td>(.*?)</td><td data-reviewed=\"\d+\">(\d+)</td><td>(\d+)</td><td>([^<]*)</td><td>([^<]*)</td></tr>", text):
+    print("|".join(map(html.unescape, found)))' "$1"
 }
 # the reviewers that the page should show: by full name, a removed account
 # as one line; most resources first, then by name
@@ -169,16 +169,16 @@ want_reviewers() {
 import sys, json
 e, names = json.loads(sys.argv[1]), json.loads(sys.argv[2])
 rows, removed = [], None
-for by, (n, first, last) in e["reviewer"].items():
+for by, (n, t, first, last) in e["reviewer"].items():
     if by in names:
-        rows.append([names[by], n, first, last])
+        rows.append([names[by], n, t, first, last])
     elif removed is None:
-        removed = [n, first, last]
+        removed = [n, t, first, last]
     else:
-        removed = [removed[0] + n, min(removed[1], first), max(removed[2], last)]
+        removed = [removed[0] + n, removed[1] + t, min(removed[2], first), max(removed[3], last)]
 if removed: rows.append([None] + removed)
 # most first; by name; without a name, then removed, last; then the first day
-rows.sort(key=lambda r: (-r[1], 2 if r[0] is None else 1 if r[0] == "" else 0, r[0] or "", r[2]))
+rows.sort(key=lambda r: (-r[1], 2 if r[0] is None else 1 if r[0] == "" else 0, r[0] or "", r[3]))
 shown = lambda name: "a removed user" if name is None else name or "a user without a name"
 for r in rows: print("|".join([shown(r[0])] + list(map(str, r[1:]))))' "$1" "$(rs_sql "SELECT CONCAT('{', IFNULL(GROUP_CONCAT(
         CONCAT(JSON_QUOTE(CAST(ref AS CHAR)), ':', JSON_QUOTE(IFNULL(fullname, '')))), ''), '}') FROM user")"
@@ -254,7 +254,7 @@ check "AC3 together they reviewed what the page counts as reviewed" eq \
 check "AC3 the administrator, by full name" has "$tmp/library.html" \
     "<td>$(rs_sql "SELECT fullname FROM user WHERE username = '$username'")</td>"
 check "AC3 the removed account" grep -qE \
-    '<td>a removed user</td><td data-reviewed="[0-9]+">[0-9]+</td><td>2026-01-02</td>' "$tmp/library.html"
+    '<td>a removed user</td><td data-reviewed="[0-9]+">[0-9]+</td><td>[0-9]+</td><td>2026-01-02</td>' "$tmp/library.html"
 check "AC3 no user name or e-mail address" hasnt_re "$tmp/library.html" \
     "<td>($username|$(rs_sql "SELECT email FROM user WHERE username = '$username'"))</td>"
 check "AC3 the stale mark is not counted" eq \
