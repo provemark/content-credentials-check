@@ -4019,3 +4019,21 @@ README are where the disclosure lives.
   scripts permissions, dutch-strings, view-panel and plugin-http passed.
 - Reasoned: nothing.
 - Decided by Maurice: the sentence for readers is for administrators too.
+
+## 2026-12-15 — SPEC-035 approved: trust lists
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: write a specification for trust lists, without code.
+- Produced: SPEC-035.
+- Measured: the bundled verifier on this repository's ten signed fixtures,
+  with the test root as the list: for signers, the eight valid files become
+  `Trusted`, the changed and the expired one stay `Invalid`; for time-stamps
+  only, nothing changes. An empty file, a text and an empty JSON object are
+  refused.
+- Reasoned: a mark as reviewed survives a change to `trusted`, read in
+  `c2pa_check_review_counts()`, not run. How often the programme's list
+  changes was read from a summary of its commits. Time-stamps and the linked
+  copy are not measured yet.
+- Decided by Maurice: approved, with the five proposals: lists are uploaded
+  on the setup page; none is bundled or fetched; everyone sees "trusted"; a
+  reminder after 90 days; checking again by cron.
