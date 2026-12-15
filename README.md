@@ -50,7 +50,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   - a warning when the file's GPS location became the resource's map
     position, which every viewer can see;
   - who signed the file according to the certificate (organisation and
-    name), with the note that this has not been confirmed;
+    name), with the note that this has not been confirmed, or that an
+    authority on your trust list vouches for it;
   - a line when the installation's download settings can break the
     Content Credentials of the downloaded original.
   - a button to mark the resource as reviewed, with who did it and when. The

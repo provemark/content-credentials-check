@@ -187,6 +187,8 @@ $lang['c2pa_check_scan_exiftool_outdated_unknown'] = 'Het aantal bronnen dat met
 // SPEC-016: the signer, for administrators.
 $lang['c2pa_check_panel_signer'] = 'Ondertekend door (volgens het certificaat)';
 $lang['c2pa_check_panel_signer_note'] = 'Deze naam is niet bevestigd. Het kan de naam van een persoon zijn.';
+$lang['c2pa_check_panel_signer_trusted'] = 'Een certificaatuitgever op uw vertrouwenslijst staat in voor deze naam. '
+    . 'Het kan de naam van een persoon zijn.';
 
 // SPEC-019: levels and advice, for administrators. Wording as approved.
 $lang['c2pa_check_level_high'] = 'Hoog';

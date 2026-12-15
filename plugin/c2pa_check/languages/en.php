@@ -178,6 +178,8 @@ $lang['c2pa_check_scan_exiftool_outdated_unknown'] = 'The number of resources re
 // SPEC-016: the signer, for administrators.
 $lang['c2pa_check_panel_signer'] = 'Signed by (according to the certificate)';
 $lang['c2pa_check_panel_signer_note'] = "This name has not been confirmed. It may be a person's name.";
+$lang['c2pa_check_panel_signer_trusted'] = 'A certificate authority on your trust list vouches for this name. '
+    . "It may be a person's name.";
 
 // SPEC-019: levels and advice, for administrators. Wording as approved.
 $lang['c2pa_check_level_high'] = 'High';

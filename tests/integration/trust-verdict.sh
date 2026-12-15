@@ -124,6 +124,8 @@ check "AC7 not the one without Content Credentials" eq "$(checked_at "$r_a")" "$
 says() { # what the panel of a resource says, to everyone alike
     curl -s -b "$admin_jar" "$rs_url/pages/view.php?ref=$1&language=en" | grep -oE 'The signer is not (checked against|on) a trust list|signer is on a trust list' | head -1
 }
+confirmed() { curl -s -b "$admin_jar" "$rs_url/pages/view.php?ref=$1&language=en" | grep -oE 'name has not been confirmed|vouches for this name' | head -1; }
+check "SPEC-016 amendment 2: trusted, so vouched for" eq "$(confirmed "$r_c")" 'vouches for this name'
 check "AC8 the panel: trusted" eq "$(says "$r_c")" 'signer is on a trust list'
 check "AC7 none is left" eq "$(left)" ""
 check "AC9 the mark stays" reviewed
@@ -147,6 +149,7 @@ others "$id"
 cron_run
 check "AC6 without its signer's list: valid" eq "$(verdict "$r_m")" valid
 
+check "SPEC-016 amendment 2: not on a list, so not confirmed" eq "$(confirmed "$r_m")" 'name has not been confirmed'
 check "AC8 the panel: valid, and not on a list" eq "$(says "$r_m")" 'The signer is not on a trust list'
 
 # --- AC11: a damaged list ---

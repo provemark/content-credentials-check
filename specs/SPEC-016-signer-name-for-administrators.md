@@ -181,3 +181,33 @@ are queried for them only.
 ### Open questions
 
 - None.
+
+## Amendment 2 — a trusted signer's name
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15  |
+
+With trust lists (SPEC-035), the panel of a trusted file said at the top that
+the signer is on a trust list, and under the name that it has not been
+confirmed.
+
+### Changes
+
+AC2: with the verdict `trusted`, the sentence under the name is "A certificate
+authority on your trust list vouches for this name. It may be a person's name."
+("Een certificaatuitgever op uw vertrouwenslijst staat in voor deze naam. Het kan
+de naam van een persoon zijn."). With every other verdict it stays as it is.
+
+### Traceability
+
+`tests/unit/SignerNameDisplayTest.php` :: `ac2TheApprovedWording`,
+`ac2BothPartsAndTheSentenceWhateverTheVerdict`;
+`tests/integration/trust-verdict.sh` ("SPEC-016 amendment 2");
+`include/panel.php` `c2pa_check_render_signer()`.
+
+### Open questions
+
+- None.

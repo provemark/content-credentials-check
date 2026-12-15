@@ -131,7 +131,8 @@ function c2pa_check_render_panel(
 
 /**
  * SPEC-016 AC2: the organisation and name in the signer's certificate, with
- * the sentence that they are not confirmed; nothing when there is neither.
+ * the sentence that they are not confirmed, or when the verdict is trusted
+ * who vouches for them (amendment 2); nothing when there is neither.
  * Only for who may read what was found (SPEC-034): the caller sees to that.
  *
  * @param array<array-key, mixed> $row
@@ -152,9 +153,10 @@ function c2pa_check_render_signer(array $row, array $lang): string
     if ($parts === []) {
         return '';
     }
+    $note = ($row['status'] ?? null) === 'trusted' ? 'c2pa_check_panel_signer_trusted' : 'c2pa_check_panel_signer_note';
     return '<div class="item c2pa-check-signer"><h3>' . $t('c2pa_check_panel_signer') . '</h3>'
         . '<p>' . implode('<br>', $parts) . '</p>'
-        . '<p class="c2pa-check-signer-note" data-c2pa-signer-note>' . $t('c2pa_check_panel_signer_note') . '</p>'
+        . '<p class="c2pa-check-signer-note" data-c2pa-signer-note>' . $t($note) . '</p>'
         . '</div>';
 }
 

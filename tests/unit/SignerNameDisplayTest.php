@@ -84,6 +84,16 @@ final class SignerNameDisplayTest extends TestCase
             'Deze naam is niet bevestigd. Het kan de naam van een persoon zijn.',
             self::lang('nl')['c2pa_check_panel_signer_note'] ?? null
         );
+        // amendment 2
+        self::assertSame(
+            "A certificate authority on your trust list vouches for this name. It may be a person's name.",
+            self::lang()['c2pa_check_panel_signer_trusted'] ?? null
+        );
+        self::assertSame(
+            'Een certificaatuitgever op uw vertrouwenslijst staat in voor deze naam. Het kan de naam van een '
+                . 'persoon zijn.',
+            self::lang('nl')['c2pa_check_panel_signer_trusted'] ?? null
+        );
     }
 
     #[Test]
@@ -97,10 +107,11 @@ final class SignerNameDisplayTest extends TestCase
             self::assertStringContainsString('<h3>' . ($lang['c2pa_check_panel_signer'] ?? '?') . '</h3>', $html);
             self::assertStringContainsString(self::ORGANIZATION . 'Test Org</bdi>', $html);
             self::assertStringContainsString(self::NAME . 'Test Person</bdi>', $html);
-            self::assertStringContainsString(
-                htmlspecialchars($lang['c2pa_check_panel_signer_note'] ?? '?', ENT_QUOTES),
-                $html
-            );
+            // amendment 2: confirmed only when trusted
+            foreach (['note' => $verdict !== 'trusted', 'trusted' => $verdict === 'trusted'] as $key => $shown) {
+                $sentence = htmlspecialchars($lang['c2pa_check_panel_signer_' . $key] ?? '?', ENT_QUOTES);
+                self::assertSame($shown, str_contains($html, '>' . $sentence . '</p>'), $key);
+            }
         }
     }
 

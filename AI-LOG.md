@@ -4148,3 +4148,12 @@ README are where the disclosure lives.
 - Reasoned: whether Adobe's newer files are trusted; there was none to measure.
 - Decided by Maurice: approved step 4 and the download. The lists are not in
   this repository and were removed from the development installation.
+
+## 2026-12-15 — SPEC-016 amendment 2: a trusted signer's name
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: one other sentence under the signer's name when the file is trusted.
+- Produced: that sentence, in both languages; the amendment; a line in the README.
+- Measured: 2 unit tests failing first; in the development ResourceSpace, a
+  trusted file has the new sentence and one not on a list the old one.
+- Decided by Maurice: the wording, after the contradiction was seen in Chrome.
