@@ -3599,3 +3599,25 @@ README are where the disclosure lives.
 - Reasoned: the links on the panel keep ResourceSpace's own link style, as
   the other links on the page do.
 - Decided by Maurice: step 5 as proposed.
+
+## 2026-12-15 — SPEC-032 drafted and approved: a report for the privacy officer
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-032, the report for the privacy officer.
+- Produced: `specs/SPEC-032-privacy-officer-report.md` (a dated page for the
+  library or a collection: what is checked, personal data per kind and
+  level, what is reviewed and by whom, what a user's download would get
+  under the download setting, the groups of SPEC-031, and what the page does
+  not say; nine acceptance criteria); SPEC-022 amendment 1, naming that
+  page as the one other place where who reviewed is shown.
+- Measured: in the ResourceSpace 11.0 container, `pages/download.php` logs a
+  download with `resource_log(..., LOG_CODE_DOWNLOADED, ...)` (`d` in
+  `include/definitions.php`) after the hook `modifydownloadpath`, without
+  recording which file was sent; the plugin's only download hook is
+  `HookC2pa_checkAllModifydownloadpath()`.
+- Reasoned: the page says what a download would get today, not what was
+  sent; a record of downloads would store new personal data about
+  colleagues and recipients, so it is out of scope. GDPR articles 5(2) and
+  39 as the officer's questions, not as legal advice.
+- Decided by Maurice: SPEC-032 approved; the reviewers by full name, with
+  the amendment of SPEC-022; the other open questions as proposed.

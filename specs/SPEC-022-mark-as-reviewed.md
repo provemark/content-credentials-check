@@ -189,3 +189,42 @@ Filled when status becomes `implemented`.
 | AC10 | `tests/measurements/collection-report.sh`; `docs/measurements/2026-12-11-reviewed-report.md` | `include/report_data.php` |
 
 Steps 1 to 3 built 2026-12-11.
+
+## Amendment 1 — who reviewed, on the privacy officer's page
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15  |
+
+When approved, the paragraph below replaces this spec's Privacy section;
+that text stays as the record of what was approved and built.
+
+### Problem
+
+SPEC-032 (approved 2026-12-15) makes a page for the privacy officer that
+says, per reviewer, how many resources they reviewed and between which
+dates. This spec's Privacy section says who reviewed is "not in the report,
+the CSV or a log". The officer needs it to see who looked at what; Maurice
+decided on 2026-12-15 that the page shows the full name.
+
+### Changes
+
+- The Privacy section names SPEC-032's page as the one place, besides the
+  resource's page, where who reviewed is shown.
+- No acceptance criterion changes: the report and the CSV still show the
+  date of a review and not who (AC6).
+
+### Privacy, revised
+
+New: the number of the ResourceSpace user who reviewed a resource, and when.
+That is data about a colleague's work. It is stored for as long as the mark
+exists, shown to administrators on the resource's page and, as a full name
+with counts and dates, on the privacy officer's page of SPEC-032; not in the
+report, the CSV or a log. The stored kinds and places are the report's: no
+values.
+
+### Open questions
+
+- None.
