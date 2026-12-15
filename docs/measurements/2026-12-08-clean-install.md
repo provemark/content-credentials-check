@@ -14,7 +14,7 @@ is shipped (below); nothing blocked the installation.
   Docker Compose project with its own volumes and containers, **without**
   the development mount of the plugin; PHP 8.3.6, ExifTool 12.76. The
   development environment was stopped meanwhile and started again after.
-- The plugin from a `git clone` of this repository at commit `4de1b37`.
+- The plugin from a `git clone` of this repository at commit `2ed0998`.
 - Composer 2 on the host; c2patool not used.
 
 ## Method: the README's steps, in order

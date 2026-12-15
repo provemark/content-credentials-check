@@ -10,7 +10,7 @@ query of SPEC-006 went from +8.4 to +223.3 MiB over the same libraries.
 
 As in [`2026-12-08-performance.md`](2026-12-08-performance.md): ResourceSpace
 11.0 r30336 in `docker/`, PHP 8.3.6, `memory_limit = 1G`; plugin at commit
-`db022b4` (SPEC-010 step 1), provemark/c2pa-verifier v0.13.0.
+`6deee07` (SPEC-010 step 1), provemark/c2pa-verifier v0.13.0.
 
 ## Method
 

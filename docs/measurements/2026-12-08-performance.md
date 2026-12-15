@@ -16,7 +16,7 @@ Report memory with paging (SPEC-010): [`2026-12-08-report-memory.md`](2026-12-08
 |---|---|
 | ResourceSpace | release 11.0, SVN r30336 (`docker/`) |
 | Container | PHP 8.3.6 (Apache: `memory_limit = 1G`, `max_execution_time = 300`, `upload_max_filesize = post_max_size = 100M`), ExifTool 12.76, 2 CPUs, 3.9 GiB, on Apple silicon (Docker Desktop) |
-| Plugin | `c2pa_check` at commit `b94538f`, provemark/c2pa-verifier v0.12.1 |
+| Plugin | `c2pa_check` at commit `ff5a300`, provemark/c2pa-verifier v0.12.1 |
 | Test images | synthetic (a plasma pattern scaled up, with noise, no metadata), made with ImageMagick 7.1.2; a signed copy of each made with c2patool 0.29.0 and a throw-away test signer created for this run and not kept |
 
 ## Method

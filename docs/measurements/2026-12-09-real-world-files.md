@@ -25,7 +25,7 @@ things matter for real use:
 - ResourceSpace 11.0 r30336, fresh, from `docker/` as a separate Compose
   project (port 8082), with the plugin installed from the release archive
   `c2pa_check-0.1.zip` (SHA-256 `73e2983c…`, built from a temporary tag at
-  commit `fed7c2f`); verifier 0.13.0, ExifTool 12.76, PHP 8.3.6.
+  commit `fcf126d`); verifier 0.13.0, ExifTool 12.76, PHP 8.3.6.
 - Oracles on the host: `c2patool` 0.29.0 (`c2patool <file>` and
   `--detailed`), and ExifTool 12.76 in the container
   (`exiftool -j -G1 -a`). The recorded `c2patool` 0.29.0 JSON in the
