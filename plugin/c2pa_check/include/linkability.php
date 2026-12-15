@@ -130,3 +130,44 @@ function c2pa_check_link_rows(array $values, array $key): array
     ksort($rows, SORT_STRING);
     return array_values($rows);
 }
+
+/**
+ * AC4: the lines on the panel: per kind that $ref shares with other
+ * resources, how many, with a link to the search of AC5; for a certificate
+ * also the organisations of $shared (at most three). Empty when it shares
+ * nothing. Pure.
+ *
+ * @param array{serial: int, certificate: int, organizations: list<string>} $shared
+ * @param array<string, string> $lang
+ * @param string $searchUrl ResourceSpace's pages/search.php
+ */
+function c2pa_check_render_link_shared(int $ref, array $shared, array $lang, string $searchUrl): string
+{
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $lang[$key] ?? $key;
+    $link = ' <a href="' . $e($searchUrl . '?search=' . rawurlencode('!c2pasame:' . $ref))
+        . '" onClick="return CentralSpaceLoad(this,true);">' . $e($t('c2pa_check_same_show')) . '</a>';
+    $html = '';
+    foreach (['serial', 'certificate'] as $what) {
+        $count = $shared[$what];
+        if ($count <= 0) {
+            continue;
+        }
+        $text = $e(str_replace('%d', (string) $count, $t('c2pa_check_same_' . $what . ($count === 1 ? '_one' : ''))));
+        $organizations = array_slice($shared['organizations'], 0, 3);
+        if ($what === 'certificate' && $organizations !== []) {
+            // bdi: a name written from right to left does not turn the text around it
+            $names = implode(', ', array_map(
+                static fn (string $name): string => '<bdi>' . $e($name) . '</bdi>',
+                $organizations
+            ));
+            $text .= ' ' . str_replace(
+                '%s',
+                $names,
+                $e($t(count($organizations) === 1 ? 'c2pa_check_same_organization' : 'c2pa_check_same_organizations'))
+            );
+        }
+        $html .= '<p data-c2pa-same="' . $what . '">' . $text . $link . '</p>';
+    }
+    return $html;
+}

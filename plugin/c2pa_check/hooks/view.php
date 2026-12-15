@@ -61,7 +61,8 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
             $downloads = c2pa_check_view_download_state(is_array($row) ? $row : null, $resource);
             $review = c2pa_check_view_values((int) $ref, $privacy)
                 . c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource)
-                . c2pa_check_view_link((int) $ref, is_array($row) ? $row : null, $privacy);
+                . c2pa_check_view_link((int) $ref, is_array($row) ? $row : null, $privacy)
+                . c2pa_check_view_same((int) $ref);
         }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
@@ -193,6 +194,35 @@ function c2pa_check_view_link(int $ref, ?array $row, ?array $privacy): string
     return c2pa_check_render_link_panel(
         c2pa_check_link_prediction($row, $privacy),
         c2pa_check_lang_strings($GLOBALS['lang'] ?? [])
+    );
+}
+
+/**
+ * SPEC-031 AC4: how many other resources share a serial number or a signer
+ * certificate with this one, under this installation's key. Empty without
+ * a usable key (AC7), when it shares nothing, or when that cannot be read
+ * (AC8). Administrators only; the caller sees to that.
+ */
+function c2pa_check_view_same(int $ref): string
+{
+    require_once __DIR__ . '/../include/linkability.php';
+    require_once __DIR__ . '/../include/link_data.php';
+    require_once __DIR__ . '/../include/setup_page.php';
+
+    $key = c2pa_check_link_key($GLOBALS['scramble_key'] ?? null);
+    if ($key === null) {
+        return '';
+    }
+    try {
+        $shared = c2pa_check_link_shared($ref, $key['id']);
+    } catch (Throwable) {
+        return '';
+    }
+    return c2pa_check_render_link_shared(
+        $ref,
+        $shared,
+        c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
+        (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/') . 'pages/search.php'
     );
 }
 

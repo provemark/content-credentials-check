@@ -361,6 +361,16 @@ $lang['c2pa_check_link_panel_unlinked'] = 'Downloads door gebruikers krijgen een
 $lang['c2pa_check_link_reason_no_credentials'] = 'het origineel heeft geen Content Credentials.';
 $lang['c2pa_check_link_reason_not_valid'] = 'de Content Credentials van het origineel zijn niet geldig.';
 $lang['c2pa_check_link_reason_action_text'] = 'de tekst van een eerdere actie kan niet worden verwijderd.';
+
+// SPEC-031: bestanden die een serienummer of het certificaat van een ondertekenaar delen
+$lang['c2pa_check_same_serial'] = 'Deelt een serienummer van camera of lens met %d andere bestanden.';
+$lang['c2pa_check_same_serial_one'] = 'Deelt een serienummer van camera of lens met 1 ander bestand.';
+$lang['c2pa_check_same_certificate'] = 'Deelt het certificaat van een ondertekenaar met %d andere bestanden.';
+$lang['c2pa_check_same_certificate_one'] = 'Deelt het certificaat van een ondertekenaar met 1 ander bestand.';
+$lang['c2pa_check_same_organization'] = 'Organisatie in het certificaat: %s.';
+$lang['c2pa_check_same_organizations'] = 'Organisaties in de certificaten: %s.';
+$lang['c2pa_check_same_show'] = 'Toon deze bestanden';
+$lang['c2pa_check_search_same'] = 'Bestanden die een serienummer of certificaat delen met bestand %s';
 $lang['c2pa_check_guard_clean_sign_linked_does'] = 'Met Opschonen en ondertekenen worden bestanden opgeschoond '
     . 'zoals bij Opschonen en daarna ondertekend met het certificaat hieronder. Met een test- of zelfgemaakt '
     . 'certificaat ziet iedereen die het bestand controleert een onbekende ondertekenaar.';

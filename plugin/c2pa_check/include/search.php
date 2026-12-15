@@ -47,9 +47,10 @@ function c2pa_check_search_allowed(): bool
 
 /**
  * What a search asks for: a verdict, a level or a kind of personal data, by
- * this plugin's own name for it; null when it is not one of its searches.
+ * this plugin's own name for it, or the resources that share a fingerprint
+ * with a resource (SPEC-031 AC5); null when it is not one of its searches.
  *
- * @return array{'verdict'|'level'|'kind', string}|null
+ * @return array{'verdict'|'level'|'kind'|'same', string}|null
  */
 function c2pa_check_search_asked(string $search): ?array
 {
@@ -72,6 +73,10 @@ function c2pa_check_search_asked(string $search): ?array
             return ['kind', $kind];
         }
     }
+    // a resource's number as ResourceSpace writes it; anything else finds nothing
+    if (preg_match('/^!c2pasame:([1-9][0-9]{0,9})$/', $word, $match) === 1) {
+        return ['same', $match[1]];
+    }
     return null;
 }
 
@@ -89,6 +94,9 @@ function c2pa_check_search_title(string $search, array $lang): ?string
     }
     [$by, $value] = $asked;
     $t = static fn (string $key): string => is_string($lang[$key] ?? null) ? $lang[$key] : $key;
+    if ($by === 'same') {
+        return str_replace('%s', $value, $t('c2pa_check_search_same'));
+    }
     $prefix = ['verdict' => 'c2pa_check_report_verdict_', 'level' => 'c2pa_check_level_',
         'kind' => 'c2pa_check_category_'][$by];
     return str_replace(
@@ -103,13 +111,16 @@ function c2pa_check_search_title(string $search, array $lang): ?string
  * it is not one of the plugin's searches, or nothing can be found. No text
  * from the search is in it.
  *
- * @return array{sql: string, parameters: list<string>}|null
+ * @return array{sql: string, parameters: list<int|string>}|null
  */
 function c2pa_check_search_resources(string $search): ?array
 {
     require_once __DIR__ . '/levels.php';
 
     [$by, $value] = c2pa_check_search_asked($search) ?? ['', ''];
+    if ($by === 'same') {
+        return c2pa_check_search_same((int) $value);
+    }
     $tables = 'SELECT v.resource FROM c2pa_check_verification v'
         . ' JOIN c2pa_check_privacy p ON p.resource = v.resource WHERE ';
 
@@ -161,7 +172,7 @@ function c2pa_check_search_kinds(string $profile, string $level): array
  * AC7: whether the plugin's tables can be read. ResourceSpace runs the search
  * itself, and would show an error instead of the page.
  *
- * @param array{sql: string, parameters: list<string>} $own
+ * @param array{sql: string, parameters: list<int|string>} $own
  */
 function c2pa_check_search_readable(array $own): bool
 {
@@ -170,4 +181,26 @@ function c2pa_check_search_readable(array $own): bool
     return c2pa_check_report_query(
         static fn (): array => c2pa_check_query($own['sql'] . ' LIMIT 0', $own['parameters'])
     ) !== null;
+}
+
+/**
+ * SPEC-031 AC5: the resources that share a fingerprint with $ref, under this
+ * installation's key; null without a usable key (AC7). The fingerprints
+ * themselves stay in the database.
+ *
+ * @return array{sql: string, parameters: list<int|string>}|null
+ */
+function c2pa_check_search_same(int $ref): ?array
+{
+    require_once __DIR__ . '/linkability.php';
+    require_once __DIR__ . '/link_data.php';
+
+    $key = c2pa_check_link_key($GLOBALS['scramble_key'] ?? null);
+    if ($key === null) {
+        return null;
+    }
+    return [
+        'sql' => 'SELECT o.resource ' . C2PA_CHECK_LINK_SAME . ' AND o.resource <> m.resource',
+        'parameters' => ['i', $ref, 's', $key['id']],
+    ];
 }

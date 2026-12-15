@@ -3500,3 +3500,35 @@ README are where the disclosure lives.
   `$scramble_key` in the test installation would change ResourceSpace's
   own sessions.
 - Decided by Maurice: step 2 as proposed.
+
+## 2026-12-15 — SPEC-031 step 3: the panel and the search
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: show administrators, on a resource's panel, how many other
+  resources share a serial number or a signer certificate with it, and
+  find those resources with the search `!c2pasame:<ref>` (SPEC-031 AC4,
+  AC5).
+- Produced: `include/link_data.php` (per kind, how many other resources
+  share a fingerprint under this installation's key; for a certificate the
+  organisations SPEC-016 stored for the group, at most three);
+  `c2pa_check_render_link_shared()` in `include/linkability.php`;
+  `c2pa_check_view_same()` in `hooks/view.php`; the search and its title
+  in `include/search.php`; the texts in English and Dutch. Tests:
+  `tests/unit/LinkSameTest.php` (31), `tests/integration/link-same.sh`,
+  which makes its own files with a serial number and a throw-away test
+  signer of that run only.
+- Measured: seen red (unit: 31 errors; integration: 15 failures), then
+  green; all unit tests pass (1320). Mutations: 14 of 14 unit, 1 of 1
+  integration caught. `tools/check.sh` (without integration) passed,
+  252 s; the integration scripts this step touches passed: link-same.sh,
+  search.sh, view-panel.sh, signer-name.sh, link-fingerprints.sh. The
+  look in Chrome waits for a logged-in session.
+- Reasoned: files of this run only, because earlier test runs left many
+  resources with the fixtures' serial numbers and test certificate, which
+  would make the counts depend on the history of the installation. A
+  reference that is not a number as ResourceSpace writes it is not a
+  search of the plugin's, so it finds nothing and has no title. The
+  counts on the panel are of all resources, the search shows what the
+  administrator may see: the panel says how far a value is shared, the
+  search is subject to ResourceSpace's rules (SPEC-024).
+- Decided by Maurice: step 3 as proposed, with the texts proposed.
