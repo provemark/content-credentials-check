@@ -180,8 +180,21 @@ check "the privacy officer's page has its seven parts" \
 check "... and counts the resource's GPS location" grep -qF 'data-count="kind-location">1<' "$tmp/officer.html"
 check "... and its print style sheet is in the archive" \
     eq "$(curl -s -o /dev/null -w '%{http_code}' "$rs_url/plugins/c2pa_check/css/print.css")" 200
+# reviewing together, permissions and trust lists (SPEC-033 to SPEC-035)
+curl -s -b "$jar" -o "$tmp/many.html" "$rs_url/plugins/c2pa_check/pages/review_many.php"
+check "reviewing together has the resource" grep -qF 'data-count="many-total">1<' "$tmp/many.html"
+curl -s -b "$jar" -o "$tmp/permissions.html" "$rs_url/pages/admin/admin_group_permissions.php?ref=1"
+check "the permissions manager has the plugin's two" \
+    eq "$(grep -oE 'Content Credentials and personal data|never values|full access to' "$tmp/permissions.html" | sort -u | wc -l | tr -d ' ')" 3
+curl -s -b "$jar" -o /dev/null "$rs_url/plugins/c2pa_check/pages/trust.php" \
+    --form-string "CSRFToken=$(rs_csrf "$jar" pages/home.php)" --form-string action=add --form-string kind=signers \
+    -F "trust_list=@$root/tests/fixtures/certs/test-root-ca.pem"
+trusted="$(rs_api 'function=create_resource&param1=1&param2=0' | tr -d '"')"
+rs_api "function=upload_multipart&param1=$trusted&param2=0&param3=0" -F "file=@$d" -o /dev/null
+check "with a trust list, a new upload of D is trusted" \
+    eq "$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $trusted")" trusted
 check "no page shows an error" \
-    bash -c "! grep -lE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' '$tmp'/{setup,view,report,officer}.html '$tmp/report.csv'"
+    bash -c "! grep -lE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' '$tmp'/{setup,view,report,officer,many,permissions}.html '$tmp/report.csv'"
 check "AC1 no PHP message in the error log" \
     eq "$(docker exec "$rs_app" sh -c 'grep -cE "PHP|c2pa" /var/log/apache2/error.log')" 0
 
