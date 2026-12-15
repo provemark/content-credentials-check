@@ -417,6 +417,27 @@ $lang['c2pa_check_officer_nameless_user'] = 'een gebruiker zonder naam';
 $lang['c2pa_check_officer_nobody'] = 'Hier heeft nog niemand een bron beoordeeld.';
 $lang['c2pa_check_officer_marks_unreadable'] = 'De markeringen konden niet worden gelezen.';
 $lang['c2pa_check_officer_who_unreadable'] = 'Wie beoordeelde, kon niet worden gelezen.';
+$lang['c2pa_check_officer_downloads'] = 'Downloads';
+$lang['c2pa_check_officer_downloads_note'] = 'Wat een download van het origineel door een gebruiker vandaag zou '
+    . 'opleveren, voor de bronnen waarop de downloadinstelling werkt. Beheerders krijgen altijd het origineel. Dit '
+    . 'is geen overzicht van wat er gedownload is: de module houdt dat niet bij.';
+$lang['c2pa_check_officer_on'] = 'Aan';
+$lang['c2pa_check_officer_off'] = 'Uit';
+$lang['c2pa_check_officer_signing_broken'] = 'Ondertekenen werkt nu niet, dus al deze downloads worden '
+    . 'geblokkeerd.';
+$lang['c2pa_check_officer_guard_to_review'] = 'Niveau Hoog, niet beoordeeld';
+$lang['c2pa_check_officer_guard_not_checked'] = 'Nog niet gecontroleerd';
+$lang['c2pa_check_officer_forms'] = 'Wat een download van een gebruiker oplevert';
+$lang['c2pa_check_officer_form_original'] = 'Het origineel, zoals het is';
+$lang['c2pa_check_officer_form_warned'] = 'Het origineel, na een waarschuwing';
+$lang['c2pa_check_officer_form_blocked'] = 'Niets: geblokkeerd';
+$lang['c2pa_check_officer_form_cleaned'] = 'Een kopie zonder persoonsgegevens in de metadata';
+$lang['c2pa_check_officer_form_signed'] = 'Een kopie zonder persoonsgegevens, ondertekend door de organisatie';
+$lang['c2pa_check_officer_form_linked'] = 'Een kopie zonder persoonsgegevens, ondertekend en gekoppeld aan het '
+    . 'origineel';
+$lang['c2pa_check_officer_form_blocked_format'] = 'Niets: het formaat kan niet worden opgeschoond';
+$lang['c2pa_check_officer_copy_note'] = 'Een kopie wordt bij de download zelf gemaakt en gecontroleerd; lukt dat '
+    . 'niet, dan wordt er niets verstuurd.';
 $lang['c2pa_check_setup_same_off'] = 'Het vergelijken van serienummers en certificaten tussen bestanden staat uit: '
     . 'ResourceSpace heeft geen eigen geheime sleutel ($scramble_key is leeg of staat nog op de standaardwaarde). '
     . 'Stel er een in in het configuratiebestand van ResourceSpace om het aan te zetten.';

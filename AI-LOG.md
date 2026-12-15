@@ -3689,3 +3689,45 @@ README are where the disclosure lives.
   login. The names are read after the counting, once, for the reviewers
   found only.
 - Decided by Maurice: step 2 as proposed.
+
+## 2026-12-15 — SPEC-032 step 3: downloads
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the part "Downloads" on the privacy officer's page (SPEC-032 AC4):
+  the download setting, and for the resources it acts on, what a user's
+  download of the original would give today, as SPEC-026 to SPEC-030
+  decide it; with signing chosen but not working, blocked. A number of its
+  own, because the setting acts on level High without a mark that counts
+  (and on files not yet checked), not on everything the report lists.
+- Produced: in `include/officer.php`, which resources the setting acts on
+  (through `c2pa_check_guard_state()`, as the download itself decides), the
+  form per setting, the counting and the part, with the limits of SPEC-026
+  (`c2pa_check_guard_gaps`) at its end; in `include/officer_data.php`, the
+  resources not yet checked; `c2pa_check_report_rows_page()` gives the
+  extension when asked. Texts in English and Dutch.
+  Tests: `tests/unit/OfficerDownloadTest.php` (33); `tests/integration/officer.sh`
+  goes through off, warn, block, clean, clean and sign with the link off
+  and on, and with signing broken, with a test signer made on the host and
+  a GIF with a fictitious GPS location; `tests/lib/report.sh` lists the
+  resources the setting acts on.
+- Measured: seen red (unit: 30 errors and 1 failure; integration: 19
+  failures), then green; all unit tests pass (1395). The first green run
+  found a disagreement: with signing broken, a GIF was counted as "format
+  cannot be cleaned" while the part shows only "blocked"; SPEC-029 AC5 says
+  blocked, so that rule now comes first, in the code and in the oracle.
+  Mutations: 15 of 16 caught at first; the survivor (resources not yet
+  checked left out) passed because no test resource was unchecked; the
+  test now makes one, as a file from before the plugin; then caught.
+  The page over the development library (10,219 resources), with
+  downloads off: 0.09 s before this step, 0.12 s after (three runs each).
+  The touched integration scripts passed: officer.sh, report.sh,
+  collection-report.sh, review.sh, profile.sh, link-report.sh,
+  dutch-strings.sh, plugin-http.sh, database-errors.sh, library-scan.sh,
+  link-setting.sh. `tools/check.sh` (without integration) passed, 269 s.
+- Reasoned: the numbers come from the rows the page already reads, not
+  from `c2pa_check_guard_resource()` per resource, which would read the
+  database four times for each. Whether a copy can really be made (a TIFF
+  of several pages, a copy that fails its check) is only known at the
+  download; the part says so instead of counting it.
+- Decided by Maurice: step 3 as proposed, with a number of its own for the
+  downloads.

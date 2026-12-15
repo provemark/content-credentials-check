@@ -144,15 +144,20 @@ function c2pa_check_report_rows_data(): ?array
  * SPEC-010: one page of the checked resources' rows, ref above $afterRef,
  * ascending, at most $limit: the columns and conditions of
  * c2pa_check_report_rows_data(), and file_sha256 (SPEC-022). Null when the query fails. With
- * $collection, only the resources in it (SPEC-020).
+ * $collection, only the resources in it (SPEC-020). With $extension, also
+ * file_extension (SPEC-032 AC4).
  *
  * @return array<mixed>|null
  */
-function c2pa_check_report_rows_page(int $afterRef, int $limit, ?int $collection = null): ?array
-{
+function c2pa_check_report_rows_page(
+    int $afterRef,
+    int $limit,
+    ?int $collection = null,
+    bool $extension = false,
+): ?array {
     [$where, $parameters] = c2pa_check_report_scope_where($collection);
     $sql = 'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.verified_at,'
-        . ' v.file_sha256'
+        . ' v.file_sha256' . ($extension ? ', r.file_extension' : '')
         . ' FROM resource r'
         . ' JOIN c2pa_check_verification v ON v.resource = r.ref'
         . ' JOIN c2pa_check_privacy p ON p.resource = r.ref'

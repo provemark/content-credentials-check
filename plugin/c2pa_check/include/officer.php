@@ -269,6 +269,165 @@ function c2pa_check_render_officer_reviewed(?array $totals, ?array $reviewers, a
 }
 
 /**
+ * AC4: whether the download setting acts on the resource of $row, a report
+ * row as c2pa_check_report_rows_marked() gives it, as the download itself
+ * decides it (SPEC-026, c2pa_check_guard_state()): 'to_review' for level
+ * High without a mark that counts, 'not_checked' when its findings are not
+ * known, 'clear' otherwise.
+ *
+ * @param array<array-key, mixed> $row
+ * @return 'clear'|'to_review'|'not_checked'
+ */
+function c2pa_check_officer_download_state(array $row, string $profile): string
+{
+    require_once __DIR__ . '/guard.php';
+
+    $pstatus = $row['pstatus'] ?? null;
+    $state = c2pa_check_guard_state(
+        $pstatus === null ? null : ['status' => $pstatus, 'findings' => $row['findings'] ?? null],
+        ['status' => $row['status'] ?? null, 'file_sha256' => $row['file_sha256'] ?? null],
+        ['geo_lat' => $row['geo_lat'] ?? null, 'geo_long' => $row['geo_long'] ?? null],
+        null,
+        $profile
+    );
+    return $state === 'to_review' && is_string($row['reviewed_at'] ?? null) ? 'clear' : $state;
+}
+
+/**
+ * AC4: what a user's download of the original gives in $mode (SPEC-026 to
+ * SPEC-030), for a resource the setting acts on: 'original', 'warned',
+ * 'blocked', 'cleaned', 'signed', 'linked', or 'blocked_format' when its
+ * format cannot be cleaned. $signs: whether signing works (SPEC-029 AC5:
+ * when not, every one is blocked, whatever its format); $prediction:
+ * c2pa_check_link_prediction(). Pure.
+ */
+function c2pa_check_officer_download_form(
+    string $mode,
+    ?bool $signs,
+    bool $link,
+    string $extension,
+    string $prediction,
+): string {
+    require_once __DIR__ . '/clean.php';
+
+    return match (true) {
+        $mode === 'warn' => 'warned',
+        $mode === 'block' => 'blocked',
+        $mode !== 'clean' && $mode !== 'clean_sign' => 'original',
+        $mode === 'clean_sign' && $signs !== true => 'blocked',
+        c2pa_check_clean_format(trim($extension)) === null => 'blocked_format',
+        $mode === 'clean' => 'cleaned',
+        $link && $prediction === 'linked' => 'linked',
+        default => 'signed',
+    };
+}
+
+/**
+ * AC4: $downloads with one more resource in $state and $form; a clear one
+ * adds nothing.
+ *
+ * @param array{to_review: int, not_checked: int, forms: array<string, int>} $downloads
+ * @return array{to_review: int, not_checked: int, forms: array<string, int>}
+ */
+function c2pa_check_officer_add_download(array $downloads, string $state, string $form): array
+{
+    if ($state !== 'to_review' && $state !== 'not_checked') {
+        return $downloads;
+    }
+    $downloads[$state]++;
+    $downloads['forms'][$form] = ($downloads['forms'][$form] ?? 0) + 1;
+    return $downloads;
+}
+
+/**
+ * AC4: $downloads with the resource of $row, a report row with its
+ * extension, counted as a user's download in $setting would treat it.
+ *
+ * @param array{to_review: int, not_checked: int, forms: array<string, int>} $downloads
+ * @param array<array-key, mixed> $row
+ * @param array{mode: string, signs: bool|null, link: bool, unchanged: bool} $setting
+ * @return array{to_review: int, not_checked: int, forms: array<string, int>}
+ */
+function c2pa_check_officer_add_download_row(array $downloads, array $row, array $setting, string $profile): array
+{
+    require_once __DIR__ . '/guard.php';
+
+    $extension = $row['file_extension'] ?? null;
+    return c2pa_check_officer_add_download(
+        $downloads,
+        c2pa_check_officer_download_state($row, $profile),
+        c2pa_check_officer_download_form(
+            $setting['mode'],
+            $setting['signs'],
+            $setting['link'],
+            is_string($extension) ? $extension : '',
+            c2pa_check_link_prediction(
+                ['status' => $row['status'] ?? null],
+                ['status' => $row['pstatus'] ?? null, 'findings' => $row['findings'] ?? null]
+            )
+        )
+    );
+}
+
+/**
+ * AC4: the download setting, and for the resources it acts on, what a
+ * user's download would give today, in the forms that the setting can give.
+ * $downloads null: the numbers could not be read (AC7).
+ *
+ * @param array{mode: string, signs: bool|null, link: bool, unchanged: bool} $setting
+ * @param array{to_review: int, not_checked: int, forms: array<string, int>}|null $downloads
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_officer_downloads(array $setting, ?array $downloads, array $lang): string
+{
+    $t = static fn (string $key): string => c2pa_check_officer_text($lang, $key);
+    $mode = $setting['mode'];
+    $onOff = static fn (string $attribute, bool $on): string => '<td ' . $attribute . '="' . ($on ? 'on' : 'off') . '">'
+        . $t($on ? 'c2pa_check_officer_on' : 'c2pa_check_officer_off') . '</td>';
+    $html = '<h2>' . $t('c2pa_check_officer_downloads') . '</h2><p>' . $t('c2pa_check_officer_downloads_note')
+        . '</p><table class="InfoTable"><tr><th>' . $t('c2pa_check_guard') . '</th><td data-c2pa-officer-setting="'
+        . $mode . '">' . $t('c2pa_check_guard_' . $mode) . '</td></tr>'
+        . ($mode === 'clean_sign'
+            ? '<tr><th>' . $t('c2pa_check_link') . '</th>' . $onOff('data-c2pa-officer-link-on', $setting['link'])
+                . '</tr>'
+            : '')
+        . '<tr><th>' . $t('c2pa_check_unchanged') . '</th>'
+        . $onOff('data-c2pa-officer-unchanged', $setting['unchanged']) . '</tr></table>';
+    if ($mode === 'clean_sign' && $setting['signs'] !== true) {
+        $html .= '<p data-c2pa-officer-signing-broken>' . $t('c2pa_check_officer_signing_broken') . '</p>';
+    }
+    if ($downloads === null) {
+        return c2pa_check_officer_part(
+            'downloads',
+            $html . '<p data-c2pa-officer-unreadable>' . $t('c2pa_check_officer_unreadable') . '</p>'
+        );
+    }
+    $html .= '<table class="InfoTable">';
+    foreach (['to_review', 'not_checked'] as $state) {
+        $html .= '<tr><th>' . $t('c2pa_check_officer_guard_' . $state) . '</th><td data-count="guard-' . $state
+            . '">' . $downloads[$state] . '</td></tr>';
+    }
+    $forms = match ($mode) {
+        'warn' => ['warned'],
+        'block' => ['blocked'],
+        'clean' => ['cleaned', 'blocked_format'],
+        'clean_sign' => $setting['signs'] !== true ? ['blocked']
+            : array_merge($setting['link'] ? ['linked'] : [], ['signed', 'blocked_format']),
+        default => ['original'],
+    };
+    $html .= '</table><h3>' . $t('c2pa_check_officer_forms') . '</h3><table class="InfoTable">';
+    foreach ($forms as $form) {
+        $html .= '<tr><th>' . $t('c2pa_check_officer_form_' . $form) . '</th><td data-count="form-' . $form . '">'
+            . ($downloads['forms'][$form] ?? 0) . '</td></tr>';
+    }
+    $html .= '</table>';
+    if (in_array('cleaned', $forms, true) || in_array('signed', $forms, true)) {
+        $html .= '<p>' . $t('c2pa_check_officer_copy_note') . '</p>';
+    }
+    return c2pa_check_officer_part('downloads', $html . '<p>' . $t('c2pa_check_guard_gaps') . '</p>');
+}
+
+/**
  * AC9: the link to the page, from the report and the setup page.
  *
  * @param array<array-key, mixed> $lang

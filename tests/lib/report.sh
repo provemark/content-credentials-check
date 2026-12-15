@@ -37,7 +37,15 @@ out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
        "verdict": {v: 0 for v in verdicts}, "cat": {c: {"file": 0, "credentials": 0} for c in cats},
        "map": 0, "level": {"high": 0, "medium": 0, "low": 0}, "list": [],
        "kind": {c: 0 for c in cats},  # SPEC-032: resources per kind, wherever it is
-       "to_review": 0, "reviewed": 0, "reviewer": {}}  # SPEC-032 AC3: per reviewer [count, first day, last day]
+       "to_review": 0, "reviewed": 0, "reviewer": {},  # SPEC-032 AC3: per reviewer [count, first day, last day]
+       "guard": []}  # SPEC-032 AC4: [state, extension, link prediction] of each resource the download setting acts on
+# SPEC-030 AC8: whether a download could be linked to the original
+def prediction(vs, data):
+    if vs in ("none", "unsupported"): return "no_credentials"
+    if vs not in ("valid", "trusted") or data is None: return "not_valid"
+    if any(isinstance(e, dict) and e.get("category") == "action_text" and e.get("where") in ("manifest", "ingredient_manifest")
+           for e in data): return "action_text"
+    return "linked"
 # SPEC-019: profile General, highest first
 by_level = [("high", {"location", "depicted_person", "contact", "identity"}),
             ("medium", {"place", "device_serial", "person_name", "embedded_image", "after_image", "earlier_signer"}),
@@ -50,19 +58,31 @@ for line in sys.stdin:
     if int(archive) == deleted: continue
     out["in_scope"] += 1
     if ext.strip() == "": out["without_file"] += 1; continue
-    if vs == "-" or ps == "-": out["not_checked"] += 1; continue
+    if vs == "-" or ps == "-":
+        out["not_checked"] += 1
+        state = "not_checked"
+        if ps == "done":  # checked for personal data, not verified: SPEC-026 goes by the first
+            try:
+                found = json.loads(base64.b64decode(findings.replace("\\n", "")).decode())
+                if not isinstance(found, list): raise ValueError
+                high = {e.get("category") for e in found if isinstance(e, dict) and e.get("where") in places_order} & by_level[0][1]
+                state = "to_review" if high else ""
+            except ValueError:
+                pass
+        if state: out["guard"].append([state, ext.strip().lower(), "not_valid"])
+        continue
     out["checked"] += 1
     verdict = vs if vs in verdicts else "error"
     out["verdict"][verdict] += 1
     broken = ps not in ("done", "error")
-    where = {}
+    where, data = {}, None
     if ps == "done":
         try:
             data = json.loads(base64.b64decode(findings.replace("\\n", "")).decode())
             if not isinstance(data, list): raise ValueError
         except ValueError:
-            data, broken = [], True
-        for e in data:
+            data, broken = None, True
+        for e in data or []:
             if isinstance(e, dict) and e.get("category") in cats and e.get("where") in places_order:
                 where.setdefault(e["category"], set()).add(e["where"])
     for c, w in where.items():
@@ -74,12 +94,16 @@ for line in sys.stdin:
     shown = "error" if broken else verdict
     level = next((n for n, c in by_level if c & set(where)), "")
     if level: out["level"][level] += 1
+    # SPEC-026: findings not known; level High and no mark that counts
+    if ps != "done" or broken: out["guard"].append(["not_checked", ext.strip().lower(), prediction(vs, data)])
     if shown in ("invalid", "expired", "error") or where or mapped:
         places = ";".join(c + ":" + "+".join(p for p in places_order if p in where[c]) for c in cats if c in where)
         # SPEC-022 AC3: the same file, and nothing that was not there at the review
         counts = re.fullmatch("[0-9a-f]{64}", sha) and sha == msha and pairs(places) <= pairs(mplaces) \
             and (not mapped or mmap == "1") and (shown not in ("invalid", "error") or shown == mverdict)
         out["reviewed" if counts else "to_review"] += 1
+        if level == "high" and not counts and ps == "done" and not broken:
+            out["guard"].append(["to_review", ext.strip().lower(), prediction(vs, data)])
         if counts:
             day = mat[:10]
             r = out["reviewer"].setdefault(mby, [0, day, day])

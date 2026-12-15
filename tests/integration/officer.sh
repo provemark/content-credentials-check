@@ -2,14 +2,22 @@
 # SPEC-032 step 1 against the development ResourceSpace in docker/: the
 # privacy officer's page for the library and for a collection, with its
 # heading, what is checked, which personal data and who reviewed (SPEC-022
-# amendment 1); every number equals a
+# amendment 1) and what a user's download would give in each download
+# setting; every number equals a
 # count made here from the plugin's tables (tests/lib/report.sh); no value,
 # fingerprint or file name on it; administrators only; read-only; the links
 # to it from the report and the setup page.
 #
+# The test signer is made on the host, its names marked TEST, and copied
+# into the container outside the web folder; its paths are temporary marked
+# lines in docker/config.php.
+#
 # Usage: tests/integration/officer.sh
+# Needs on the host: ImageMagick 7, ExifTool, openssl (tests/lib/link-files.sh).
 # Leaves behind: the uploaded test resources and their rows. The test's
-# collection is removed. The plugin ends deactivated.
+# collection is removed. Restores config.php and the settings (profile
+# General, downloads off, unchanged downloads off, link off). The plugin
+# ends deactivated.
 
 set -uo pipefail
 
@@ -18,6 +26,8 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$root/tests/lib/resourcespace.sh"
 # shellcheck source-path=SCRIPTDIR source=../lib/report.sh
 . "$root/tests/lib/report.sh"
+# shellcheck source-path=SCRIPTDIR source=../lib/link-files.sh
+. "$root/tests/lib/link-files.sh"
 rs_load_credentials
 
 plugin=c2pa_check
@@ -26,6 +36,12 @@ tmp="$(mktemp -d)"
 admin_jar="$tmp/admin.txt"
 user_jar="$tmp/user.txt"
 officer_url="$rs_url/plugins/$plugin/pages/officer.php"
+config="$root/docker/config.php"
+marker='// c2pa_check integration test SPEC-032'
+keys=/tmp/c2pa-test-officer   # in the container, outside the web folder
+tool=/usr/local/bin/c2patool
+# shellcheck disable=SC2034 # read by make_signer
+organisation="C2PA_ResourceSpace TEST officer"
 collection=""
 fails=0
 pass() { echo "ok   - $1"; }
@@ -41,8 +57,13 @@ cleanup() {
     if [ -n "$collection" ]; then
         rs_sql "DELETE FROM collection_resource WHERE collection = $collection; DELETE FROM collection WHERE ref = $collection"
     fi
-    # General again, as the other tests expect; needs the plugin active
-    save c2pa_check_profile=general >/dev/null
+    # the settings the other tests expect; needs the plugin active and signing working
+    configure "$tool"
+    rs_set_plugin "$admin_jar" activate "$plugin"
+    save c2pa_check_guard=clean_sign c2pa_check_link=off >/dev/null
+    save c2pa_check_profile=general c2pa_check_guard=off c2pa_check_unchanged=off >/dev/null
+    set_config ""
+    docker exec "$rs_app" rm -rf "$keys"
     rs_set_plugin "$admin_jar" deactivate "$plugin"
     rm -rf "$tmp"
 }
@@ -59,10 +80,53 @@ upload() {
     echo "$ref"
 }
 get() { curl -s -b "$1" -o "$2" -w '%{http_code}' "$3"; }
-# save <field=value>: the setup page's form, as an administrator, with the token
+# save <field=value>...: the setup page's form, as an administrator, with the token; prints the HTTP code
 save() {
+    local args=()
+    for field in "$@"; do args+=(--data-urlencode "$field"); done
     curl -s -b "$admin_jar" -o /dev/null -w '%{http_code}' "$rs_url/plugins/$plugin/pages/setup.php" \
-        --data-urlencode "$1" --data-urlencode "CSRFToken=$(rs_csrf "$admin_jar" pages/home.php)"
+        "${args[@]}" --data-urlencode "CSRFToken=$(rs_csrf "$admin_jar" pages/home.php)"
+}
+# set_config "<PHP lines>": replace the marked lines; prints nothing of config.php
+set_config() {
+    python3 -I - "$config" "$marker" "$1" <<'EOF'
+import sys
+path, marker, php = sys.argv[1:4]
+text = open(path).read()
+kept = "".join(l for l in text.splitlines(True) if marker not in l)
+if php:
+    kept = kept.rstrip("\n") + "\n" + "".join(f"{s.strip()}; {marker}\n" for s in php.split(";") if s.strip())
+open(path, "w").write(kept)
+EOF
+    sleep 3  # opcache.revalidate_freq is 2 s in the image: let Apache see the change
+}
+configure() { set_config "\$c2pa_check_c2patool = '$1'; \$c2pa_check_sign_chain = '$keys/chain.pem'; \$c2pa_check_sign_key = '$keys/signer.key'"; }
+# SPEC-032 AC4: the download part's numbers on a page, and what they should be
+page_downloads() {
+    python3 -I -c '
+import sys, re, json
+text = open(sys.argv[1]).read()
+print(json.dumps({k: int(v) for k, v in re.findall(r"data-count=\"((?:guard|form)-[a-z_]+)\">(\d+)<", text)}, sort_keys=True))' "$1"
+}
+# want_downloads <expected> <mode> <signing works: 1 or 0> <link: 1 or 0>: as SPEC-026 to SPEC-030 decide
+want_downloads() {
+    python3 -I -c '
+import sys, json
+e, mode, signs, link = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3] == "1", sys.argv[4] == "1"
+cleanable = {"jpg", "jpeg", "png", "webp", "tif", "tiff"}
+shown = {"off": ["original"], "warn": ["warned"], "block": ["blocked"], "clean": ["cleaned", "blocked_format"],
+         "clean_sign": (["linked"] if signs and link else []) + (["signed", "blocked_format"] if signs else ["blocked"])}[mode]
+d = {"guard-to_review": 0, "guard-not_checked": 0}
+d.update({"form-" + f: 0 for f in shown})
+for state, ext, prediction in e["guard"]:
+    d["guard-" + state] += 1
+    if mode in ("off", "warn", "block"): form = {"off": "original", "warn": "warned", "block": "blocked"}[mode]
+    elif mode == "clean_sign" and not signs: form = "blocked"  # SPEC-029 AC5: all of them
+    elif ext not in cleanable: form = "blocked_format"
+    elif mode == "clean": form = "cleaned"
+    else: form = "linked" if link and prediction == "linked" else "signed"
+    d["form-" + form] += 1
+print(json.dumps(d, sort_keys=True))' "$1" "$2" "$3" "$4"
 }
 levels() { grep -oE 'data-count="level-[a-z]+">[0-9]+' "$1" | tr '\n' ' '; }
 tables_sum() {
@@ -75,7 +139,8 @@ page_counts() {
     python3 -I -c '
 import sys, re, json
 text = open(sys.argv[1]).read()
-print(json.dumps({k: int(v) for k, v in re.findall(r"data-count=\"([^\"]+)\">(\d+)<", text)}, sort_keys=True))' "$1"
+print(json.dumps({k: int(v) for k, v in re.findall(r"data-count=\"([^\"]+)\">(\d+)<", text)
+                  if not k.startswith(("guard-", "form-"))}, sort_keys=True))' "$1"
 }
 # what the page should count, from expected (tests/lib/report.sh)
 want_counts() {
@@ -131,6 +196,14 @@ mark() {
 # the order of the parts on a page
 parts() { grep -oE 'data-c2pa-officer="[a-z]+"' "$1" | sed 's/.*="//; s/"//' | tr '\n' ' ' | sed 's/ $//'; }
 
+# --- the test signer, in the container outside the web folder ---
+make_signer
+docker exec "$rs_app" sh -c "rm -rf $keys && mkdir -p $keys"
+docker cp -q "$tmp/signer.key" "$rs_app:$keys/signer.key"
+docker cp -q "$tmp/chain.pem" "$rs_app:$keys/chain.pem"
+docker exec "$rs_app" sh -c "chown -R www-data:www-data $keys && chmod 700 $keys && chmod 600 $keys/signer.key"
+configure "$tool"
+
 rs_login "$admin_jar" "$username" "$password"
 rs_set_plugin "$admin_jar" activate "$plugin"
 check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
@@ -149,12 +222,20 @@ check "AC3 three marks" eq "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_review WHE
 gone="$(( $(rs_sql "SELECT MAX(ref) FROM user") + 1000 ))"
 rs_sql "UPDATE c2pa_check_review SET reviewed_by = $gone, reviewed_at = '2026-01-02 03:04:05' WHERE resource = $r_c"
 rs_sql "UPDATE c2pa_check_review SET file_sha256 = REPEAT('0', 64) WHERE resource = $r_e"
+# SPEC-032 AC4: a format that cannot be cleaned, with a GPS location (fictitious)
+magick -size 32x24 'gradient:#2b5876-#4e4376' "$tmp/other.gif"
+exiftool -q -overwrite_original -XMP:GPSLatitude=52.0907 -XMP:GPSLatitudeRef=N -XMP:GPSLongitude=5.1214 \
+    -XMP:GPSLongitudeRef=E "$tmp/other.gif"
+r_g="$(upload "$tmp/other.gif")"
+# ... and one not yet checked, as a file from before the plugin
+r_n="$(upload "$images/A-plain.jpg")"
+rs_sql "DELETE FROM c2pa_check_verification WHERE resource = $r_n; DELETE FROM c2pa_check_privacy WHERE resource = $r_n"
 sum_before="$(tables_sum)"
 
 # --- AC1: the library ---
 check "AC1 the page opens" eq "$(get "$admin_jar" "$tmp/library.html" "$officer_url?language=en")" "200"
 check "AC1 the title" has "$tmp/library.html" '<h1>Report for the privacy officer</h1>'
-check "AC1 the parts, in order" eq "$(parts "$tmp/library.html")" "heading checked personal reviewed"
+check "AC1 the parts, in order" eq "$(parts "$tmp/library.html")" "heading checked personal reviewed downloads"
 made="$(grep -oE 'data-c2pa-officer-made>[^<]+' "$tmp/library.html" | sed 's/.*>//')"
 check "AC1 made today" eq "${made%% *}" "$(docker exec "$rs_app" date +%Y-%m-%d)"
 check "AC1 the scope" has "$tmp/library.html" '<td data-c2pa-officer-scope="library">The library</td>'
@@ -250,6 +331,46 @@ done
 
 # --- AC8: read-only ---
 check "AC8 nothing was written" eq "$(tables_sum)" "$sum_before"
+
+# --- AC4: downloads, in each setting ---
+check "AC4 the GIF is one the setting acts on" grep -qE '"(to_review|not_checked)", "gif"' <<< "$(expected "r.ref = $r_g")"
+check "AC4 ... and the stale mark's JPEG" grep -qF '["to_review", "jpg"' <<< "$(expected "r.ref = $r_e")"
+check "AC4 ... and the one not yet checked" grep -qF '["not_checked", "jpg"' <<< "$(expected "r.ref = $r_n")"
+check "AC4 ... and not the reviewed one" eq "$(expected "r.ref = $r_d" | python3 -I -c 'import sys, json; print(json.load(sys.stdin)["guard"])')" "[]"
+downloads() { # <name> <mode> <signing works> <link>: the page in that setting against the tables
+    local before
+    before="$(tables_sum)"
+    get "$admin_jar" "$tmp/dl-$1.html" "$officer_url?language=en" >/dev/null
+    check "AC4 $1: the setting" has "$tmp/dl-$1.html" "data-c2pa-officer-setting=\"$2\""
+    check "AC4 $1: the numbers equal the tables" eq "$(page_downloads "$tmp/dl-$1.html")" \
+        "$(want_downloads "$(expected)" "$2" "$3" "$4")"
+    check "AC4 $1: nothing was written" eq "$(tables_sum)" "$before"
+    check "AC4 $1: no error" hasnt_re "$tmp/dl-$1.html" "Sorry, an error has occurred|Fatal error|Warning:|Notice:"
+}
+downloads off off 0 0
+check "AC4 off: nothing to clean shown" hasnt "$tmp/dl-off.html" 'data-count="form-cleaned"'
+for mode in warn block clean; do
+    check "AC4 $mode chosen" eq "$(save "c2pa_check_guard=$mode")" "200"
+    downloads "$mode" "$mode" 0 0
+done
+check "AC4 clean: at least one blocked for its format" not grep -qF 'data-count="form-blocked_format">0<' "$tmp/dl-clean.html"
+check "AC4 clean and sign chosen, unchanged downloads on" eq \
+    "$(save c2pa_check_guard=clean_sign c2pa_check_link=off c2pa_check_unchanged=on)" "200"
+downloads clean-sign clean_sign 1 0
+check "AC4 clean and sign: unchanged downloads named" has "$tmp/dl-clean-sign.html" 'data-c2pa-officer-unchanged="on"'
+check "AC4 clean and sign: the link named" has "$tmp/dl-clean-sign.html" 'data-c2pa-officer-link-on="off"'
+check "AC4 the link on" eq "$(save c2pa_check_link=on)" "200"
+downloads linked clean_sign 1 1
+configure /usr/local/bin/no-such-c2patool
+downloads signing-broken clean_sign 0 1
+check "AC4 signing broken: said so" has "$tmp/dl-signing-broken.html" 'data-c2pa-officer-signing-broken'
+check "AC4 signing broken: every one blocked" not grep -qF 'data-count="form-blocked">0<' "$tmp/dl-signing-broken.html"
+configure "$tool"
+get "$admin_jar" "$tmp/dl-nl.html" "$officer_url?language=nl" >/dev/null
+check "AC9 the download part in Dutch" has "$tmp/dl-nl.html" '<h3>Wat een download van een gebruiker oplevert</h3>'
+check "AC8 the download settings: no PHP message or plugin line in the error log" eq \
+    "$(new_log_lines "$log_start" | grep -cE 'PHP|c2pa|officer')" "0"
+
 new_log="$(new_log_lines "$log_start")"
 check "AC8 no PHP message or plugin line in the error log" eq "$(grep -cE 'PHP|c2pa|officer' <<< "$new_log")" "0"
 

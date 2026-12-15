@@ -397,6 +397,26 @@ $lang['c2pa_check_officer_nameless_user'] = 'a user without a name';
 $lang['c2pa_check_officer_nobody'] = 'Nobody has reviewed a resource here yet.';
 $lang['c2pa_check_officer_marks_unreadable'] = 'The marks could not be read.';
 $lang['c2pa_check_officer_who_unreadable'] = 'Who reviewed could not be read.';
+$lang['c2pa_check_officer_downloads'] = 'Downloads';
+$lang['c2pa_check_officer_downloads_note'] = 'What a user\'s download of the original would give today, for the '
+    . 'resources that the download setting acts on. Administrators always get the original. This is not a record '
+    . 'of what was downloaded: the plugin keeps none.';
+$lang['c2pa_check_officer_on'] = 'On';
+$lang['c2pa_check_officer_off'] = 'Off';
+$lang['c2pa_check_officer_signing_broken'] = 'Signing does not work now, so every one of these downloads is '
+    . 'blocked.';
+$lang['c2pa_check_officer_guard_to_review'] = 'Level High, not reviewed';
+$lang['c2pa_check_officer_guard_not_checked'] = 'Not yet checked';
+$lang['c2pa_check_officer_forms'] = 'What a user\'s download gives';
+$lang['c2pa_check_officer_form_original'] = 'The original, as it is';
+$lang['c2pa_check_officer_form_warned'] = 'The original, after a warning';
+$lang['c2pa_check_officer_form_blocked'] = 'Nothing: blocked';
+$lang['c2pa_check_officer_form_cleaned'] = 'A copy without personal data in its metadata';
+$lang['c2pa_check_officer_form_signed'] = 'A copy without personal data, signed by the organisation';
+$lang['c2pa_check_officer_form_linked'] = 'A copy without personal data, signed and linked to the original';
+$lang['c2pa_check_officer_form_blocked_format'] = 'Nothing: the format cannot be cleaned';
+$lang['c2pa_check_officer_copy_note'] = 'A copy is made and checked at the download itself; when that fails, '
+    . 'nothing is sent.';
 $lang['c2pa_check_setup_same_off'] = 'Comparing serial numbers and certificates across files is off: ResourceSpace '
     . 'has no secret key of its own ($scramble_key is empty or still the default). Set one in ResourceSpace\'s '
     . 'configuration file to turn it on.';

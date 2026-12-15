@@ -35,3 +35,25 @@ function c2pa_check_officer_names(array $refs): array
     }
     return $names;
 }
+
+/**
+ * AC4: the resources in scope with a file that are not checked yet (no row
+ * in c2pa_check_verification or in c2pa_check_privacy), as report rows with
+ * their extension; SPEC-026 acts on them too. Null when they cannot be read.
+ *
+ * @return list<array<array-key, mixed>>|null
+ */
+function c2pa_check_officer_unchecked_rows(?int $collection): ?array
+{
+    require_once __DIR__ . '/report_data.php';
+
+    [$where, $parameters] = c2pa_check_report_scope_where($collection);
+    $sql = 'SELECT r.ref, v.status, p.status pstatus, p.findings, r.geo_lat, r.geo_long, v.file_sha256,'
+        . ' r.file_extension FROM resource r'
+        . ' LEFT JOIN c2pa_check_verification v ON v.resource = r.ref'
+        . ' LEFT JOIN c2pa_check_privacy p ON p.resource = r.ref'
+        . ' WHERE ' . $where . " AND TRIM(IFNULL(r.file_extension, '')) <> ''"
+        . ' AND (v.resource IS NULL OR p.resource IS NULL)';
+    $rows = c2pa_check_report_query(static fn (): mixed => c2pa_check_query($sql, $parameters));
+    return is_array($rows) ? array_values(array_filter($rows, 'is_array')) : null;
+}

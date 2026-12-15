@@ -16,6 +16,7 @@ require_once __DIR__ . '/../include/environment.php';
 require_once __DIR__ . '/../include/verification.php';
 require_once __DIR__ . '/../include/officer.php';
 require_once __DIR__ . '/../include/officer_data.php';
+require_once __DIR__ . '/../include/guard.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
@@ -41,16 +42,41 @@ if ($c2pa_check_asked && $c2pa_check_collection === null) {
 
 $c2pa_check_profile = c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null);
 
+// AC4: the download setting, as the download reads it (SPEC-026 to SPEC-030)
+$c2pa_check_mode = c2pa_check_guard_mode($GLOBALS['c2pa_check_guard'] ?? null);
+$c2pa_check_setting = [
+    'mode' => $c2pa_check_mode,
+    'signs' => $c2pa_check_mode === 'clean_sign' ? c2pa_check_guard_signer() !== null : null,
+    'link' => ($GLOBALS['c2pa_check_link'] ?? null) === 'on',
+    'unchanged' => ($GLOBALS['c2pa_check_unchanged'] ?? null) === 'on',
+];
+$c2pa_check_downloads = ['to_review' => 0, 'not_checked' => 0, 'forms' => []];
 // AC1: every kind counts a resource once, wherever it was found. AC3: the
-// marks that count, with who made them; read as the report reads them
+// marks that count, with who made them; read as the report reads them. AC4:
+// what a download would give, from the same rows
 $c2pa_check_kinds = [];
 $c2pa_check_reviewers = [];
 [$c2pa_check_report, $c2pa_check_known] = c2pa_check_report_with_marks(
-    static fn (int $after, int $limit): ?array => c2pa_check_report_rows_page($after, $limit, $c2pa_check_ref),
-    static function (array $rows) use (&$c2pa_check_reviewers): ?array {
+    static fn (int $after, int $limit): ?array => c2pa_check_report_rows_page($after, $limit, $c2pa_check_ref, true),
+    static function (
+        array $rows
+    ) use (
+        &$c2pa_check_reviewers,
+        &$c2pa_check_downloads,
+        $c2pa_check_setting,
+        $c2pa_check_profile
+    ): ?array {
         $marked = c2pa_check_report_rows_marked($rows, true);
         foreach ($marked ?? [] as $row) {
             $c2pa_check_reviewers = c2pa_check_officer_add_review($c2pa_check_reviewers, $row);
+            if (is_array($row)) {
+                $c2pa_check_downloads = c2pa_check_officer_add_download_row(
+                    $c2pa_check_downloads,
+                    $row,
+                    $c2pa_check_setting,
+                    $c2pa_check_profile
+                );
+            }
         }
         return $marked;
     },
@@ -72,6 +98,20 @@ $c2pa_check_reviewed = $c2pa_check_report === null || !$c2pa_check_known ? null
 $c2pa_check_names = $c2pa_check_reviewed === null ? null : c2pa_check_report_query(
     static fn (): array => c2pa_check_officer_names(array_keys($c2pa_check_reviewers))
 );
+// AC4: the resources not yet checked count as well; AC7: unknown when anything could not be read
+$c2pa_check_unchecked = $c2pa_check_reviewed === null ? null : c2pa_check_officer_unchecked_rows($c2pa_check_ref);
+if ($c2pa_check_unchecked === null) {
+    $c2pa_check_downloads = null;
+} else {
+    foreach ($c2pa_check_unchecked as $c2pa_check_row) {
+        $c2pa_check_downloads = c2pa_check_officer_add_download_row(
+            $c2pa_check_downloads,
+            $c2pa_check_row,
+            $c2pa_check_setting,
+            $c2pa_check_profile
+        );
+    }
+}
 
 $c2pa_check_yaml_path = dirname(__DIR__) . '/c2pa_check.yaml';
 $c2pa_check_yaml = is_file($c2pa_check_yaml_path) ? file_get_contents($c2pa_check_yaml_path) : false;
@@ -99,5 +139,6 @@ echo '<div class="BasicsBox c2pa-check-officer">' . $c2pa_check_title
             : c2pa_check_officer_reviewers($c2pa_check_reviewers, $c2pa_check_names),
         $c2pa_check_lang
     )
+    . c2pa_check_render_officer_downloads($c2pa_check_setting, $c2pa_check_downloads, $c2pa_check_lang)
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';
