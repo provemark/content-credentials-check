@@ -189,6 +189,9 @@ final class UploadHookTest extends TestCase
                         match (true) {
                             $write === 'DELETE c2pa_check_review' && str_ends_with($path, '/review_data.php')
                                 => '/include/review_data.php',
+                            // SPEC-033 AC7: and of the marks of one go
+                            $write === 'DELETE c2pa_check_review' && str_ends_with($path, '/review_many_data.php')
+                                => '/include/review_many_data.php',
                             $write === 'DELETE c2pa_check_link' && str_ends_with($path, '/upload_hook.php')
                                 => '/include/upload_hook.php',
                             default => '/include/delete_hook.php',
@@ -203,10 +206,13 @@ final class UploadHookTest extends TestCase
         sort($writes);
         self::assertSame([
             'DELETE c2pa_check_link', 'DELETE c2pa_check_link',
-            'DELETE c2pa_check_privacy', 'DELETE c2pa_check_review', 'DELETE c2pa_check_review',
+            'DELETE c2pa_check_privacy',
+            'DELETE c2pa_check_review', 'DELETE c2pa_check_review', 'DELETE c2pa_check_review',
             'DELETE c2pa_check_verification',
             'INSERT c2pa_check_link',
-            'REPLACE c2pa_check_privacy', 'REPLACE c2pa_check_review', 'REPLACE c2pa_check_verification',
+            'REPLACE c2pa_check_privacy',
+            'REPLACE c2pa_check_review', 'REPLACE c2pa_check_review', // SPEC-033 AC3: the second
+            'REPLACE c2pa_check_verification',
         ], $writes);
     }
 }

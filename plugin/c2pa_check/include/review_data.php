@@ -84,19 +84,36 @@ function c2pa_check_review_post(bool $active, mixed $method, array $post, mixed 
 }
 
 /**
+ * What there is to review about $refs, rows for c2pa_check_review_state();
+ * none for a resource that is gone or not checked. Throws when the database
+ * refuses.
+ *
+ * @param non-empty-list<int> $refs
+ * @return array<mixed>
+ */
+function c2pa_check_review_rows(array $refs): array
+{
+    $parameters = [];
+    foreach ($refs as $ref) {
+        array_push($parameters, 'i', $ref);
+    }
+    return c2pa_check_query(
+        'SELECT r.ref, v.status, v.file_sha256, p.status pstatus, p.findings, r.geo_lat, r.geo_long'
+            . ' FROM resource r'
+            . ' JOIN c2pa_check_verification v ON v.resource = r.ref'
+            . ' JOIN c2pa_check_privacy p ON p.resource = r.ref'
+            . ' WHERE r.ref IN (' . implode(', ', array_fill(0, count($refs), '?')) . ')',
+        $parameters
+    );
+}
+
+/**
  * Stores the mark for the resource as it is now, if that is what was $shown.
  * Throws when the database refuses.
  */
 function c2pa_check_review_store(int $ref, mixed $shown, int $user): bool
 {
-    $rows = c2pa_check_query(
-        'SELECT r.ref, v.status, v.file_sha256, p.status pstatus, p.findings, r.geo_lat, r.geo_long'
-            . ' FROM resource r'
-            . ' JOIN c2pa_check_verification v ON v.resource = r.ref'
-            . ' JOIN c2pa_check_privacy p ON p.resource = r.ref'
-            . ' WHERE r.ref = ?',
-        ['i', $ref]
-    );
+    $rows = c2pa_check_review_rows([$ref]);
     $row = $rows[0] ?? null;
     $state = is_array($row) ? c2pa_check_review_state($row) : null;
     if ($state === null || $shown !== c2pa_check_review_token($state)) {

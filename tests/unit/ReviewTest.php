@@ -197,6 +197,7 @@ final class ReviewTest extends TestCase
             'verdict,varchar(20),NO,,,',
             'reviewed_by,int(11),NO,,,',
             'reviewed_at,datetime,NO,,,',
+            'together,int(11),NO,,1,', // SPEC-033
         ], @file(self::PLUGIN . '/dbstruct/table_c2pa_check_review.txt', FILE_IGNORE_NEW_LINES));
     }
 }

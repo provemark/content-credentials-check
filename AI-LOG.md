@@ -3825,3 +3825,28 @@ README are where the disclosure lives.
   institutions; approved SPEC-033 with the four proposals: level High too,
   at most 100 at a time, recording that it was done together, the wording;
   with it the amendments to SPEC-022 and SPEC-032 that it names.
+
+## 2026-12-15 — SPEC-033 step 1: marking several resources in one go
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-033.
+- Produced: the column `together` in `c2pa_check_review`;
+  `include/review_many_data.php`: marks at most 100 resources in one
+  statement, each under the rules of SPEC-022, and undoes one go. What both
+  ways of marking read is now one function, `c2pa_check_review_rows()`.
+  Nothing to be seen on a page yet.
+- Measured: 14 unit tests failed first. In the development database: when it
+  refuses one of three marks, none is stored and an earlier mark stays; a
+  table from before this spec gets the column, and its marks count as made
+  one at a time; undoing leaves a colleague's later mark. 18 mutations, all
+  caught. `tools/check.sh` found two older tests with a fixed list of the
+  table's columns and of the plugin's writes; both lists extended, and the
+  new delete written so that the second sees it. It then passed, as did the
+  integration tests that touch the table. `plugin-lifecycle.sh` failed once
+  on "no row in resource changed" and passed six times after that; the cause
+  is not known.
+- Reasoned: the spec's References say that ResourceSpace adds a missing
+  column when a query fails. It does, but the plugin's own queries switch
+  that off (SPEC-018), so the plugin's own check of its tables is called
+  before storing.
+- Decided by Maurice: approved step 1.
