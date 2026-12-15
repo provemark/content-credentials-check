@@ -4157,3 +4157,17 @@ README are where the disclosure lives.
 - Measured: 2 unit tests failing first; in the development ResourceSpace, a
   trusted file has the new sentence and one not on a list the old one.
 - Decided by Maurice: the wording, after the contradiction was seen in Chrome.
+
+## 2026-12-15 — The administrator's manual
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: a manual of a few pages, in Dutch and English, for people who do not
+  read the README.
+- Produced: `docs/manual.nl.md`, `docs/manual.en.md`; a link in the README. No
+  screenshots, because they go out of date with every change.
+- Measured: the names of buttons and verdicts compared by script with the
+  plugin's language files, and the menu names read from ResourceSpace 11.0 in
+  both languages; every link to a chapter and to the README exists.
+- Reasoned: which download setting suits which organisation. No institution has
+  used the plugin or read the manual yet.
+- Decided by Maurice: the outline, both languages, no screenshots.

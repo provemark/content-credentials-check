@@ -14,6 +14,9 @@ downloads a cleaned copy of a file instead of the original, if so chosen
 signed with the organisation's own certificate; the original in the
 filestore stays as it is.
 
+**Manual** for administrators and reviewers, without the technical side:
+[English](docs/manual.en.md), [Nederlands](docs/manual.nl.md).
+
 **Status:** version 0.1, in development, not yet released. Tested with
 ResourceSpace 11.0 (SVN r30336) on Linux.
 
