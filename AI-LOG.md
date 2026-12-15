@@ -3807,3 +3807,21 @@ README are where the disclosure lives.
   must not be published.
 - Reasoned: nothing further.
 - Decided by Maurice: run the release check and make both anew.
+
+## 2026-12-15 — SPEC-033 drafted and approved: review several resources together
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: what the plugin holds now, and what it lacks before an institution
+  can really use it; then a draft of SPEC-033.
+- Produced: a list of four gaps: reviewing one at a time only, everything
+  behind permission `a`, no trust list, no manual for administrators.
+  `specs/SPEC-033-review-several-resources.md`, AC1 to AC11. No code.
+- Measured: PHP's `max_input_vars` in the development container is 1000.
+- Reasoned: the four gaps, from the code and the specs; nobody at an
+  institution has used the plugin yet. SPEC-022 chose one at a time because
+  a list invites marking without looking; that risk stays, and is limited by
+  groups, pictures, at most 100 at a time, and recording it.
+- Decided by Maurice: no publication until the plugin is really usable for
+  institutions; approved SPEC-033 with the four proposals: level High too,
+  at most 100 at a time, recording that it was done together, the wording;
+  with it the amendments to SPEC-022 and SPEC-032 that it names.
