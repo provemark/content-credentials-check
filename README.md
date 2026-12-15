@@ -124,6 +124,28 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     above, and blocks the file when signing fails. The resource's panel
     tells an administrator whether its downloads would be linked, and if
     not, why.
+- **Files that can be tied to one camera or one signer**: when a file is
+  checked, the plugin keeps a keyed fingerprint (HMAC-SHA-256) of each
+  serial number of camera or lens in the file or its Content Credentials,
+  and of each signer certificate, also of earlier signers; never the number
+  or the certificate. Two files with the same number or certificate get the
+  same fingerprint. For administrators:
+  - the resource's panel says how many other resources share a serial
+    number, and how many a signer certificate, with the organisation in that
+    certificate, and links to them;
+  - the search `!c2pasame:<resource number>` finds those resources, under
+    ResourceSpace's own access rules;
+  - the report says, per kind, how many resources share one with another
+    resource in the same collection or library, and the largest group; the
+    CSV has a column `shares` with the kinds of each resource.
+
+  The key is derived from ResourceSpace's `$scramble_key` in its
+  configuration file, as ResourceSpace derives its own keys. Without one of
+  its own (empty, or still the default `abcdef123`) nothing is compared and
+  the setup page says so. When the key changes, the cron job makes the
+  fingerprints anew; until then, those made under the old key are not
+  compared. A number written differently (spaces, small letters) counts as
+  the same; a placeholder such as `0000000000` is not kept.
 - When a resource is deleted, its rows are deleted too.
 
 ## Requirements
@@ -239,6 +261,16 @@ each earlier title, and can tie the copy to the original and to other
 copies made from it.
 The plugin also stores which ResourceSpace user marked a resource as
 reviewed, and when; administrators see that on the resource's page.
+To tell which files come from the same camera or signer, it stores keyed
+fingerprints of serial numbers and signer certificates, never the values.
+These fingerprints are still personal data: pseudonymous, not anonymous,
+because they let files be tied to one device or one signer, and so perhaps
+to one person. They are kept for as long as the resource exists, shown to
+nobody, and never put in an address, the CSV or a log; administrators see
+only how many resources share one. The key is not in the database: whoever
+has only a copy of the database cannot test a guessed number, but whoever
+has ResourceSpace's configuration file can, and can then also read the files
+themselves.
 Deactivating the plugin leaves its tables in place. Nothing is written to
 logs. The plugin reads files as they are stored
 and sends nothing anywhere.

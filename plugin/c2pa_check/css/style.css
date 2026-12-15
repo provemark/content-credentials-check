@@ -110,6 +110,7 @@
 /* SPEC-006: setup page line and report */
 .c2pa-check-scan,
 .c2pa-check-report-summary,
+.c2pa-check-report-same, /* SPEC-031 AC6 */
 .c2pa-check-report-list {
     margin-top: 1em;
 }
@@ -121,6 +122,7 @@
 /* ResourceSpace pads .InfoTable td but not th: give the report's header
    cells the same room, so adjacent column headings do not run together. */
 .c2pa-check-report-summary .InfoTable th,
+.c2pa-check-report-same .InfoTable th,
 .c2pa-check-report-list .InfoTable th {
     padding: 10px;
     text-align: left;
@@ -179,8 +181,10 @@
     margin: 0 0 8px;
 }
 
-/* SPEC-030 AC8: whether downloads are linked, in line with the mark above */
-.c2pa-check-panel p[data-c2pa-link] {
+/* SPEC-030 AC8: whether downloads are linked; SPEC-031 AC4: what the resource
+   shares with others; in line with the mark above */
+.c2pa-check-panel p[data-c2pa-link],
+.c2pa-check-panel p[data-c2pa-same] {
     margin: 8px 10px 0;
 }
 

@@ -3573,3 +3573,29 @@ README are where the disclosure lives.
   that step 2 had made stale (database-errors.sh) was outside the short
   check.
 - Decided by Maurice: step 4 as proposed.
+
+## 2026-12-15 — SPEC-031 step 5: README, Chrome, finished
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: describe comparing files in the README and update its privacy
+  section; look at the panel, the search, the report and the setup page in
+  Chrome; run the full check; set SPEC-031 to implemented with its
+  Traceability (SPEC-031 AC9).
+- Produced: README: a paragraph on files that can be tied to one camera or
+  one signer, and the privacy section on keyed fingerprints (pseudonymous,
+  not anonymous; the key outside the database). `css/style.css`: the panel's
+  new lines in line with the mark above (as SPEC-030's line), and the
+  report's new table with the room of the other tables. SPEC-031 set to
+  implemented, Traceability filled.
+- Measured: `tools/check.sh --integration` passed, 1073 s. In Chrome, with
+  Maurice logged in: the panel of a test resource showed both lines in
+  Dutch with the organisation, 10 px left of the button above; after the CSS
+  change in line with it (measured in the page: both at 40 px). The link
+  opened the search with its Dutch title and the three other resources. The
+  library's report showed the new table, whose column headings ran together;
+  after the CSS change they stood apart. The setup page said nothing of
+  comparing being off, and the library's CSV had the column `shares`.
+  `tools/check.sh` (without integration) passed after the CSS change, 252 s.
+- Reasoned: the links on the panel keep ResourceSpace's own link style, as
+  the other links on the page do.
+- Decided by Maurice: step 5 as proposed.

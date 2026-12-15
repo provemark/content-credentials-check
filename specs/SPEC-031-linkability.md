@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-14                      |
 | Supersedes | —                                                 |
@@ -229,12 +229,14 @@ least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
+| AC1 | `tests/unit/LinkFingerprintTest.php` :: ac1* (group SPEC-031); `tests/integration/link-fingerprints.sh` (AC1) | `include/linkability.php` `c2pa_check_link_values()`, `c2pa_check_link_certificates()`, `c2pa_check_link_rows()`; `include/verification.php` (`link_values`); `include/privacy.php` `c2pa_check_scan_resource()`; `include/upload_hook.php` `c2pa_check_store_links()`; `dbstruct/table_c2pa_check_link.txt`, `index_c2pa_check_link.txt`, `table_c2pa_check_privacy.txt` (`link_key`) |
+| AC2 | `tests/unit/LinkFingerprintTest.php` :: ac2Ac3*, ac1Ac2*; `tests/integration/link-fingerprints.sh` (AC2) | `include/linkability.php` `c2pa_check_link_serial()`, `c2pa_check_link_rows()` |
+| AC3 | `tests/unit/LinkFingerprintTest.php` :: ac2Ac3ASerialNumberIsWrittenOneWayAndPlaceholdersAreDropped | `include/linkability.php` `c2pa_check_link_serial()` |
+| AC4 | `tests/unit/LinkSameTest.php` :: ac4*; `tests/integration/link-same.sh` (AC4) | `include/link_data.php` `c2pa_check_link_shared()`; `include/linkability.php` `c2pa_check_render_link_shared()`; `hooks/view.php` `c2pa_check_view_same()` |
+| AC5 | `tests/unit/LinkSameTest.php` :: ac5*; `tests/integration/link-same.sh` (AC5) | `include/search.php` `c2pa_check_search_asked()`, `c2pa_check_search_title()`, `c2pa_check_search_same()` |
+| AC6 | `tests/unit/LinkReportTest.php` :: ac6*; `tests/integration/link-report.sh` | `include/link_data.php` `c2pa_check_link_scope_sql()`, `c2pa_check_link_scope_shares()`, `c2pa_check_link_scope_largest()`; `include/linkability.php` `c2pa_check_link_scope_summary()`, `c2pa_check_render_link_report()`; `include/report.php` `c2pa_check_report_csv_header()`, `c2pa_check_report_csv_line()`, `c2pa_check_report_csv_write()`; `pages/report.php` |
+| AC7 | `tests/unit/LinkFingerprintTest.php` :: ac7*; `tests/unit/LinkSameTest.php` :: ac7*; `tests/unit/LinkReportTest.php` :: ac7*; `tests/integration/link-fingerprints.sh` (a usable key); `tests/integration/link-report.sh` (AC7) | `include/linkability.php` `c2pa_check_link_key()`, `c2pa_check_render_link_setup()`; `pages/setup.php`; `include/library_scan.php` `c2pa_check_cron_checks()` |
+| AC8 | `tests/unit/LinkFingerprintTest.php` :: ac8*; `tests/unit/LinkSameTest.php` :: ac8*; `tests/unit/LinkReportTest.php` :: ac8*; `tests/integration/link-fingerprints.sh` (AC8); `tests/integration/delete-resource.sh` | `include/library_scan.php` `c2pa_check_scan_link_key_outdated()`; `include/privacy.php` (`C2PA_CHECK_PRIVACY_RULES` 8); `include/delete_hook.php`; `include/upload_hook.php` `c2pa_check_store_links()` |
+| AC9 | `tests/unit/LinkSameTest.php` :: ac9InDutch; `tests/unit/LinkReportTest.php` :: ac9TheReportInDutch; `tests/integration/link-same.sh`, `link-report.sh` (AC9) | `languages/en.php`, `nl.php` (`c2pa_check_same_*`, `c2pa_check_search_same`, `c2pa_check_report_same*`, `c2pa_check_setup_same_off`); `README.md` |
+
+Step 1, the measurement: `tests/measurements/linkability.py`, `docs/measurements/2026-12-14-linkability.md`. Test files of one run: `tests/lib/link-files.sh`.
