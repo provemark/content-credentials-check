@@ -249,7 +249,7 @@ function c2pa_check_render_privacy(
 
     $html = '<div class="clearerleft c2pa-check-privacy" data-c2pa-privacy="' . ($findings === null ? 'error' : 'done')
         . '"><h3>' . $t('c2pa_check_privacy_title') . '</h3>'
-        . '<p class="c2pa-check-privacy-note">' . $t('c2pa_check_privacy_admin_note') . '</p>';
+        . '<p class="c2pa-check-privacy-note">' . $t('c2pa_check_privacy_reader_note') . '</p>';
     if ($findings === null) {
         return $html . '<p>' . $t('c2pa_check_privacy_error') . '</p></div>';
     }

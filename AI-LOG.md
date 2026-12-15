@@ -4009,3 +4009,13 @@ README are where the disclosure lives.
   administrators only" at the personal data, as approved; once a group has a
   permission that is not exact any more.
 - Decided by Maurice: approved step 3.
+
+## 2026-12-15 — SPEC-034 amendment 1: one sentence for everyone
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: correct the sentence that administrators read at the personal data.
+- Produced: the amendment; one sentence instead of two, for everyone.
+- Measured: 1 unit test failing first; tools/check.sh and the integration
+  scripts permissions, dutch-strings, view-panel and plugin-http passed.
+- Reasoned: nothing.
+- Decided by Maurice: the sentence for readers is for administrators too.

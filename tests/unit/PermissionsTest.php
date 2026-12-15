@@ -128,7 +128,7 @@ final class PermissionsTest extends TestCase
         }
         ksort($found);
         self::assertSame([
-            'hooks/view.php' => 1,    // the link to the setup page, and who the note is for
+            'hooks/view.php' => 1,    // the link to the setup page
             'include/guard.php' => 1, // AC5: the exception to the download setting
             'include/permissions.php' => 3,
             'pages/setup.php' => 1,
@@ -166,13 +166,13 @@ final class PermissionsTest extends TestCase
     }
 
     #[Test]
-    public function ac2AReaderReadsThatItIsNotForEveryone(): void
+    public function amendment1EveryoneReadsWhoMaySeeIt(): void
     {
         $reader = 'Shown only to those with permission for it. Kinds of data and where they are; no values.';
-        self::assertStringContainsString($reader, self::panel(['c2pa_report']));
-        self::assertStringNotContainsString('administrators only', self::panel(['c2pa_report']));
-        self::assertStringContainsString('Shown to administrators only.', self::panel(['a']));
-        self::assertStringNotContainsString($reader, self::panel(['a']));
+        foreach (['a', 'c2pa_report', 'c2pa_review'] as $permission) {
+            self::assertStringContainsString($reader, self::panel([$permission]), $permission);
+            self::assertStringNotContainsString('administrators only', self::panel([$permission]), $permission);
+        }
     }
 
     // --- AC3: reviewing ---

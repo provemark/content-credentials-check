@@ -528,9 +528,8 @@ SPEC-034 holds.
 
 AC9 and the scope: the panel's part on personal data is shown to who may read
 (`c2pa_report`, `c2pa_review` or `a`); for anyone else there is still no query
-and no line. Who may only read or review gets the note "Shown only to those
-with permission for it. Kinds of data and where they are; no values." instead
-of the one that names administrators.
+and no line. The note above it reads "Shown only to those with permission
+for it. Kinds of data and where they are; no values." (SPEC-034 amendment 1).
 
 ### Open questions
 

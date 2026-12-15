@@ -77,8 +77,6 @@ $lang['c2pa_check_code_general.error'] = 'De verifier kon het bestand niet lezen
 
 // SPEC-003: personal data, in the panel for administrators.
 $lang['c2pa_check_privacy_title'] = 'Persoonsgegevens';
-$lang['c2pa_check_privacy_admin_note'] = 'Alleen zichtbaar voor beheerders. Soorten gegevens en waar ze staan; '
-    . 'geen waarden.';
 $lang['c2pa_check_privacy_reader_note'] = 'Alleen zichtbaar voor wie er het recht toe heeft. Soorten gegevens '
     . 'en waar ze staan; geen waarden.';
 $lang['c2pa_check_privacy_none'] = 'Geen persoonsgegevens gevonden op de gecontroleerde plaatsen.';

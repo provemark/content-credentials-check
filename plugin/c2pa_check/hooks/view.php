@@ -67,13 +67,9 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
                 . c2pa_check_view_link((int) $ref, is_array($row) ? $row : null, $privacy)
                 . c2pa_check_view_same((int) $ref);
         }
-        $lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
-        if (!$isAdmin) {
-            $lang['c2pa_check_privacy_admin_note'] = $lang['c2pa_check_privacy_reader_note'] ?? '';
-        }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
-            $lang,
+            c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
             $mayRead,
             $privacy,
             $resource,

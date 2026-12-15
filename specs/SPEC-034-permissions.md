@@ -228,3 +228,22 @@ Filled when status becomes `implemented`.
 
 The texts in which an administrator reviews: SPEC-026 amendment 2 and SPEC-032
 amendment 2.
+
+## Amendment 1 — one sentence for everyone
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15  |
+
+**Why.** At the personal data in the panel an administrator still read "Shown
+to administrators only" (AC9). Once a user group has one of the permissions
+that is no longer true.
+
+**Change.** Everyone who sees that part reads the sentence that was made for
+readers in step 1. It is the one exception to AC9's "every page is as it was".
+
+| English | Dutch |
+|---|---|
+| Shown only to those with permission for it. Kinds of data and where they are; no values. | Alleen zichtbaar voor wie er het recht toe heeft. Soorten gegevens en waar ze staan; geen waarden. |
