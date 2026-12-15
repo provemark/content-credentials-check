@@ -3769,3 +3769,22 @@ README are where the disclosure lives.
   was. That comparing is off without a key is tested at unit level only:
   changing `$scramble_key` would change ResourceSpace's own sessions.
 - Decided by Maurice: step 4 as proposed.
+
+## 2026-12-15 — SPEC-032 step 5: README and finish
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: describe the report for the privacy officer, run every check, look
+  at it in the browser, and finish SPEC-032.
+- Produced: the README describes the report, and its privacy section the
+  reviewers' names on it; its introduction said three tables and three
+  settings, which have been four of each since SPEC-030 and SPEC-031.
+  SPEC-032's Traceability filled, status implemented.
+- Measured: `tools/check.sh --integration` passed, all 43 integration
+  scripts, 1208 s. In Chrome, with Maurice logged in as administrator: the
+  page for the library in Dutch, for a collection of six test resources
+  (made for this and removed afterwards), and the links to it from the
+  report, with the collection, and from the setup page. The time under
+  "Made on" is the server's: in the development container that is UTC, an
+  hour behind the clock on the wall.
+- Reasoned: nothing further.
+- Decided by Maurice: step 5 as proposed.

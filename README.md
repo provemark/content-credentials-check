@@ -6,9 +6,9 @@ administrators where files and their credentials hold personal data.
 
 The plugin never changes a resource file, a field, a map position or a
 setting of ResourceSpace. It stores its findings, and which resources have
-been reviewed, in three tables of its own, and three settings of its own:
-the profile, unchanged downloads, and what happens to downloads of files
-that have not been reviewed. When an administrator chooses so, a user
+been reviewed, in four tables of its own, and four settings of its own:
+the profile, unchanged downloads, what happens to downloads of files that
+have not been reviewed, and the link to the original. When an administrator chooses so, a user
 downloads a cleaned copy of a file instead of the original, if so chosen
 signed with the organisation's own certificate; the original in the
 filestore stays as it is.
@@ -146,6 +146,24 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   fingerprints anew; until then, those made under the old key are not
   compared. A number written differently (spaces, small letters) counts as
   the same; a placeholder such as `0000000000` is not kept.
+- **A report for the privacy officer**: a page for administrators, for the
+  whole library or one collection, linked from the report and the setup
+  page, and made to be printed or saved as PDF. It brings together, on its
+  date:
+  - how many files are checked, and how many are not yet;
+  - how many resources hold each kind of personal data, with its level, and
+    how many have each level as their highest;
+  - how many resources are reviewed, and by whom: the full name, the number,
+    and the first and last day;
+  - the download setting, and what a user's download would give today for
+    the files it acts on: the original, a copy, or nothing;
+  - how many resources share a serial number or a signer certificate;
+  - what the report does not say.
+
+  It shows numbers and kinds, never a value, a fingerprint or a file name,
+  and changes nothing. A part whose data cannot be read says so; the others
+  are still shown. It is not a record of what was downloaded: the plugin
+  keeps none.
 - When a resource is deleted, its rows are deleted too.
 
 ## Requirements
@@ -260,7 +278,11 @@ organisation and name of each earlier signer (which can be a person) and
 each earlier title, and can tie the copy to the original and to other
 copies made from it.
 The plugin also stores which ResourceSpace user marked a resource as
-reviewed, and when; administrators see that on the resource's page.
+reviewed, and when; administrators see that on the resource's page. The
+report for the privacy officer lists each reviewer by full name, with how
+many resources they reviewed and the first and last day; someone whose
+account is gone is "a removed user". It shows no username or e-mail address.
+Whoever prints or saves that page has those names in it.
 To tell which files come from the same camera or signer, it stores keyed
 fingerprints of serial numbers and signer certificates, never the values.
 These fingerprints are still personal data: pseudonymous, not anonymous,

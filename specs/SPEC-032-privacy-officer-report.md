@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-15                      |
 | Supersedes | —                                                 |
@@ -222,12 +222,16 @@ least one test; every source file maps back to this spec.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
+| AC1 | `tests/unit/OfficerTest.php` :: ac1*, `tests/unit/OfficerContentTest.php` :: ac1* (group SPEC-032); `tests/integration/officer.sh` (AC1) | `pages/officer.php`; `include/officer.php` `c2pa_check_officer_plugin_version()`, `c2pa_check_officer_add_kinds()`, `c2pa_check_render_officer_heading()`, `_checked()`, `_personal()`, `_same()`, `_limits()` |
+| AC2 | `tests/unit/OfficerTest.php` :: ac2TheHeadingOfACollection; `tests/integration/officer.sh` (AC2) | `pages/officer.php`; `include/report_data.php` `c2pa_check_report_collection()`, `c2pa_check_report_scope_where()` |
+| AC3 | `tests/unit/OfficerReviewTest.php` :: ac3*; `tests/integration/officer.sh` (AC3) | `include/report_data.php` `c2pa_check_report_rows_marked()` (with who); `include/officer_data.php` `c2pa_check_officer_names()`; `include/officer.php` `c2pa_check_officer_add_review()`, `c2pa_check_officer_reviewers()`, `c2pa_check_render_officer_reviewed()` |
+| AC4 | `tests/unit/OfficerDownloadTest.php` :: ac4*; `tests/integration/officer.sh` (AC4) | `include/officer.php` `c2pa_check_officer_download_state()`, `_download_form()`, `_add_download()`, `_add_download_row()`, `c2pa_check_render_officer_downloads()`; `include/officer_data.php` `c2pa_check_officer_unchecked_rows()`; `include/report_data.php` `c2pa_check_report_rows_page()` (with extension) |
+| AC5 | `tests/unit/OfficerContentTest.php` :: ac5*; `tests/integration/officer.sh` (AC5); printed to PDF with headless Chrome, 2026-12-15 | `css/print.css`; `include/officer.php` `c2pa_check_render_officer_print()` |
+| AC6 | `tests/integration/officer.sh` (AC6); `tests/integration/plugin-http.sh` | `pages/officer.php` |
+| AC7 | `tests/unit/OfficerTest.php`, `OfficerReviewTest.php`, `OfficerDownloadTest.php`, `OfficerContentTest.php` :: ac7*; `tests/integration/officer-errors.sh` | `pages/officer.php`; the render functions of `include/officer.php`; `include/officer_data.php` |
+| AC8 | `tests/integration/officer.sh` (AC8, and after each download setting); `tests/integration/officer-errors.sh` (the error log) | `pages/officer.php` |
+| AC9 | `tests/unit/OfficerTest.php` :: ac9*, `OfficerReviewTest.php`, `OfficerDownloadTest.php`, `OfficerContentTest.php` :: ac9InDutch; `tests/integration/officer.sh` (AC9); `tests/integration/dutch-strings.sh` | `languages/en.php`, `nl.php` (`c2pa_check_officer_*`); `include/officer.php` `c2pa_check_render_officer_link()`; `pages/report.php`; `pages/setup.php`; `README.md` |
+
+Counts made from the tables: `tests/lib/report.sh`. That comparing is off without
+a key (part 6) is tested at unit level only: changing `$scramble_key` would change
+ResourceSpace's own sessions.
