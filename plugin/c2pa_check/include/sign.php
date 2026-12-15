@@ -478,7 +478,8 @@ function c2pa_check_sign_linked(
 /**
  * SPEC-030 AC2: what linking to $original needs: the assertions to redact
  * and the number of its manifests; null when its Content Credentials are
- * not valid or trusted, or it cannot be read.
+ * not valid or trusted, also for who has no trust lists (SPEC-035 AC10), or
+ * it cannot be read.
  *
  * @return array{original: string, redactions: list<string>, manifests: int}|null
  */
@@ -486,21 +487,24 @@ function c2pa_check_original_link(string $original): ?array
 {
     require_once __DIR__ . '/environment.php';
     require_once __DIR__ . '/verification.php';
+    require_once __DIR__ . '/trust_data.php';
     $verifier = c2pa_check_verifier(dirname(__DIR__) . '/vendor');
     $stream = $verifier['ok'] === true && is_file($original) ? fopen($original, 'rb') : false;
     if ($stream === false) {
         return null;
     }
     try {
-        $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream);
+        $settings = c2pa_check_trust_used()['settings']; // SPEC-035 AC10: as the stored verdict
+        $report = (new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream, $settings);
         $summary = c2pa_check_verification_summary($report);
+        $withoutLists = c2pa_check_without_lists($stream, $summary, $settings);
         $crJson = json_decode($report->toCrJson(), true);
     } catch (Throwable) {
         return null;
     } finally {
         fclose($stream);
     }
-    if (!is_array($crJson) || !in_array(c2pa_check_status($summary), ['valid', 'trusted'], true)) {
+    if (!is_array($crJson) || !c2pa_check_linkable_status(c2pa_check_status($summary), $withoutLists)) {
         return null;
     }
     $manifests = is_array($crJson['manifests'] ?? null) ? $crJson['manifests'] : [];

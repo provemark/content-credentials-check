@@ -523,3 +523,9 @@ $lang['c2pa_check_scan_trust_outdated_unknown'] = 'Het aantal bronnen dat nog op
     . 'huidige vertrouwenslijsten, kon niet worden gelezen.';
 $lang['c2pa_check_trust_unusable'] = 'De vertrouwenslijsten kunnen niet worden gebruikt. Bestanden worden zonder '
     . 'lijst gecontroleerd. Verwijder de lijsten en voeg ze opnieuw toe.';
+// AC8, AC10
+$lang['c2pa_check_status_valid_unlisted'] = 'Content Credentials intact: het bestand is niet gewijzigd sinds het is '
+    . 'ondertekend. De ondertekenaar staat niet op een vertrouwenslijst van deze organisatie; dat betekent niet dat '
+    . 'er iets mis is.';
+$lang['c2pa_check_link_reason_expired'] = 'het certificaat van het origineel is verlopen. Ontvangers zonder uw '
+    . 'vertrouwenslijst zouden het origineel als verlopen zien.';

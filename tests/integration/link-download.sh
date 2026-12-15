@@ -16,7 +16,11 @@
 #
 # Usage: tests/integration/link-download.sh
 # Needs on the host: c2patool, ImageMagick 7 and ExifTool.
-# Leaves behind: five test resources. Restores config.php and the settings
+# With trust lists (SPEC-035 AC10): a trusted original is linked; one whose
+# certificate has expired and that is trusted by its time-stamp is not, and
+# the page says so.
+#
+# Leaves behind: seven test resources. Restores config.php and the settings
 # (profile General, unchanged downloads off, downloads off, link off). The
 # plugin ends deactivated.
 
@@ -41,6 +45,7 @@ key="c2pa$(openssl rand -hex 3)"
 ckey="c2pa$(openssl rand -hex 3)"
 persons_read_only="$(rs_sql "SELECT read_only FROM resource_type_field WHERE ref = 29")"
 collection=""
+last_list="$(rs_sql "SELECT IFNULL(MAX(ref), 0) FROM c2pa_check_trust" 2>/dev/null || echo 0)"
 fails=0
 pass() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1"; fails=$((fails + 1)); }
@@ -76,6 +81,7 @@ cleanup() {
     docker exec "$rs_app" chmod 600 "$keys/org.key" 2>/dev/null
     configure "$tool"
     rs_set_plugin "$admin_jar" activate "$plugin"
+    rs_sql "DELETE FROM c2pa_check_trust WHERE ref > $last_list"
     save c2pa_check_guard=clean_sign c2pa_check_link=off >/dev/null
     save c2pa_check_profile=general c2pa_check_unchanged=off c2pa_check_guard=off >/dev/null
     set_config ""
@@ -325,6 +331,24 @@ check "AC8 the link off: SPEC-029's line" eq "$(warning "$user_jar" "$r_d")" "si
 check "AC8 ... and nothing on the panel" eq "$(panel "$r_d")" "none"
 check "AC8 ... and SPEC-029's setup text" grep -qF 'The copy does not refer to the original.' <<< "$(curl -s -b "$admin_jar" "$setup_url")"
 save c2pa_check_link=on >/dev/null
+
+# --- SPEC-035 AC10: with trust lists ---
+for l in test-root-ca:signers test-m-root-ca:signers test-timestamp-root-ca:timestamps; do
+    curl -s -b "$admin_jar" -o /dev/null "$rs_url/plugins/$plugin/pages/trust.php" \
+        --form-string "CSRFToken=$(rs_csrf "$admin_jar" pages/home.php)" --form-string action=add \
+        --form-string "kind=${l#*:}" -F "trust_list=@$root/tests/fixtures/certs/${l%%:*}.pem"
+done
+r_trusted="$(upload "$images/D-signed-personal.jpg")"
+r_stamped="$(upload "$images/M-signed-expired-timestamp.jpg")"
+cp "$images/D-signed-personal.jpg" "$tmp/orig-$r_trusted"
+cp "$images/M-signed-expired-timestamp.jpg" "$tmp/orig-$r_stamped"
+verdict() { rs_sql "SELECT CONCAT(status, ' ', IFNULL(without_lists, '-')) FROM c2pa_check_verification WHERE resource = $1"; }
+check "SPEC-035 AC10 both are trusted" eq "$(verdict "$r_trusted") / $(verdict "$r_stamped")" "trusted - / trusted expired"
+check "SPEC-035 AC10 trusted: the page says linked" eq "$(panel "$r_trusted") $(warning "$user_jar" "$r_trusted")" "linked linked"
+check "SPEC-035 AC10 ... and it is" eq "$(get "$user_jar" "$r_trusted" jpg)" "200 linked 2"
+check "SPEC-035 AC10 by its time-stamp: the page says not" eq "$(panel "$r_stamped") $(warning "$user_jar" "$r_stamped")" "expired signed"
+check "SPEC-035 AC10 ... and it is not" eq "$(get "$user_jar" "$r_stamped" jpg)" "200 signed"
+rs_sql "DELETE FROM c2pa_check_trust WHERE ref > $last_list"
 
 # --- AC6: a collection ---
 rs_sql "UPDATE resource_type_field SET read_only = 0 WHERE ref = 29"

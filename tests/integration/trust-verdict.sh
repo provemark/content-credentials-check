@@ -121,6 +121,10 @@ cron_run
 check "AC4, AC5 cron checked them again" eq "$(verdicts)" "trusted trusted invalid expired none"
 check "AC7 with this list" eq "$(lists_of "$r_c,$r_d,$r_e,$r_m")" "$id"
 check "AC7 not the one without Content Credentials" eq "$(checked_at "$r_a")" "$before_a"
+says() { # what the panel of a resource says, to everyone alike
+    curl -s -b "$admin_jar" "$rs_url/pages/view.php?ref=$1&language=en" | grep -oE 'The signer is not (checked against|on) a trust list|signer is on a trust list' | head -1
+}
+check "AC8 the panel: trusted" eq "$(says "$r_c")" 'signer is on a trust list'
 check "AC7 none is left" eq "$(left)" ""
 check "AC9 the mark stays" reviewed
 again="$(checked_at "$r_c")"
@@ -143,6 +147,8 @@ others "$id"
 cron_run
 check "AC6 without its signer's list: valid" eq "$(verdict "$r_m")" valid
 
+check "AC8 the panel: valid, and not on a list" eq "$(says "$r_m")" 'The signer is not on a trust list'
+
 # --- AC11: a damaged list ---
 rs_sql "UPDATE c2pa_check_trust SET content = TO_BASE64('changed') WHERE kind = 'timestamps'"
 left >/dev/null
@@ -150,6 +156,7 @@ check "AC11 the setup page says so" has "$tmp/setup.html" 'data-c2pa-trust-unusa
 check "AC11 and counts nothing" hasnt "$tmp/setup.html" 'data-c2pa-trust-outdated'
 r_x="$(upload C-signed.jpg)"
 check "AC11 uploading goes on, and nothing is trusted" eq "$(verdict "$r_x") $(lists_of "$r_x")" "valid "
+check "AC8 the panel: valid, and not checked against a list" eq "$(says "$r_x")" 'The signer is not checked against a trust list'
 refs="$refs,$r_x"
 
 # --- removing the last list ---

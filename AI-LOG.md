@@ -4080,3 +4080,31 @@ README are where the disclosure lives.
   damaged stays until the list is replaced.
 - Decided by Maurice: approved step 2 and its two texts. A third, for when
   the number cannot be read, follows the wording of its neighbours.
+
+## 2026-12-15 — SPEC-035 step 3: the panel, and the link to the original
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 3 of SPEC-035.
+- Produced: the panel says "not on a trust list of this organisation" instead
+  of "not checked" when a list for signers was used. An original that is valid
+  only because its time-stamp is on a list is not linked to, and the pages say
+  so; for that the verdict without lists is stored too. Fixture M was made
+  again from B, so that it has marked fictitious data to review.
+- Measured: c2patool 0.29.0 writes its own verdict on the original into a
+  linked copy, and has none of the lists: for M that is
+  `signingCredential.expired`, which every recipient would read. Hence no
+  link, where the explanation beforehand was that both would simply use the
+  lists. 7 unit tests failing first. In the development ResourceSpace, with
+  real downloads: a trusted original is linked and the page says so; M is not,
+  and the page says why. 14 mutations, 12 caught. One makes no difference (the
+  verifier goes to the start of the file itself).
+  The closing run failed once, in `officer.sh`: the test's own count did not
+  know the new rule, and the plugin's was right. The test now knows it, and has
+  a case for it that fails when the page leaves the new column out.
+- Reasoned: the other that was not caught is that the download reads the lists
+  too. It matters only for a file that is valid without lists and invalid with
+  them, such as one with a revoked certificate; there is no such fixture. A
+  test caught that the new column was first added to the wrong query of the
+  privacy officer's page.
+- Decided by Maurice: approved step 3. The reason "the certificate of the
+  original has expired ..." was shown beforehand, and not objected to.

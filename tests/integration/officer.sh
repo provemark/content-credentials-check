@@ -395,6 +395,17 @@ check "AC4 clean and sign: unchanged downloads named" has "$tmp/dl-clean-sign.ht
 check "AC4 clean and sign: the link named" has "$tmp/dl-clean-sign.html" 'data-c2pa-officer-link-on="off"'
 check "AC4 the link on" eq "$(save c2pa_check_link=on)" "200"
 downloads linked clean_sign 1 1
+# SPEC-035 AC10: the one with the stale mark as if trusted is linked; as if trusted only by a trust list, it is not
+forms() { page_downloads "$tmp/dl-$1.html" | grep -oE '"form-(linked|signed)": [0-9]+' | grep -oE '[0-9]+' | tr '\n' ' '; }
+was="$(rs_sql "SELECT status FROM c2pa_check_verification WHERE resource = $r_e")"
+rs_sql "UPDATE c2pa_check_verification SET status = 'trusted' WHERE resource = $r_e"
+downloads trusted clean_sign 1 1
+rs_sql "UPDATE c2pa_check_verification SET without_lists = 'expired' WHERE resource = $r_e"
+downloads trusted-by-a-list clean_sign 1 1
+rs_sql "UPDATE c2pa_check_verification SET status = '$was', without_lists = NULL WHERE resource = $r_e"
+read -r linked signed <<< "$(forms linked)"
+check "SPEC-035 AC10 trusted: one more is linked" eq "$(forms trusted)" "$((linked + 1)) $((signed - 1)) "
+check "SPEC-035 AC10 trusted by a list only: it is signed" eq "$(forms trusted-by-a-list)" "$(forms linked)"
 configure /usr/local/bin/no-such-c2patool
 downloads signing-broken clean_sign 0 1
 check "AC4 signing broken: said so" has "$tmp/dl-signing-broken.html" 'data-c2pa-officer-signing-broken'

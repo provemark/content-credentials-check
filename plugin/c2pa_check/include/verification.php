@@ -37,7 +37,7 @@ declare(strict_types=1);
  * @param callable(resource): array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
- *     signer_organization?: mixed, signer_name?: mixed,
+ *     signer_organization?: mixed, signer_name?: mixed, without_lists?: string|null,
  *     manifest_findings?: list<array{category: string, where: string, item: string}>,
  *     link_values?: list<array{kind: string, value: string}>} $verify
  * @param callable(int, array<string, string|int|null>): void $store      replace the row for this resource
@@ -46,7 +46,7 @@ declare(strict_types=1);
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
- *     signer_organization?: mixed, signer_name?: mixed,
+ *     signer_organization?: mixed, signer_name?: mixed, without_lists?: string|null,
  *     manifest_findings?: list<array{category: string, where: string, item: string}>,
  *     link_values?: list<array{kind: string, value: string}>}|null
  *     the summary when the file was verified (trusted, valid, expired, invalid, none), for
@@ -89,6 +89,8 @@ function c2pa_check_verify_resource(
         'signer_name' => null,
         // SPEC-035: null is not checked; '' is checked without trust lists
         'trust_lists' => null,
+        // SPEC-035 AC10: the verdict for who has no trust lists, where a time-stamp on one can matter
+        'without_lists' => null,
     ];
 
     $path = $originalPath($ref);
@@ -147,6 +149,7 @@ function c2pa_check_verify_resource(
         'signer_organization' => c2pa_check_clean_name($summary['signer_organization'] ?? null),
         'signer_name' => c2pa_check_clean_name($summary['signer_name'] ?? null),
         'trust_lists' => $trustLists,
+        'without_lists' => $summary['without_lists'] ?? null,
     ]));
 
     return in_array($status, ['trusted', 'valid', 'expired', 'invalid', 'none'], true) ? $summary : null;
@@ -372,12 +375,51 @@ function c2pa_check_signed_at(string $timestampStatus, mixed $time): ?string
  *     timestamp_status: string, signed_at: string|null,
  *     signer_organization: string, signer_name: string,
  *     manifest_findings: list<array{category: string, where: string, item: string}>,
- *     link_values: list<array{kind: string, value: string}>}
+ *     link_values: list<array{kind: string, value: string}>,
+ *     without_lists: string|null}
  */
 function c2pa_check_verify_stream($stream, ?Provemark\C2paVerifier\Trust\TrustSettings $settings = null): array
 {
     $verifier = new Provemark\C2paVerifier\Verifier\Verifier();
-    return c2pa_check_verification_summary($verifier->verify($stream, $settings));
+    $summary = c2pa_check_verification_summary($verifier->verify($stream, $settings));
+    return $summary + ['without_lists' => c2pa_check_without_lists($stream, $summary, $settings)];
+}
+
+/**
+ * SPEC-035 AC10: the verdict on $stream for who has no trust lists, when it
+ * can be another than valid: with $settings it is valid or trusted, and has
+ * a time-stamp that is trusted. An expired certificate is then no fault
+ * here, and is one for everyone else. Null: not determined, because without
+ * the lists a valid or trusted file is valid.
+ *
+ * @param resource $stream
+ * @param array{format: string, has_manifest: bool, state: string, timestamp_status: string,
+ *     failures: list<array{code: string, url: string}>, ...} $summary of $stream with $settings
+ */
+function c2pa_check_without_lists(
+    $stream,
+    array $summary,
+    ?Provemark\C2paVerifier\Trust\TrustSettings $settings,
+): ?string {
+    if (
+        $settings === null || $summary['timestamp_status'] !== 'trusted'
+        || !in_array(c2pa_check_status($summary), ['valid', 'trusted'], true) || !rewind($stream)
+    ) {
+        return null;
+    }
+    $verifier = new Provemark\C2paVerifier\Verifier\Verifier();
+    return c2pa_check_status(c2pa_check_verification_summary($verifier->verify($stream)));
+}
+
+/**
+ * SPEC-030 AC2, SPEC-035 AC10: whether a file with this verdict, and this
+ * one without trust lists (null: the same or valid), can be the original of
+ * a linked copy. c2patool writes its own verdict on the original in the
+ * copy, and has none of the lists; nor has who receives it.
+ */
+function c2pa_check_linkable_status(mixed $status, mixed $withoutLists): bool
+{
+    return in_array($status, ['valid', 'trusted'], true) && in_array($withoutLists, [null, 'valid'], true);
 }
 
 /**

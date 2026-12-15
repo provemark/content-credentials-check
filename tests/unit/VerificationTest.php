@@ -126,6 +126,7 @@ final class VerificationTest extends TestCase
             'signer_organization' => '',
             'signer_name' => '',
             'trust_lists' => '', // SPEC-035: checked without
+            'without_lists' => null,
         ], $this->onlyRow());
     }
 

@@ -367,7 +367,7 @@ function c2pa_check_officer_add_download_row(array $downloads, array $row, array
             $setting['link'],
             is_string($extension) ? $extension : '',
             c2pa_check_link_prediction(
-                ['status' => $row['status'] ?? null],
+                ['status' => $row['status'] ?? null, 'without_lists' => $row['without_lists'] ?? null],
                 ['status' => $row['pstatus'] ?? null, 'findings' => $row['findings'] ?? null]
             )
         )

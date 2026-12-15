@@ -118,6 +118,89 @@ final class TrustVerdictTest extends TestCase
         );
     }
 
+    #[Test]
+    public function ac10TheVerdictWithoutListsIsKeptForATimeStamp(): void
+    {
+        $stamps = self::listOf('timestamps', 'test-timestamp-root-ca');
+        $signer = self::listOf('signers', 'test-m-root-ca');
+        $m = 'M-signed-expired-timestamp.jpg';
+        self::assertSame('expired', self::check($m, [$stamps, $signer])['without_lists']);
+        self::assertSame('expired', self::check($m, [$stamps])['without_lists']);
+        self::assertNull(self::check($m, [$signer])['without_lists'], 'expired either way');
+        self::assertNull(self::check($m, [])['without_lists']);
+        $root = self::listOf('signers', 'test-root-ca');
+        self::assertNull(self::check('C-signed.jpg', [$root])['without_lists'], 'no time-stamp');
+        self::assertNull(self::check('not-there.jpg', [$root])['without_lists']);
+    }
+
+    /** @return array<string, array{string, list<array{string, string}>, bool}> */
+    public static function originals(): array
+    {
+        $both = [['signers', 'test-m-root-ca'], ['timestamps', 'test-timestamp-root-ca']];
+        return [
+            'valid, no list' => ['C-signed.jpg', [], true],
+            'trusted' => ['C-signed.jpg', [['signers', 'test-root-ca']], true],
+            'trusted by its time-stamp only' => ['M-signed-expired-timestamp.jpg', $both, false],
+            'expired' => ['M-signed-expired-timestamp.jpg', [], false],
+            'changed' => ['E-signed-changed.tif', [['signers', 'test-root-ca']], false],
+        ];
+    }
+
+    /** @param list<array{string, string}> $lists */
+    #[Test]
+    #[DataProvider('originals')]
+    public function ac10WhatCanBeLinkedIsWhatIsPredicted(string $image, array $lists, bool $linked): void
+    {
+        require_once self::PLUGIN . '/include/sign.php';
+        require_once self::PLUGIN . '/include/guard.php';
+        $row = self::check($image, array_map(static fn (array $l): array => self::listOf($l[0], $l[1]), $lists));
+        self::assertSame($linked, c2pa_check_original_link(self::FIXTURES . 'images/' . $image) !== null);
+        $privacy = ['status' => 'done', 'findings' => '[]'];
+        self::assertSame($linked, c2pa_check_link_prediction($row, $privacy) === 'linked');
+    }
+
+    #[Test]
+    public function ac10AnOriginalThatIsInvalidWithTheListsIsNotLinked(): void
+    {
+        require_once self::PLUGIN . '/include/verification.php';
+        self::assertTrue(c2pa_check_linkable_status('valid', null));
+        self::assertTrue(c2pa_check_linkable_status('trusted', 'valid'));
+        $not = [['invalid', 'valid'], ['trusted', 'expired'], ['expired', null], ['none', null], [null, null]];
+        foreach ($not as $s) {
+            self::assertFalse(c2pa_check_linkable_status($s[0], $s[1]), (string) json_encode($s));
+        }
+    }
+
+    // --- AC8: the panel ---
+
+    #[Test]
+    public function ac8ThePanelTellsNotCheckedFromNotOnAList(): void
+    {
+        require_once self::PLUGIN . '/include/panel.php';
+        $panel = static fn (string $status, ?string $lists, string $language = 'en'): string => c2pa_check_render_panel(
+            ['status' => $status, 'failure_codes' => '[]', 'trust_lists' => $lists],
+            self::lang($language),
+            false
+        );
+        $unchecked = 'The signer is not checked against a trust list.';
+        $unlisted = 'The signer is not on a trust list of this organisation; '
+            . 'that does not mean that something is wrong.';
+        foreach ([null, '', 't' . str_repeat('a', 64)] as $lists) {
+            self::assertStringContainsString($unchecked, $panel('valid', $lists));
+            self::assertStringNotContainsString($unlisted, $panel('valid', $lists));
+        }
+        $html = $panel('valid', 's' . str_repeat('a', 64));
+        self::assertStringContainsString('has not changed since it was signed. ' . $unlisted, $html);
+        self::assertStringNotContainsString($unchecked, $html);
+        self::assertStringContainsString('De ondertekenaar staat niet op een vertrouwenslijst van deze organisatie; '
+            . 'dat betekent niet dat er iets mis is.', $panel('valid', 's' . str_repeat('a', 64), 'nl'));
+        self::assertStringContainsString(
+            'the signer is on a trust list.',
+            $panel('trusted', 's' . str_repeat('a', 64))
+        );
+        self::assertStringContainsString('data-c2pa-status="valid"', $html, 'the verdict itself is the same');
+    }
+
     // --- which lists ---
 
     #[Test]

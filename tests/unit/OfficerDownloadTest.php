@@ -108,6 +108,7 @@ final class OfficerDownloadTest extends TestCase
         yield 'clean and sign' => ['clean_sign', true, false, 'png', 'linked', 'signed'];
         yield 'clean and sign, linked' => ['clean_sign', true, true, 'webp', 'linked', 'linked'];
         yield 'clean and sign, not linkable' => ['clean_sign', true, true, 'jpg', 'not_valid', 'signed'];
+        yield 'clean and sign, expired without lists' => ['clean_sign', true, true, 'jpg', 'expired', 'signed'];
         yield 'clean and sign, action text' => ['clean_sign', true, true, 'jpg', 'action_text', 'signed'];
         yield 'clean and sign, GIF' => ['clean_sign', true, true, 'gif', 'linked', 'blocked_format'];
         yield 'signing does not work (SPEC-029 AC5)' => ['clean_sign', false, true, 'jpg', 'linked', 'blocked'];
@@ -148,6 +149,16 @@ final class OfficerDownloadTest extends TestCase
             c2pa_check_officer_add_download_row($none, $notLinked, $setting, 'general')
         );
         self::assertSame(
+            ['to_review' => 1, 'not_checked' => 0, 'forms' => ['signed' => 1]],
+            c2pa_check_officer_add_download_row(
+                $none,
+                ['status' => 'trusted', 'without_lists' => 'expired'] + self::row('location'),
+                $setting,
+                'general'
+            ),
+            'SPEC-035 AC10'
+        );
+        self::assertSame(
             ['to_review' => 0, 'not_checked' => 1, 'forms' => ['cleaned' => 1]],
             c2pa_check_officer_add_download_row($none, self::row(null, null), self::setting('clean'), 'general')
         );
@@ -182,7 +193,7 @@ final class OfficerDownloadTest extends TestCase
     {
         c2pa_check_report_rows_page(0, 10, null, true);
         self::assertStringContainsString(
-            'v.file_sha256, r.file_extension FROM resource r',
+            'v.file_sha256, v.without_lists, r.file_extension FROM resource r',
             FakeResourceSpace::$queries[0]['sql']
         );
         c2pa_check_report_rows_page(0, 10);

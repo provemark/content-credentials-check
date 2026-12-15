@@ -19,7 +19,7 @@ expected() {
                    IFNULL(r.geo_long, ''), IFNULL(v.verified_at, ''), IFNULL(v.file_sha256, ''),
                    IFNULL(m.file_sha256, '-'), IFNULL(m.places, ''), IFNULL(m.map_copied, 0),
                    IFNULL(m.verdict, ''), IFNULL(m.reviewed_at, ''), IFNULL(m.reviewed_by, ''),
-                   IFNULL(m.together, 1)
+                   IFNULL(m.together, 1), IFNULL(v.without_lists, '')
             FROM resource r
             LEFT JOIN c2pa_check_verification v ON v.resource = r.ref
             LEFT JOIN c2pa_check_privacy p ON p.resource = r.ref
@@ -41,9 +41,10 @@ out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
        "to_review": 0, "reviewed": 0, "reviewer": {},  # SPEC-032 AC3, SPEC-033 AC8: per reviewer [count, with others, first day, last day]
        "guard": []}  # SPEC-032 AC4: [state, extension, link prediction] of each resource the download setting acts on
 # SPEC-030 AC8: whether a download could be linked to the original
-def prediction(vs, data):
+def prediction(vs, data, wl):
     if vs in ("none", "unsupported"): return "no_credentials"
     if vs not in ("valid", "trusted") or data is None: return "not_valid"
+    if wl not in ("", "valid"): return "expired"  # SPEC-035 AC10: valid only by a trust list
     if any(isinstance(e, dict) and e.get("category") == "action_text" and e.get("where") in ("manifest", "ingredient_manifest")
            for e in data): return "action_text"
     return "linked"
@@ -55,7 +56,7 @@ def num(s):
     try: float(s); return s.strip() != ""
     except ValueError: return False
 for line in sys.stdin:
-    ref, ext, archive, vs, ps, findings, lat, lon, at, sha, msha, mplaces, mmap, mverdict, mat, mby, mtog = line.rstrip("\n").split("\t")
+    ref, ext, archive, vs, ps, findings, lat, lon, at, sha, msha, mplaces, mmap, mverdict, mat, mby, mtog, wl = line.rstrip("\n").split("\t")
     if int(archive) == deleted: continue
     out["in_scope"] += 1
     if ext.strip() == "": out["without_file"] += 1; continue
@@ -96,7 +97,7 @@ for line in sys.stdin:
     level = next((n for n, c in by_level if c & set(where)), "")
     if level: out["level"][level] += 1
     # SPEC-026: findings not known; level High and no mark that counts
-    if ps != "done" or broken: out["guard"].append(["not_checked", ext.strip().lower(), prediction(vs, data)])
+    if ps != "done" or broken: out["guard"].append(["not_checked", ext.strip().lower(), prediction(vs, data, wl)])
     if shown in ("invalid", "expired", "error") or where or mapped:
         places = ";".join(c + ":" + "+".join(p for p in places_order if p in where[c]) for c in cats if c in where)
         # SPEC-022 AC3: the same file, and nothing that was not there at the review
@@ -104,7 +105,7 @@ for line in sys.stdin:
             and (not mapped or mmap == "1") and (shown not in ("invalid", "error") or shown == mverdict)
         out["reviewed" if counts else "to_review"] += 1
         if level == "high" and not counts and ps == "done" and not broken:
-            out["guard"].append(["to_review", ext.strip().lower(), prediction(vs, data)])
+            out["guard"].append(["to_review", ext.strip().lower(), prediction(vs, data, wl)])
         if counts:
             day = mat[:10]
             r = out["reviewer"].setdefault(mby, [0, 0, day, day])

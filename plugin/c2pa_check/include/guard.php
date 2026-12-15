@@ -55,16 +55,19 @@ function c2pa_check_guard_signs(): bool
  * SPEC-030 AC8: whether a download would be linked to the original, from
  * what the plugin stored: 'linked'; 'no_credentials' when the original has
  * none; 'not_valid' when they are not valid or trusted, or when the
- * findings are not known; 'action_text' when the text of an action, which
+ * findings are not known; 'expired' when they are valid only here, by a
+ * trust list (SPEC-035 AC10); 'action_text' when the text of an action, which
  * cannot be redacted, was found in them. The download itself decides,
  * after signing and the check (AC2, AC4). Pure.
  *
- * @param array<array-key, mixed>|null $row     status of c2pa_check_verification
+ * @param array<array-key, mixed>|null $row     status, without_lists of c2pa_check_verification
  * @param array<array-key, mixed>|null $privacy status, findings of c2pa_check_privacy
- * @return 'linked'|'no_credentials'|'not_valid'|'action_text'
+ * @return 'linked'|'no_credentials'|'not_valid'|'expired'|'action_text'
  */
 function c2pa_check_link_prediction(?array $row, ?array $privacy): string
 {
+    require_once __DIR__ . '/verification.php';
+
     $status = $row['status'] ?? null;
     if (in_array($status, ['none', 'unsupported'], true)) {
         return 'no_credentials';
@@ -73,6 +76,9 @@ function c2pa_check_link_prediction(?array $row, ?array $privacy): string
         ? json_decode($privacy['findings'], true) : null;
     if (!in_array($status, ['valid', 'trusted'], true) || !is_array($findings)) {
         return 'not_valid';
+    }
+    if (!c2pa_check_linkable_status($status, $row['without_lists'] ?? null)) {
+        return 'expired';
     }
     foreach ($findings as $finding) {
         if (
@@ -89,7 +95,7 @@ function c2pa_check_link_prediction(?array $row, ?array $privacy): string
  * SPEC-030 AC8: c2pa_check_link_prediction() for a resource, read from the
  * database; 'not_valid' when that cannot be read.
  *
- * @return 'linked'|'no_credentials'|'not_valid'|'action_text'
+ * @return 'linked'|'no_credentials'|'not_valid'|'expired'|'action_text'
  */
 function c2pa_check_guard_link_prediction(int $ref): string
 {
@@ -104,7 +110,10 @@ function c2pa_check_guard_link_prediction(int $ref): string
     $GLOBALS['use_error_exception'] = true;
     try {
         return c2pa_check_link_prediction(
-            $first(c2pa_check_query('SELECT status FROM c2pa_check_verification WHERE resource = ?', ['i', $ref])),
+            $first(c2pa_check_query(
+                'SELECT status, without_lists FROM c2pa_check_verification WHERE resource = ?',
+                ['i', $ref]
+            )),
             $first(c2pa_check_query('SELECT status, findings FROM c2pa_check_privacy WHERE resource = ?', ['i', $ref]))
         );
     } catch (Throwable) {

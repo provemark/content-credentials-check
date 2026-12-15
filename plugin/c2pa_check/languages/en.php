@@ -502,3 +502,8 @@ $lang['c2pa_check_scan_trust_outdated_unknown'] = 'The number of resources still
     . 'with the current trust lists could not be read.';
 $lang['c2pa_check_trust_unusable'] = 'The trust lists cannot be used. Files are checked without a list. '
     . 'Remove the lists and add them again.';
+// AC8, AC10
+$lang['c2pa_check_status_valid_unlisted'] = 'Content Credentials intact: the file has not changed since it was signed. '
+    . 'The signer is not on a trust list of this organisation; that does not mean that something is wrong.';
+$lang['c2pa_check_link_reason_expired'] = 'the certificate of the original has expired. Recipients without your '
+    . 'trust list would see the original as expired.';

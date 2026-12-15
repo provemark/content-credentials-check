@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # M for SPEC-035 AC6: a signed JPEG whose signer certificate has expired and
 # whose time-stamp shows that it was signed while the certificate was valid.
+# Made from B, so that it has marked fictitious personal data to review.
 #
 # Apart from make-fixtures.sh, which replaces every other file. The
 # time-stamp authority is our own: openssl behind a web server on this
@@ -121,7 +122,7 @@ cat > manifest.json <<JSON
         "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCreation"}]}}]
 }
 JSON
-c2patool "$here/images/A-plain.jpg" -m manifest.json -o "$here/images/M-signed-expired-timestamp.jpg" -f >/dev/null
+c2patool "$here/images/B-exif-personal.jpg" -m manifest.json -o "$here/images/M-signed-expired-timestamp.jpg" -f >/dev/null
 cp root.pem "$here/certs/test-m-root-ca.pem"
 cp tsaroot.pem "$here/certs/test-timestamp-root-ca.pem"
 while [ "$(date +%s)" -le "$until" ]; do sleep 1; done

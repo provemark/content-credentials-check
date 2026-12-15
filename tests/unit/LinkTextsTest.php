@@ -77,6 +77,15 @@ final class LinkTextsTest extends TestCase
         yield 'unsupported' => [['status' => 'unsupported'], $done([]), 'no_credentials'];
         yield 'expired' => [['status' => 'expired'], $done([]), 'not_valid'];
         yield 'invalid' => [['status' => 'invalid'], $done([]), 'not_valid'];
+        // SPEC-035 AC10: what the verdict would be for who has none of the trust lists
+        yield 'trusted by a time-stamp on a list' => [['status' => 'trusted', 'without_lists' => 'expired'],
+            $done([]), 'expired'];
+        yield 'valid by a time-stamp on a list' => [['status' => 'valid', 'without_lists' => 'expired'],
+            $done([$text]), 'expired'];
+        yield 'valid without it too' => [['status' => 'trusted', 'without_lists' => 'valid'], $done([]), 'linked'];
+        yield 'not determined' => [['status' => 'trusted', 'without_lists' => null], $done([]), 'linked'];
+        yield 'invalid, whatever it is without' => [['status' => 'invalid', 'without_lists' => 'valid'],
+            $done([]), 'not_valid'];
         yield 'an error' => [['status' => 'error'], $done([]), 'not_valid'];
         yield 'not verified' => [null, $done([]), 'not_valid'];
         yield 'the findings not known' => [['status' => 'valid'], null, 'not_valid'];
@@ -146,6 +155,12 @@ final class LinkTextsTest extends TestCase
             'Downloads by users get a copy without the link: the original\'s Content Credentials are not valid.'];
         yield 'action text, en' => ['action_text', 'en',
             'Downloads by users get a copy without the link: the text of an earlier action cannot be removed.'];
+        yield 'expired without the lists, en' => ['expired', 'en',
+            'Downloads by users get a copy without the link: the certificate of the original has expired. Recipients '
+                . 'without your trust list would see the original as expired.'];
+        yield 'expired without the lists, nl' => ['expired', 'nl',
+            "$nl zonder koppeling: het certificaat van het origineel is verlopen. Ontvangers zonder uw "
+                . 'vertrouwenslijst zouden het origineel als verlopen zien.'];
         yield 'no credentials, nl' => ['no_credentials', 'nl',
             "$nl zonder koppeling: het origineel heeft geen Content Credentials."];
         yield 'not valid, nl' => ['not_valid', 'nl',
