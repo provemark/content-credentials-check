@@ -428,6 +428,47 @@ function c2pa_check_render_officer_downloads(array $setting, ?array $downloads, 
 }
 
 /**
+ * AC1: the shared serial numbers and certificates, as the report shows them
+ * (SPEC-031 AC6); $usable false: that comparing is off, and why (SPEC-031
+ * AC7). $summary null: it could not be read (AC7).
+ *
+ * @param array{serial: array{resources: int, largest: int},
+ *     certificate: array{resources: int, largest: int}}|null $summary
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_officer_same(bool $usable, ?array $summary, bool $collection, array $lang): string
+{
+    require_once __DIR__ . '/linkability.php';
+
+    return c2pa_check_officer_part('same', $usable
+        ? c2pa_check_render_link_report($summary, $collection, $lang)
+        : '<h2>' . c2pa_check_officer_text($lang, 'c2pa_check_report_same') . '</h2>'
+            . c2pa_check_render_link_setup(false, $lang));
+}
+
+/**
+ * AC1: what the page does not say.
+ *
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_officer_limits(array $lang): string
+{
+    $html = '<h2>' . c2pa_check_officer_text($lang, 'c2pa_check_officer_limits') . '</h2><ul>';
+    foreach (['date', 'values', 'levels'] as $limit) {
+        $html .= '<li>' . c2pa_check_officer_text($lang, 'c2pa_check_officer_limit_' . $limit) . '</li>';
+    }
+    return c2pa_check_officer_part('limits', $html . '</ul>');
+}
+
+/** AC5: the link to the print style sheet, which only this page has; $key: ResourceSpace's css_reload_key. */
+function c2pa_check_render_officer_print(string $base, string $key): string
+{
+    $href = $base . 'plugins/c2pa_check/css/print.css?css_reload_key=' . $key;
+    return '<link rel="stylesheet" type="text/css" media="print" data-c2pa-officer-print href="'
+        . htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+}
+
+/**
  * AC9: the link to the page, from the report and the setup page.
  *
  * @param array<array-key, mixed> $lang

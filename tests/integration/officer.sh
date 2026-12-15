@@ -140,7 +140,7 @@ page_counts() {
 import sys, re, json
 text = open(sys.argv[1]).read()
 print(json.dumps({k: int(v) for k, v in re.findall(r"data-count=\"([^\"]+)\">(\d+)<", text)
-                  if not k.startswith(("guard-", "form-"))}, sort_keys=True))' "$1"
+                  if not k.startswith(("guard-", "form-", "same-"))}, sort_keys=True))' "$1"
 }
 # what the page should count, from expected (tests/lib/report.sh)
 want_counts() {
@@ -235,7 +235,7 @@ sum_before="$(tables_sum)"
 # --- AC1: the library ---
 check "AC1 the page opens" eq "$(get "$admin_jar" "$tmp/library.html" "$officer_url?language=en")" "200"
 check "AC1 the title" has "$tmp/library.html" '<h1>Report for the privacy officer</h1>'
-check "AC1 the parts, in order" eq "$(parts "$tmp/library.html")" "heading checked personal reviewed downloads"
+check "AC1 the parts, in order" eq "$(parts "$tmp/library.html")" "heading checked personal reviewed downloads same limits"
 made="$(grep -oE 'data-c2pa-officer-made>[^<]+' "$tmp/library.html" | sed 's/.*>//')"
 check "AC1 made today" eq "${made%% *}" "$(docker exec "$rs_app" date +%Y-%m-%d)"
 check "AC1 the scope" has "$tmp/library.html" '<td data-c2pa-officer-scope="library">The library</td>'
@@ -277,6 +277,35 @@ check "AC1 Source protection: the levels that the report gives" eq "$(levels "$t
 check "AC1 ... which are not those of General" not eq "$(levels "$tmp/source.html")" "$(levels "$tmp/library.html")"
 check "AC1 General again" eq "$(save c2pa_check_profile=general)" "200"
 
+# --- AC1: shared serial numbers and certificates, as the report counts them ---
+same() { grep -oE 'data-count="same-[a-z-]+">[0-9]+' "$1" | tr '\n' ' '; }
+check "AC1 shared: the report's numbers" eq "$(same "$tmp/library.html")" "$(same "$tmp/report-source.html")"
+check "AC1 shared: four numbers" eq "$(same "$tmp/library.html" | wc -w | tr -d ' ')" "4"
+check "AC1 what it does not say" has "$tmp/library.html" '<h2>What this report does not say</h2>'
+
+# --- AC5: the print rules are served and fit the page ---
+curl -s -o "$tmp/print.css" "$rs_url/plugins/$plugin/css/print.css"
+check "AC5 the print rules are served" has "$tmp/print.css" 'body > *:not(#UICenter)'
+check "AC5 the page links them, for print only" grep -qE "<link [^>]*media=\"print\"[^>]*/plugins/$plugin/css/print.css" "$tmp/library.html"
+check "AC5 the report's own page does not" hasnt "$tmp/report-source.html" 'css/print.css'
+check "AC5 the report is inside what stays" eq "$(python3 -I - "$tmp/library.html" <<'EOF'
+import sys
+from html.parser import HTMLParser
+void = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+class Page(HTMLParser):
+    stack, found = [], ""
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if "c2pa-check-officer" in (a.get("class") or "").split():
+            self.found = " ".join(i for t, i in self.stack if t != "html")
+        if tag not in void: self.stack.append((tag, a.get("id") or tag))
+    def handle_endtag(self, tag):
+        if tag in [t for t, _ in self.stack]:
+            while self.stack.pop()[0] != tag: pass
+page = Page(); page.feed(open(sys.argv[1]).read()); print(page.found)
+EOF
+)" "body UICenter CentralSpaceContainer CentralSpace"
+
 # --- AC2: a collection ---
 rs_sql "INSERT INTO collection (name, user, created) SELECT 'C2PA officer test', ref, NOW() FROM user WHERE username = '$username'"
 collection="$(rs_sql "SELECT MAX(ref) FROM collection WHERE name = 'C2PA officer test'")"
@@ -287,6 +316,11 @@ check "AC2 the heading names it" has "$tmp/collection.html" \
     "<td data-c2pa-officer-scope=\"$collection\">Collection: C2PA officer test</td>"
 check "AC2 the numbers of the collection only" eq "$(page_counts "$tmp/collection.html")" \
     "$(want_counts "$(expected "r.ref IN ($r_d, $r_a)")")"
+get "$admin_jar" "$tmp/report-collection.html" \
+    "$rs_url/plugins/$plugin/pages/report.php?collection=$collection&language=en" >/dev/null
+check "AC2 shared: the report's numbers of the collection" eq "$(same "$tmp/collection.html")" \
+    "$(same "$tmp/report-collection.html")"
+check "AC2 ... which are not the library's" not eq "$(same "$tmp/collection.html")" "$(same "$tmp/library.html")"
 check "AC2 two resources" has "$tmp/collection.html" '<td data-count="in_scope">2</td>'
 check "AC2 the reviewers of the collection only" eq "$(page_reviewers "$tmp/collection.html")" \
     "$(want_reviewers "$(expected "r.ref IN ($r_d, $r_a)")")"

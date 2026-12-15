@@ -426,7 +426,7 @@ $lang['c2pa_check_officer_off'] = 'Uit';
 $lang['c2pa_check_officer_signing_broken'] = 'Ondertekenen werkt nu niet, dus al deze downloads worden '
     . 'geblokkeerd.';
 $lang['c2pa_check_officer_guard_to_review'] = 'Niveau Hoog, niet beoordeeld';
-$lang['c2pa_check_officer_guard_not_checked'] = 'Nog niet gecontroleerd';
+$lang['c2pa_check_officer_guard_not_checked'] = 'Niet gecontroleerd, of de controle mislukte';
 $lang['c2pa_check_officer_forms'] = 'Wat een download van een gebruiker oplevert';
 $lang['c2pa_check_officer_form_original'] = 'Het origineel, zoals het is';
 $lang['c2pa_check_officer_form_warned'] = 'Het origineel, na een waarschuwing';
@@ -438,6 +438,12 @@ $lang['c2pa_check_officer_form_linked'] = 'Een kopie zonder persoonsgegevens, on
 $lang['c2pa_check_officer_form_blocked_format'] = 'Niets: het formaat kan niet worden opgeschoond';
 $lang['c2pa_check_officer_copy_note'] = 'Een kopie wordt bij de download zelf gemaakt en gecontroleerd; lukt dat '
     . 'niet, dan wordt er niets verstuurd.';
+$lang['c2pa_check_officer_limits'] = 'Wat dit rapport niet zegt';
+$lang['c2pa_check_officer_limit_date'] = 'Het toont de stand op de datum hierboven, niet wat er eerder is '
+    . 'gedownload.';
+$lang['c2pa_check_officer_limit_values'] = 'Het toont welke soorten persoonsgegevens zijn gevonden, nooit de waarden '
+    . 'zelf.';
+$lang['c2pa_check_officer_limit_levels'] = 'De niveaus zijn de eigen keuze van de module, geen juridisch oordeel.';
 $lang['c2pa_check_setup_same_off'] = 'Het vergelijken van serienummers en certificaten tussen bestanden staat uit: '
     . 'ResourceSpace heeft geen eigen geheime sleutel ($scramble_key is leeg of staat nog op de standaardwaarde). '
     . 'Stel er een in in het configuratiebestand van ResourceSpace om het aan te zetten.';

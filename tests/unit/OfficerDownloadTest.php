@@ -249,7 +249,7 @@ final class OfficerDownloadTest extends TestCase
                 . '</table>'
                 . '<table class="InfoTable">'
                 . '<tr><th>Level High, not reviewed</th><td data-count="guard-to_review">3</td></tr>'
-                . '<tr><th>Not yet checked</th><td data-count="guard-not_checked">1</td></tr>'
+                . '<tr><th>Not checked, or the check failed</th><td data-count="guard-not_checked">1</td></tr>'
                 . '</table>'
                 . '<h3>What a user&#039;s download gives</h3><table class="InfoTable">'
                 . '<tr><th>A copy without personal data in its metadata</th><td data-count="form-cleaned">3</td></tr>'
@@ -341,7 +341,7 @@ final class OfficerDownloadTest extends TestCase
 
         foreach (
             ['<h2>Downloads</h2>', 'Wat een download van het origineel door een gebruiker vandaag zou opleveren',
-                '<th>Niveau Hoog, niet beoordeeld</th>', '<th>Nog niet gecontroleerd</th>',
+                '<th>Niveau Hoog, niet beoordeeld</th>', '<th>Niet gecontroleerd, of de controle mislukte</th>',
                 '<h3>Wat een download van een gebruiker oplevert</h3>', '<th>Niets: geblokkeerd</th>',
                 'Ondertekenen werkt nu niet, dus al deze downloads worden geblokkeerd.',
                 '<th>Koppelen aan het origineel</th>'] as $text

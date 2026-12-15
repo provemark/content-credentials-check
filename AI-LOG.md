@@ -3731,3 +3731,41 @@ README are where the disclosure lives.
   download; the part says so instead of counting it.
 - Decided by Maurice: step 3 as proposed, with a number of its own for the
   downloads.
+
+## 2026-12-15 — SPEC-032 step 4: shared numbers, limits, printing, errors
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the last two parts of the privacy officer's page (SPEC-032 AC1),
+  a print style sheet (AC5), and what the page does when a table cannot be
+  read (AC7).
+- Produced: the part on shared serial numbers and certificates, through the
+  report's own functions (SPEC-031 AC6, or that comparing is off, AC7), and
+  the part on what the report does not say, in `include/officer.php`;
+  `css/print.css`, linked by this page only; room between the tables in
+  `css/style.css`; texts in English and Dutch. In the part "Downloads", the
+  label "Not yet checked" became "Not checked, or the check failed".
+  Tests: `tests/unit/OfficerContentTest.php` (7); `tests/integration/officer.sh`
+  (the shared numbers equal the report's, the print rules are served and
+  fit the page); new `tests/integration/officer-errors.sh`.
+- Measured: seen red (unit: 5 errors and 1 failure; integration: 7 and 8
+  failures), then green; all unit tests pass (1402). The error paths of the
+  parts of steps 1 to 3 already passed in the red run. Without one of the
+  plugin's four tables, and without the users' names, only the parts that
+  need it say so, and nothing reaches the error log. Mutations: 11 of 11
+  caught. Printed to PDF with headless Chrome: the report only, four
+  sheets; the first print showed a grey background and a line cut in half
+  at the foot of a sheet, because ResourceSpace makes `#CentralSpace` an
+  inline-block; both corrected and printed again. It also showed two
+  different numbers under the label "Not yet checked": the download part
+  counts failed checks as well, hence the new label.
+  plugin-http.sh, view-panel.sh, report.sh, link-report.sh and
+  dutch-strings.sh passed; `tools/check.sh` (without integration) passed.
+- Reasoned: the user table cannot be renamed for a test, because then nobody
+  logs in. That case runs the real page on PHP's command line, where a
+  temporary table without the names covers the real one for that
+  connection only. The print rules were first in `css/style.css`; an older
+  test holds that file to rules for the plugin's own elements, without
+  at-rules, so they moved to a file of their own and that test stayed as it
+  was. That comparing is off without a key is tested at unit level only:
+  changing `$scramble_key` would change ResourceSpace's own sessions.
+- Decided by Maurice: step 4 as proposed.

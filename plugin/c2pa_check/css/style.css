@@ -111,7 +111,8 @@
 .c2pa-check-scan,
 .c2pa-check-report-summary,
 .c2pa-check-report-same, /* SPEC-031 AC6 */
-.c2pa-check-report-list {
+.c2pa-check-report-list,
+.c2pa-check-officer-part { /* SPEC-032 */
     margin-top: 1em;
 }
 
@@ -123,9 +124,15 @@
    cells the same room, so adjacent column headings do not run together. */
 .c2pa-check-report-summary .InfoTable th,
 .c2pa-check-report-same .InfoTable th,
-.c2pa-check-report-list .InfoTable th {
+.c2pa-check-report-list .InfoTable th,
+.c2pa-check-officer-part .InfoTable th {
     padding: 10px;
     text-align: left;
+}
+
+.c2pa-check-officer-part .InfoTable + .InfoTable,
+.c2pa-check-officer-part .InfoTable + p {
+    margin-top: 1em;
 }
 
 /* SPEC-005 AC9: the short line about downloads */

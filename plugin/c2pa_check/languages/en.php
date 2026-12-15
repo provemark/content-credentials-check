@@ -406,7 +406,7 @@ $lang['c2pa_check_officer_off'] = 'Off';
 $lang['c2pa_check_officer_signing_broken'] = 'Signing does not work now, so every one of these downloads is '
     . 'blocked.';
 $lang['c2pa_check_officer_guard_to_review'] = 'Level High, not reviewed';
-$lang['c2pa_check_officer_guard_not_checked'] = 'Not yet checked';
+$lang['c2pa_check_officer_guard_not_checked'] = 'Not checked, or the check failed';
 $lang['c2pa_check_officer_forms'] = 'What a user\'s download gives';
 $lang['c2pa_check_officer_form_original'] = 'The original, as it is';
 $lang['c2pa_check_officer_form_warned'] = 'The original, after a warning';
@@ -417,6 +417,11 @@ $lang['c2pa_check_officer_form_linked'] = 'A copy without personal data, signed 
 $lang['c2pa_check_officer_form_blocked_format'] = 'Nothing: the format cannot be cleaned';
 $lang['c2pa_check_officer_copy_note'] = 'A copy is made and checked at the download itself; when that fails, '
     . 'nothing is sent.';
+$lang['c2pa_check_officer_limits'] = 'What this report does not say';
+$lang['c2pa_check_officer_limit_date'] = 'It shows the state on the date above, not what was downloaded before.';
+$lang['c2pa_check_officer_limit_values'] = 'It shows which kinds of personal data were found, never the values '
+    . 'themselves.';
+$lang['c2pa_check_officer_limit_levels'] = 'The levels are the plugin\'s own choice, not a legal assessment.';
 $lang['c2pa_check_setup_same_off'] = 'Comparing serial numbers and certificates across files is off: ResourceSpace '
     . 'has no secret key of its own ($scramble_key is empty or still the default). Set one in ResourceSpace\'s '
     . 'configuration file to turn it on.';

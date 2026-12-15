@@ -17,6 +17,8 @@ require_once __DIR__ . '/../include/verification.php';
 require_once __DIR__ . '/../include/officer.php';
 require_once __DIR__ . '/../include/officer_data.php';
 require_once __DIR__ . '/../include/guard.php';
+require_once __DIR__ . '/../include/linkability.php';
+require_once __DIR__ . '/../include/link_data.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
@@ -113,9 +115,24 @@ if ($c2pa_check_unchecked === null) {
     }
 }
 
+// SPEC-031 AC6, AC7: as the report reads them
+$c2pa_check_key = c2pa_check_link_key($GLOBALS['scramble_key'] ?? null);
+$c2pa_check_same = $c2pa_check_key === null ? null : c2pa_check_report_query(
+    static fn (): array => c2pa_check_link_scope_summary(
+        c2pa_check_link_scope_shares($c2pa_check_ref, $c2pa_check_key['id']),
+        c2pa_check_link_scope_largest($c2pa_check_ref, $c2pa_check_key['id'])
+    )
+);
+
+$c2pa_check_base = is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/';
+$c2pa_check_css_key = $GLOBALS['css_reload_key'] ?? '';
 $c2pa_check_yaml_path = dirname(__DIR__) . '/c2pa_check.yaml';
 $c2pa_check_yaml = is_file($c2pa_check_yaml_path) ? file_get_contents($c2pa_check_yaml_path) : false;
 echo '<div class="BasicsBox c2pa-check-officer">' . $c2pa_check_title
+    . c2pa_check_render_officer_print(
+        $c2pa_check_base,
+        is_scalar($c2pa_check_css_key) ? (string) $c2pa_check_css_key : ''
+    )
     . c2pa_check_render_officer_heading([
         'made_at' => date('Y-m-d H:i'),
         'collection' => $c2pa_check_collection,
@@ -140,5 +157,12 @@ echo '<div class="BasicsBox c2pa-check-officer">' . $c2pa_check_title
         $c2pa_check_lang
     )
     . c2pa_check_render_officer_downloads($c2pa_check_setting, $c2pa_check_downloads, $c2pa_check_lang)
+    . c2pa_check_render_officer_same(
+        $c2pa_check_key !== null,
+        $c2pa_check_same,
+        $c2pa_check_ref !== null,
+        $c2pa_check_lang
+    )
+    . c2pa_check_render_officer_limits($c2pa_check_lang)
     . '</div>';
 include __DIR__ . '/../../../include/footer.php';
