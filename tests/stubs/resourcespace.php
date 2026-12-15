@@ -207,6 +207,16 @@ function i18n_get_collection_name($mixedcollection, $index = "name")
 {
 }
 
+/** include/render_functions.php: a row with a permission and its box, on the page of a user group. */
+function DrawOption(
+    string $permission,
+    string $description,
+    bool $reverse = false,
+    bool $reload = false,
+    bool $disabled = false
+): void {
+}
+
 /** include/definitions.php: the group "Advanced" in a menu with actions. */
 const ACTIONGROUP_ADVANCED = 6;
 

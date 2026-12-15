@@ -73,6 +73,8 @@ $lang['c2pa_check_code_general.error'] = 'The verifier could not read the file.'
 // SPEC-003: personal data, in the panel for administrators.
 $lang['c2pa_check_privacy_title'] = 'Personal data';
 $lang['c2pa_check_privacy_admin_note'] = 'Shown to administrators only. Kinds of data and where they are; no values.';
+$lang['c2pa_check_privacy_reader_note'] = 'Shown only to those with permission for it. Kinds of data and where '
+    . 'they are; no values.';
 $lang['c2pa_check_privacy_none'] = 'No personal data found in the places checked.';
 $lang['c2pa_check_privacy_error'] = 'The file could not be checked for personal data.';
 $lang['c2pa_check_category_location'] = 'GPS location';
@@ -457,3 +459,10 @@ $lang['c2pa_check_many_groups'] = 'All groups';
 $lang['c2pa_check_many_left_out'] = '%n not shown, because you may not open them.';
 $lang['c2pa_check_many_no_preview'] = 'No preview';
 $lang['c2pa_check_many_empty'] = 'There is nothing to review in this group any more.';
+
+// SPEC-034: the permissions of a user group.
+$lang['c2pa_check_permissions_title'] = 'Content Credentials and personal data';
+$lang['c2pa_check_permission_report'] = 'Can read the reports on personal data, also about resources that they may '
+    . 'not open (numbers and kinds, never values)';
+$lang['c2pa_check_permission_review'] = 'Can also review resources and see the values in the files they have full '
+    . 'access to';

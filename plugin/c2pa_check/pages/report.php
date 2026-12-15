@@ -16,10 +16,11 @@ require_once __DIR__ . '/../include/linkability.php';
 require_once __DIR__ . '/../include/link_data.php';
 require_once __DIR__ . '/../include/officer.php';
 require_once __DIR__ . '/../include/review_many.php';
+require_once __DIR__ . '/../include/permissions.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
-if (!checkperm('a')) {
+if (!c2pa_check_may_read()) {
     exit(escape($c2pa_check_lang['error-permissiondenied'] ?? 'Permission denied.'));
 }
 
@@ -139,12 +140,12 @@ echo '<div class="BasicsBox c2pa-check-report">'
         $c2pa_check_ref,
         $c2pa_check_lang
     )
-    // SPEC-033
-    . c2pa_check_render_many_link(
+    // SPEC-033; SPEC-034 AC2: not for who may only read
+    . (!checkperm('a') ? '' : c2pa_check_render_many_link(
         $c2pa_check_base . 'plugins/c2pa_check/pages/review_many.php',
         $c2pa_check_ref,
         $c2pa_check_lang
-    )
+    ))
     . ($c2pa_check_streamed === null
         ? '<p data-c2pa-report-rows="unreadable">'
             . escape($c2pa_check_lang['c2pa_check_report_rows_unreadable'] ?? '') . '</p>'

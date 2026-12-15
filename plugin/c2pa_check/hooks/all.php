@@ -51,7 +51,7 @@ function HookC2pa_checkAllCron(): void // phpcs:ignore PSR1.Methods.CamelCapsMet
 /**
  * SPEC-020 AC7: adds the report of a collection to ResourceSpace's menu with
  * the actions of that collection (compile_collection_actions() in
- * include/collections_functions.php), for administrators. Null, so that
+ * include/collections_functions.php), for who may read it. Null, so that
  * nothing changes, for anyone else and for an external share link ($k).
  *
  * @param mixed $top_actions
@@ -66,9 +66,10 @@ function HookC2pa_checkAllRender_actions_add_collection_option( // phpcs:ignore 
     $collection_data,
     $urlparams = []
 ): ?array {
-    $shareKey = $GLOBALS['k'] ?? '';
+    require_once __DIR__ . '/../include/permissions.php';
+
     $ref = is_array($collection_data) ? ($collection_data['ref'] ?? null) : null;
-    if ($shareKey !== '' || !is_numeric($ref) || (int) $ref <= 0 || !checkperm('a')) {
+    if (!is_numeric($ref) || (int) $ref <= 0 || !c2pa_check_may_read()) {
         return null;
     }
     // What other plugins added; ResourceSpace keeps it here while it calls them one by one.

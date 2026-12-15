@@ -203,3 +203,10 @@ final class PreparedStatementQuery // phpcs:ignore PSR1.Classes.ClassDeclaration
     {
     }
 }
+
+/** include/render_functions.php: a permission with its box, here as [name|text|way|open or fixed]. */
+function DrawOption($permission, $description, $reverse = false, $reload = false, $disabled = false): void
+{
+    echo '[' . $permission . '|' . $description . '|' . ($reverse ? 'reverse' : 'normal') . '|'
+        . ($disabled ? 'fixed' : 'open') . ']';
+}

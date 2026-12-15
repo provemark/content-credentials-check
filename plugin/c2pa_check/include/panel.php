@@ -14,19 +14,19 @@ declare(strict_types=1);
  *
  * @param array<array-key, mixed>|null $row     as ps_query() returns it; null: no row
  * @param array<string, string>        $lang
- * @param array<array-key, mixed>|null $privacy  the SPEC-003 row; shown to administrators only
- * @param array<array-key, mixed>|null $resource geo_lat, geo_long, file_extension (SPEC-005); administrators only
+ * @param array<array-key, mixed>|null $privacy  the SPEC-003 row; shown only with $mayRead
+ * @param array<array-key, mixed>|null $resource geo_lat, geo_long, file_extension (SPEC-005); only with $mayRead
  * @param string|null                  $downloads SPEC-005 AC9: 'can-break' or 'unknown' for the short line about
  *                                                downloads (administrators, verdict trusted, valid or expired
  *                                                (SPEC-013)); null: none
- * @param string                       $setupUrl  the plugin's setup page, linked from that line
+ * @param string                       $setupUrl  the plugin's setup page, linked from that line; '': no link
  * @param string                       $profile   SPEC-019: the profile that gives the levels
- * @param string                       $reviewHtml the buttons of SPEC-022 and SPEC-023; administrators only
+ * @param string                       $reviewHtml the buttons of SPEC-022 and SPEC-023; only with $mayRead
  */
 function c2pa_check_render_panel(
     ?array $row,
     array $lang,
-    bool $isAdmin,
+    bool $mayRead,
     ?array $privacy = null,
     ?array $resource = null,
     ?string $downloads = null,
@@ -90,7 +90,7 @@ function c2pa_check_render_panel(
     if ($row !== null) {
         $html .= $field('clearerleft item', 'c2pa_check_panel_checked', $e($text($row['verified_at'] ?? null)))
             . $field('item', 'c2pa_check_panel_verifier', $e($text($row['verifier_version'] ?? null)));
-        if ($isAdmin) {
+        if ($mayRead) {
             $html .= '<div class="c2pa-check-admin" data-c2pa-admin>'
                 . $field('item', 'c2pa_check_panel_format', $e($text($row['format'] ?? null)))
                 . $field('item', 'c2pa_check_panel_sha256', $codeHtml($row['file_sha256'] ?? null));
@@ -102,20 +102,22 @@ function c2pa_check_render_panel(
     }
 
     if (
-        $isAdmin && in_array($status, ['trusted', 'valid', 'expired'], true)
+        $mayRead && in_array($status, ['trusted', 'valid', 'expired'], true)
         && ($downloads === 'can-break' || $downloads === 'unknown')
     ) {
         $html .= '<p class="c2pa-check-download-line" data-c2pa-download-line="' . $downloads . '">'
             . $t($downloads === 'can-break' ? 'c2pa_check_download_line' : 'c2pa_check_download_line_unknown')
-            . ' <a href="' . $e($setupUrl) . '">' . $t('c2pa_check_download_line_link') . '</a></p>';
+            . ($setupUrl === '' ? ''
+                : ' <a href="' . $e($setupUrl) . '">' . $t('c2pa_check_download_line_link') . '</a>')
+            . '</p>';
     }
 
-    if ($isAdmin && $privacy !== null) {
+    if ($mayRead && $privacy !== null) {
         $breaks = in_array($status, ['trusted', 'valid', 'expired'], true);
         $html .= c2pa_check_render_privacy($privacy, $lang, $resource, $breaks, $profile);
     }
 
-    if ($isAdmin) {
+    if ($mayRead) {
         $html .= $reviewHtml;
     }
 
@@ -127,7 +129,7 @@ function c2pa_check_render_panel(
 /**
  * SPEC-016 AC2: the organisation and name in the signer's certificate, with
  * the sentence that they are not confirmed; nothing when there is neither.
- * For administrators only: the caller sees to that.
+ * Only for who may read what was found (SPEC-034): the caller sees to that.
  *
  * @param array<array-key, mixed> $row
  * @param array<string, string>   $lang

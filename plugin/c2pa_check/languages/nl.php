@@ -79,6 +79,8 @@ $lang['c2pa_check_code_general.error'] = 'De verifier kon het bestand niet lezen
 $lang['c2pa_check_privacy_title'] = 'Persoonsgegevens';
 $lang['c2pa_check_privacy_admin_note'] = 'Alleen zichtbaar voor beheerders. Soorten gegevens en waar ze staan; '
     . 'geen waarden.';
+$lang['c2pa_check_privacy_reader_note'] = 'Alleen zichtbaar voor wie er het recht toe heeft. Soorten gegevens '
+    . 'en waar ze staan; geen waarden.';
 $lang['c2pa_check_privacy_none'] = 'Geen persoonsgegevens gevonden op de gecontroleerde plaatsen.';
 $lang['c2pa_check_privacy_error'] = 'Het bestand kon niet op persoonsgegevens worden gecontroleerd.';
 $lang['c2pa_check_category_location'] = 'GPS-locatie';
@@ -479,3 +481,10 @@ $lang['c2pa_check_many_groups'] = 'Alle groepen';
 $lang['c2pa_check_many_left_out'] = '%n niet getoond, omdat u ze niet mag openen.';
 $lang['c2pa_check_many_no_preview'] = 'Geen voorbeeld';
 $lang['c2pa_check_many_empty'] = 'In deze groep is niets meer te beoordelen.';
+
+// SPEC-034: the permissions of a user group.
+$lang['c2pa_check_permissions_title'] = 'Content Credentials en persoonsgegevens';
+$lang['c2pa_check_permission_report'] = 'Kan de rapporten over persoonsgegevens lezen, ook over bronnen die men '
+    . 'niet mag openen (nummers en soorten, nooit waarden)';
+$lang['c2pa_check_permission_review'] = 'Kan ook bronnen beoordelen en de waarden zien in bestanden waartoe men '
+    . 'volledige toegang heeft';

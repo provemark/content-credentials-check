@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 /**
  * SPEC-004: the Content Credentials panel (with SPEC-003's personal data for
- * administrators), below the resource display area
+ * who may read it, SPEC-034), below the resource display area
  * (pages/view.php, hook "custompanels"). view.php has already refused users
  * without access to $ref. Reads the stored row only: no verification, no
  * write. Prints nothing for an external share link ($k) or when the row
@@ -24,17 +24,19 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
     require_once __DIR__ . '/../include/database.php';
     require_once __DIR__ . '/../include/levels.php';
     require_once __DIR__ . '/../include/panel.php';
+    require_once __DIR__ . '/../include/permissions.php';
     require_once __DIR__ . '/../include/setup_page.php';
 
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
     $GLOBALS['use_error_exception'] = true; // a failed query throws instead of exit()
     try {
+        $mayRead = c2pa_check_may_read(); // SPEC-034
         $isAdmin = checkperm('a');
         $rows = c2pa_check_query(
             'SELECT status, format, failure_codes, error, file_sha256, verifier_version, verified_at,'
                 . ' timestamp_status, signed_at'
-                . ($isAdmin ? ', signer_organization, signer_name' : '') // SPEC-016 AC3: administrators only
+                . ($mayRead ? ', signer_organization, signer_name' : '') // SPEC-016 AC3: not for everyone
                 . ' FROM c2pa_check_verification WHERE resource = ?',
             ['i', (int) $ref]
         );
@@ -43,7 +45,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
         $resource = null;
         $downloads = null;
         $review = '';
-        if ($isAdmin) { // SPEC-003 AC9: administrators only, so others cause no query
+        if ($mayRead) { // SPEC-003 AC9: not for everyone, so others cause no query
             $privacyRows = c2pa_check_query(
                 'SELECT status, findings FROM c2pa_check_privacy WHERE resource = ?',
                 ['i', (int) $ref]
@@ -59,19 +61,24 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
                 $resource = null;
             }
             $downloads = c2pa_check_view_download_state(is_array($row) ? $row : null, $resource);
-            $review = c2pa_check_view_values((int) $ref, $privacy)
-                . c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource)
+            $review = ($isAdmin ? c2pa_check_view_values((int) $ref, $privacy) : '')
+                . c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource, $isAdmin)
                 . c2pa_check_view_link((int) $ref, is_array($row) ? $row : null, $privacy)
                 . c2pa_check_view_same((int) $ref);
         }
+        $lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
+        if (!$isAdmin) {
+            $lang['c2pa_check_privacy_admin_note'] = $lang['c2pa_check_privacy_reader_note'] ?? '';
+        }
         $html = c2pa_check_render_panel(
             is_array($row) ? $row : null,
-            c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
-            $isAdmin,
+            $lang,
+            $mayRead,
             $privacy,
             $resource,
             $downloads,
-            (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
+            // only who may open the setup page gets the link to it
+            !$isAdmin ? '' : (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
                 . 'plugins/c2pa_check/pages/setup.php',
             c2pa_check_profile($GLOBALS['c2pa_check_profile'] ?? null), // SPEC-019 AC9
             $review
@@ -127,15 +134,21 @@ function c2pa_check_view_download_state(?array $row, ?array $resource): ?string
 /**
  * SPEC-022 AC1: the line and the button to mark the resource as reviewed,
  * from the rows that the panel shows. Empty when there is nothing to review,
- * or when that or the mark cannot be read (AC7). Administrators only; the
- * caller sets $use_error_exception.
+ * or when that or the mark cannot be read (AC7). Only for who may read what
+ * was found; without $mayReview the line only (SPEC-034 AC2). The caller sets
+ * $use_error_exception.
  *
  * @param array<array-key, mixed>|null $row
  * @param array<array-key, mixed>|null $privacy
  * @param array<array-key, mixed>|null $resource
  */
-function c2pa_check_view_review(int $ref, ?array $row, ?array $privacy, ?array $resource): string
-{
+function c2pa_check_view_review(
+    int $ref,
+    ?array $row,
+    ?array $privacy,
+    ?array $resource,
+    bool $mayReview
+): string {
     if ($row === null || $privacy === null || $resource === null) {
         return '';
     }
@@ -168,15 +181,16 @@ function c2pa_check_view_review(int $ref, ?array $row, ?array $privacy, ?array $
         c2pa_check_lang_strings($GLOBALS['lang'] ?? []),
         (is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/')
             . 'plugins/c2pa_check/pages/review.php',
-        (string) ob_get_clean()
+        (string) ob_get_clean(),
+        $mayReview
     );
 }
 
 /**
  * SPEC-030 AC8: for a file to review, with clean and sign and the link on,
  * whether downloads by users would be linked to the original, and if not,
- * why. Empty otherwise. Administrators only; the caller sets
- * $use_error_exception.
+ * why. Empty otherwise. Only for who may read what was found; the caller
+ * sees to that, and sets $use_error_exception.
  *
  * @param array<array-key, mixed>|null $row
  * @param array<array-key, mixed>|null $privacy
@@ -201,7 +215,7 @@ function c2pa_check_view_link(int $ref, ?array $row, ?array $privacy): string
  * SPEC-031 AC4: how many other resources share a serial number or a signer
  * certificate with this one, under this installation's key. Empty without
  * a usable key (AC7), when it shares nothing, or when that cannot be read
- * (AC8). Administrators only; the caller sees to that.
+ * (AC8). Only for who may read what was found; the caller sees to that.
  */
 function c2pa_check_view_same(int $ref): string
 {

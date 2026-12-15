@@ -36,13 +36,14 @@ function c2pa_check_search_query(
 }
 
 /**
- * Whether the plugin's searches are answered: for an administrator, in
- * ResourceSpace itself.
+ * Whether the plugin's searches are answered: for who may read what was
+ * found (SPEC-034), in ResourceSpace itself.
  */
 function c2pa_check_search_allowed(): bool
 {
-    $shareKey = $GLOBALS['k'] ?? '';
-    return $shareKey === '' && !defined('API_CALL') && checkperm('a');
+    require_once __DIR__ . '/permissions.php';
+
+    return !defined('API_CALL') && c2pa_check_may_read();
 }
 
 /**

@@ -104,7 +104,8 @@ function c2pa_check_review_together(array $mark): int
 }
 
 /**
- * AC1: the line and the button on a resource's page, for administrators.
+ * AC1: the line and the button on a resource's page. SPEC-034 AC2: without
+ * $mayReview the line only, and nothing when there is no line.
  *
  * @param array{file_sha256: string, places: string, map_copied: bool, verdict: string} $state
  * @param array<array-key, mixed>|null $mark   as c2pa_check_review_mark() gives it
@@ -121,6 +122,7 @@ function c2pa_check_render_review(
     array $lang,
     string $action,
     string $tokenHtml,
+    bool $mayReview = true,
 ): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $lang[$key] ?? $key;
@@ -129,7 +131,7 @@ function c2pa_check_render_review(
     $reviewed = $mark !== null && c2pa_check_review_counts($mark, $state);
     $html = '<div class="clearerleft c2pa-check-review" data-c2pa-review="'
         . ($reviewed ? 'reviewed' : ($mark === null ? 'open' : 'again')) . '">';
-    if ($message === 'changed' || $message === 'failed') {
+    if ($mayReview && ($message === 'changed' || $message === 'failed')) {
         $key = $message === 'changed' ? 'c2pa_check_review_changed' : 'error_generic';
         $html .= '<p role="alert"><strong>' . $e($t($key)) . '</strong></p>';
     }
@@ -146,6 +148,9 @@ function c2pa_check_render_review(
         )) . '</p>';
     } elseif ($mark !== null) {
         $html .= '<p>' . $e($t('c2pa_check_review_again')) . '</p>';
+    }
+    if (!$mayReview) {
+        return $mark === null ? '' : $html . '</div>';
     }
     $hidden = static fn (string $name, string $value): string
         => '<input type="hidden" name="' . $name . '" value="' . $value . '">';

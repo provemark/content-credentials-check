@@ -19,10 +19,11 @@ require_once __DIR__ . '/../include/officer_data.php';
 require_once __DIR__ . '/../include/guard.php';
 require_once __DIR__ . '/../include/linkability.php';
 require_once __DIR__ . '/../include/link_data.php';
+require_once __DIR__ . '/../include/permissions.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
-if (!checkperm('a')) {
+if (!c2pa_check_may_read()) {
     exit(escape($c2pa_check_lang['error-permissiondenied'] ?? 'Permission denied.'));
 }
 

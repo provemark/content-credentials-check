@@ -3944,3 +3944,28 @@ README are where the disclosure lives.
   setting for reviewers; resources that the reader may not open are counted
   and listed by number; the wording. Also confirmed the text "together with 1
   other" of SPEC-033.
+
+## 2026-12-15 — SPEC-034 step 1: the permission to read
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 1 of SPEC-034.
+- Produced: include/permissions.php, the one place that decides who may
+  read and who may review; the two boxes at a user group's permissions;
+  reading for both permissions: the panel, the report and its CSV, that of a
+  collection, the privacy officer's page, the searches. Marking and showing
+  values are still for administrators only, until step 2.
+- Measured: 15 unit tests, 11 of them failing first. In the development
+  ResourceSpace: the report, its CSV and the privacy officer's page are the
+  same for a reader as for an administrator, but for one link; a search
+  leaves out confidential resources (3,819 of 3,868 found); without a
+  permission, with a name that only looks like one, and through a share link
+  of someone who has both, nothing is shown. 17 mutations, 16 caught at
+  first and the last after an assertion was added.
+- Reasoned: the panel told readers "Shown to administrators only", which is no
+  longer true for them, so they get a text of their own; an administrator's page
+  stays as it was. The panel's link to the setup page is left out for who
+  may not open that page. A test lists every file that asks for permission "a"
+  itself, so that a new page cannot forget the two permissions.
+- Decided by Maurice: approved step 1, and this text for readers: "Shown
+  only to those with permission for it. Kinds of data and where they are; no
+  values."
