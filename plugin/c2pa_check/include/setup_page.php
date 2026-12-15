@@ -109,7 +109,8 @@ function c2pa_check_render_downloads(?array $causes, array $lang, bool $unchange
  * number could not be read. SPEC-009 AC6: $outdated resources checked with
  * another verifier version, checked again by cron; 0 shows no line, null a
  * line saying the number could not be read. SPEC-011 AC6: the same for
- * $exiftoolOutdated, resources read with another ExifTool version.
+ * $exiftoolOutdated, resources read with another ExifTool version. SPEC-035
+ * AC7: and for $trustOutdated, checked with other trust lists.
  *
  * @param array<array-key, mixed> $lang
  */
@@ -119,6 +120,7 @@ function c2pa_check_render_scan_status(
     string $reportUrl,
     ?int $outdated = 0,
     ?int $exiftoolOutdated = 0,
+    ?int $trustOutdated = 0,
 ): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
@@ -149,7 +151,8 @@ function c2pa_check_render_scan_status(
         )) . '</p>';
     };
     $outdatedLine = $line($outdated, 'data-c2pa-outdated', 'c2pa_check_scan_outdated')
-        . $line($exiftoolOutdated, 'data-c2pa-exiftool-outdated', 'c2pa_check_scan_exiftool_outdated');
+        . $line($exiftoolOutdated, 'data-c2pa-exiftool-outdated', 'c2pa_check_scan_exiftool_outdated')
+        . $line($trustOutdated, 'data-c2pa-trust-outdated', 'c2pa_check_scan_trust_outdated');
 
     return '<div class="c2pa-check-scan" data-c2pa-not-checked="' . $state . '">'
         . '<h2>' . $t('c2pa_check_scan_title') . '</h2>'

@@ -74,7 +74,7 @@ final class RulesRecheckTest extends TestCase
     {
         c2pa_check_cron_scan(static fn (): array => self::environment());
 
-        self::assertCount(6, FakeResourceSpace::$queries);
+        self::assertCount(7, FakeResourceSpace::$queries);
         self::assertStringContainsString('v.timestamp_status IS NULL', FakeResourceSpace::$queries[3]['sql']);
         self::assertStringContainsString('p.rules_version', FakeResourceSpace::$queries[4]['sql']);
         // SPEC-014, SPEC-015, SPEC-017, SPEC-021, SPEC-028
@@ -86,7 +86,7 @@ final class RulesRecheckTest extends TestCase
     {
         c2pa_check_cron_scan(static fn (): array => self::environment(''));
 
-        self::assertCount(5, FakeResourceSpace::$queries);
+        self::assertCount(6, FakeResourceSpace::$queries);
         self::assertStringContainsString('p.rules_version', FakeResourceSpace::$queries[3]['sql']);
     }
 

@@ -53,6 +53,13 @@ function ps_query(
             ? c2pa_fake_columns()
             : [['value' => FakeResourceSpace::$extension]];
     }
+    if (str_starts_with($sql, 'SELECT kind, sha256, content FROM c2pa_check_trust')) { // SPEC-035: before a check
+        FakeResourceSpace::$otherQueries[] = ['sql' => $sql, 'exceptionMode' => $mode, 'dbstruct' => $dbstruct];
+        if (FakeResourceSpace::$queryThrowsFor !== null && str_contains($sql, FakeResourceSpace::$queryThrowsFor)) {
+            throw new ErrorException('fake database failure');
+        }
+        return FakeResourceSpace::$trustRows;
+    }
     FakeResourceSpace::$queries[] = [
         'sql' => $sql,
         'parameters' => $parameters,

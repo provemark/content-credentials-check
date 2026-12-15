@@ -13,13 +13,16 @@ declare(strict_types=1);
  *
  * @param mixed                                          $resourceRef
  * @param (callable(): array{operational: bool, ...})|null $environment default c2pa_check_environment()
+ * @param array{settings: Provemark\C2paVerifier\Trust\TrustSettings|null, id: string, ok: bool}|null $trust
+ *     SPEC-035: the trust lists; default c2pa_check_trust_used()
  */
-function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): void
+function c2pa_check_upload_hook($resourceRef, ?callable $environment = null, ?array $trust = null): void
 {
     require_once __DIR__ . '/database.php';
     require_once __DIR__ . '/environment.php';
     require_once __DIR__ . '/verification.php';
     require_once __DIR__ . '/privacy.php';
+    require_once __DIR__ . '/trust_data.php';
 
     $hadMode = array_key_exists('use_error_exception', $GLOBALS);
     $previousMode = $GLOBALS['use_error_exception'] ?? null;
@@ -32,13 +35,16 @@ function c2pa_check_upload_hook($resourceRef, ?callable $environment = null): vo
             return; // SPEC-018 AC1: without its tables the plugin does nothing
         }
 
+        $trust ??= c2pa_check_trust_used();
         try {
             $summary = c2pa_check_verify_resource(
                 $ref,
                 $once,
                 'c2pa_check_original_path',
-                'c2pa_check_verify_stream',
+                static fn ($stream): array => c2pa_check_verify_stream($stream, $trust['settings']),
                 'c2pa_check_store_row',
+                null,
+                $trust['id'],
             );
         } catch (Throwable) {
             $summary = null;

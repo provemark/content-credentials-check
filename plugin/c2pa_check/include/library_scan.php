@@ -276,11 +276,34 @@ function c2pa_check_scan_signer_missing(int $afterRef, int $limit): ?array
     );
 }
 
+/** SPEC-035 AC7: Content Credentials checked with other trust lists than these; NULL: before SPEC-035, so without. */
+const C2PA_CHECK_SCAN_TRUST = " AND v.has_manifest = 1 AND IFNULL(v.trust_lists, '') <> ?";
+
+/**
+ * SPEC-035 AC7: refs of resources with Content Credentials whose row was
+ * stored with other trust lists than $trustLists, the identity of those
+ * there are now ('' for none). A check stores that identity, so a row is
+ * selected once.
+ *
+ * @return list<int>|null
+ */
+function c2pa_check_scan_trust_outdated(int $afterRef, int $limit, string $trustLists): ?array
+{
+    return c2pa_check_scan_select(
+        ' JOIN c2pa_check_verification v ON v.resource = r.ref',
+        C2PA_CHECK_SCAN_TRUST,
+        ['s', $trustLists],
+        $afterRef,
+        $limit
+    );
+}
+
 /**
  * The check per cron selection for c2pa_check_scan_in_order(): null is the
  * whole check. With an ExifTool version the third selection (SPEC-011) reads
  * the file again; the last three (SPEC-013, SPEC-003 amendment 1, SPEC-016)
  * are always a whole check, and with a key so is SPEC-031's after them.
+ * SPEC-035's comes last and is not here: without an entry it is a whole check.
  *
  * @param callable(int): void $rescan
  * @return list<(callable(int): void)|null>
@@ -322,7 +345,21 @@ function c2pa_check_scan_exiftool_outdated_count(string $version): ?int
 }
 
 /**
- * The count behind both setup page lines: the conditions of the selections,
+ * How many resources c2pa_check_scan_trust_outdated() would select in all,
+ * for the setup page (SPEC-035 AC7). Null when the query fails or gives no
+ * number.
+ */
+function c2pa_check_scan_trust_outdated_count(string $trustLists): ?int
+{
+    return c2pa_check_scan_count(
+        ' JOIN c2pa_check_verification v ON v.resource = r.ref',
+        C2PA_CHECK_SCAN_TRUST,
+        $trustLists
+    );
+}
+
+/**
+ * The count behind these setup page lines: the conditions of the selections,
  * without paging.
  */
 function c2pa_check_scan_count(string $join, string $condition, string $version): ?int
@@ -414,14 +451,20 @@ function c2pa_check_cron_scan(?callable $environment = null): int
         $selections[] = static fn (int $after, int $limit): ?array
             => c2pa_check_scan_link_key_outdated($after, $limit, $key['id']);
     }
+    require_once __DIR__ . '/trust_data.php';
+    $trust = c2pa_check_trust_used(); // once per run: every check in it uses the same
+    if ($trust['ok']) { // SPEC-035 AC7; AC11: lists that cannot be used change no verdict by themselves
+        $selections[] = static fn (int $after, int $limit): ?array
+            => c2pa_check_scan_trust_outdated($after, $limit, $trust['id']);
+    }
     $checks = c2pa_check_cron_checks($exiftool !== null, static function (int $ref) use ($once): void {
         c2pa_check_rescan_resource($ref, $once);
     }, $key !== null);
 
     return c2pa_check_scan_in_order(
         $selections,
-        static function (int $ref) use ($once): void {
-            c2pa_check_upload_hook($ref, $once);
+        static function (int $ref) use ($once, $trust): void {
+            c2pa_check_upload_hook($ref, $once, $trust);
         },
         static fn (): float => microtime(true),
         c2pa_check_scan_budget(),

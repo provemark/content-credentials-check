@@ -393,13 +393,13 @@ final class LinkFingerprintTest extends TestCase
     }
 
     #[Test]
-    public function ac8WithAKeyTheCronScanAsksForThemLastAsAWholeCheck(): void
+    public function ac8WithAKeyTheCronScanAsksForThemSeventhAsAWholeCheck(): void
     {
         $GLOBALS['scramble_key'] = self::SCRAMBLE;
 
         c2pa_check_cron_scan(self::cronEnvironment(...));
 
-        self::assertCount(7, FakeResourceSpace::$queries);
+        self::assertCount(8, FakeResourceSpace::$queries); // SPEC-035 comes after it
         self::assertStringContainsString('p.link_key', FakeResourceSpace::$queries[6]['sql']);
         self::assertContains(self::key()['id'], FakeResourceSpace::$queries[6]['parameters']);
         self::assertCount(7, c2pa_check_cron_checks(true, static function (int $ref): void {
@@ -415,7 +415,7 @@ final class LinkFingerprintTest extends TestCase
 
         c2pa_check_cron_scan(self::cronEnvironment(...));
 
-        self::assertCount(6, FakeResourceSpace::$queries);
+        self::assertCount(7, FakeResourceSpace::$queries);
         foreach (FakeResourceSpace::$queries as $query) {
             self::assertStringNotContainsString('link_key', $query['sql']);
         }

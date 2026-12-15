@@ -103,9 +103,54 @@ function c2pa_check_trust_is_long(string $content, string $kind): bool
 }
 
 /**
+ * AC4, AC7, AC11: what the stored lists are to the verifier, and their
+ * identity together: '' for none; otherwise "s" when one is for signers, "t"
+ * when not, and a SHA-256 over the use and the SHA-256 of each, in whatever
+ * order. Each list is read by itself, so that it keeps its own use and
+ * dates. Null when one of them is not what was uploaded or is refused: then
+ * none may be used.
+ *
+ * @param list<array<array-key, mixed>> $rows kind, sha256, content of c2pa_check_trust
+ * @return array{settings: Provemark\C2paVerifier\Trust\TrustSettings|null, id: string}|null
+ */
+function c2pa_check_trust_settings(array $rows): ?array
+{
+    $sets = [];
+    foreach ($rows as $row) {
+        $kind = $row['kind'] ?? null;
+        $content = is_string($row['content'] ?? null) ? base64_decode($row['content'], true) : false;
+        if (
+            ($kind !== 'signers' && $kind !== 'timestamps') || $content === false
+            || hash('sha256', $content) !== ($row['sha256'] ?? null)
+        ) {
+            return null;
+        }
+        try {
+            $set = c2pa_check_trust_set($content, $kind, C2PA_CHECK_TRUST_CERTIFICATES);
+        } catch (Throwable) {
+            return null;
+        }
+        if ($set === null) {
+            return null;
+        }
+        $sets[$kind . ':' . $row['sha256']] = $set;
+    }
+    if ($sets === []) {
+        return ['settings' => null, 'id' => ''];
+    }
+    ksort($sets); // signers before timestamps
+    $names = implode("\n", array_keys($sets));
+    return [
+        'settings' => new Provemark\C2paVerifier\Trust\TrustSettings([], [], [], true, array_values($sets)),
+        'id' => (str_starts_with($names, 'signers:') ? 's' : 't') . hash('sha256', $names),
+    ];
+}
+
+/**
  * AC1, AC12: the section on the setup page: each list, a form to remove it,
  * and one to add another. $rows as c2pa_check_trust_rows() gives them; null:
- * they cannot be read. $tokenHtml is the hidden field with ResourceSpace's
+ * they cannot be read. AC11: not $usable, then files are checked without.
+ * $tokenHtml is the hidden field with ResourceSpace's
  * CSRF token; $outcome is what the address says about the last request.
  *
  * @param list<array<array-key, mixed>>|null $rows
@@ -118,6 +163,7 @@ function c2pa_check_render_trust(
     string $tokenHtml,
     mixed $outcome,
     int $now,
+    bool $usable = true,
 ): string {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e($lang[$key] ?? $key);
@@ -129,6 +175,10 @@ function c2pa_check_render_trust(
     }
     if ($rows === null) {
         return $html . '<p data-c2pa-trust-unreadable><strong>' . $t('c2pa_check_trust_unreadable') . '</strong></p>';
+    }
+
+    if (!$usable) {
+        $html .= '<p data-c2pa-trust-unusable><strong>' . $t('c2pa_check_trust_unusable') . '</strong></p>';
     }
 
     $form = '<form method="post" action="' . $e($action) . '"';

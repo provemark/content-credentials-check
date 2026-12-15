@@ -27,6 +27,27 @@ function c2pa_check_trust_rows(): ?array
 }
 
 /**
+ * AC4, AC11: the trust lists as every check uses them, with their identity.
+ * Not ok: they cannot be read or used, and a check goes on without any.
+ * Never throws. The verifier must be loaded.
+ *
+ * @return array{settings: Provemark\C2paVerifier\Trust\TrustSettings|null, id: string, ok: bool}
+ */
+function c2pa_check_trust_used(): array
+{
+    require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/trust.php';
+
+    try {
+        $rows = array_filter(c2pa_check_query('SELECT kind, sha256, content FROM c2pa_check_trust'), 'is_array');
+        $used = c2pa_check_trust_settings(array_values($rows));
+    } catch (Throwable) {
+        $used = null;
+    }
+    return $used === null ? ['settings' => null, 'id' => '', 'ok' => false] : $used + ['ok' => true];
+}
+
+/**
  * Does what a form in the section asks for. ResourceSpace has already
  * refused a POST without its CSRF token (include/authenticate.php).
  *

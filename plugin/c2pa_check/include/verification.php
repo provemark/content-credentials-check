@@ -42,6 +42,7 @@ declare(strict_types=1);
  *     link_values?: list<array{kind: string, value: string}>} $verify
  * @param callable(int, array<string, string|int|null>): void $store      replace the row for this resource
  * @param callable(): string|null                           $now          'Y-m-d H:i:s'
+ * @param string $trustLists SPEC-035: the identity of the trust lists that $verify uses; '' without
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
@@ -58,6 +59,7 @@ function c2pa_check_verify_resource(
     callable $verify,
     callable $store,
     ?callable $now = null,
+    string $trustLists = '',
 ): ?array {
     $now ??= static fn (): string => date('Y-m-d H:i:s');
 
@@ -85,6 +87,8 @@ function c2pa_check_verify_resource(
         // SPEC-016: null is not read yet; '' is read, and there is none
         'signer_organization' => null,
         'signer_name' => null,
+        // SPEC-035: null is not checked; '' is checked without trust lists
+        'trust_lists' => null,
     ];
 
     $path = $originalPath($ref);
@@ -142,6 +146,7 @@ function c2pa_check_verify_resource(
         'signed_at' => $timestampStatus === 'none' ? null : ($summary['signed_at'] ?? null),
         'signer_organization' => c2pa_check_clean_name($summary['signer_organization'] ?? null),
         'signer_name' => c2pa_check_clean_name($summary['signer_name'] ?? null),
+        'trust_lists' => $trustLists,
     ]));
 
     return in_array($status, ['trusted', 'valid', 'expired', 'invalid', 'none'], true) ? $summary : null;
@@ -354,7 +359,8 @@ function c2pa_check_signed_at(string $timestampStatus, mixed $time): ?string
 }
 
 /**
- * Verifies a stream with the installed verifier, without trust settings, and
+ * Verifies a stream with the installed verifier, with $settings (SPEC-035;
+ * null: without trust settings), and
  * keeps only what SPEC-002 stores: format, manifest presence, state, and the
  * active manifest's failure codes with their URIs (no explanations); and
  * the signer's organisation and name (SPEC-016).
@@ -368,9 +374,10 @@ function c2pa_check_signed_at(string $timestampStatus, mixed $time): ?string
  *     manifest_findings: list<array{category: string, where: string, item: string}>,
  *     link_values: list<array{kind: string, value: string}>}
  */
-function c2pa_check_verify_stream($stream): array
+function c2pa_check_verify_stream($stream, ?Provemark\C2paVerifier\Trust\TrustSettings $settings = null): array
 {
-    return c2pa_check_verification_summary((new Provemark\C2paVerifier\Verifier\Verifier())->verify($stream));
+    $verifier = new Provemark\C2paVerifier\Verifier\Verifier();
+    return c2pa_check_verification_summary($verifier->verify($stream, $settings));
 }
 
 /**

@@ -517,3 +517,9 @@ $lang['c2pa_check_trust_outcome_key'] = 'Dit bestand bevat een privésleutel. He
     . 'Gebruik alleen certificaten.';
 $lang['c2pa_check_trust_outcome_there'] = 'Deze lijst is er al voor dit gebruik.';
 $lang['c2pa_check_trust_outcome_failed'] = 'Dat is niet gelukt. Er is niets veranderd.';
+// AC7, AC11
+$lang['c2pa_check_scan_trust_outdated'] = 'Nog opnieuw te controleren met de huidige vertrouwenslijsten: %n.';
+$lang['c2pa_check_scan_trust_outdated_unknown'] = 'Het aantal bronnen dat nog opnieuw moet worden gecontroleerd met de '
+    . 'huidige vertrouwenslijsten, kon niet worden gelezen.';
+$lang['c2pa_check_trust_unusable'] = 'De vertrouwenslijsten kunnen niet worden gebruikt. Bestanden worden zonder '
+    . 'lijst gecontroleerd. Verwijder de lijsten en voeg ze opnieuw toe.';

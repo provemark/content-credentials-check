@@ -84,6 +84,10 @@ $c2pa_check_outdated = $c2pa_check_version === null ? 0 : c2pa_check_scan_outdat
 $c2pa_check_exiftool = c2pa_check_installed_exiftool_version($c2pa_check_result);
 $c2pa_check_exiftool_outdated = $c2pa_check_version === null || $c2pa_check_exiftool === null
     ? 0 : c2pa_check_scan_exiftool_outdated_count($c2pa_check_exiftool);
+// SPEC-035 AC7, AC11: while the lists cannot be used nothing is checked again for them
+$c2pa_check_lists = $c2pa_check_version === null ? null : c2pa_check_trust_used();
+$c2pa_check_trust_outdated = ($c2pa_check_lists['ok'] ?? false)
+    ? c2pa_check_scan_trust_outdated_count($c2pa_check_lists['id']) : 0;
 $c2pa_check_base = is_string($GLOBALS['baseurl_short'] ?? null) ? $GLOBALS['baseurl_short'] : '/';
 
 $c2pa_check_form = '';
@@ -115,7 +119,8 @@ if ($c2pa_check_active) {
         $c2pa_check_base . 'plugins/c2pa_check/pages/trust.php',
         (string) ob_get_clean(),
         $_GET['c2pa_check_trust'] ?? null,
-        time()
+        time(),
+        $c2pa_check_lists['ok'] ?? true
     );
 }
 
@@ -133,7 +138,8 @@ echo '<div class="BasicsBox">'
         $c2pa_check_lang,
         $c2pa_check_base . 'plugins/c2pa_check/pages/report.php',
         $c2pa_check_outdated,
-        $c2pa_check_exiftool_outdated
+        $c2pa_check_exiftool_outdated,
+        $c2pa_check_trust_outdated
     )
     // SPEC-032 AC9
     . c2pa_check_render_officer_link($c2pa_check_base . 'plugins/c2pa_check/pages/officer.php', null, $c2pa_check_lang)

@@ -26,6 +26,7 @@ replaces all of them together.
 | `images/J-signed-people-places.jpg` | yes | fictitious name of a person in the picture (also as a named area), rights owner, street, city, country, and coordinates in the IPTC location fields | `cawg.metadata` with the same kinds of data (SPEC-017) |
 | `images/K-signed-earlier-signer.jpg` | yes | nothing | `c2pa.opened` with a parent as ingredient (its thumbnail), and the parent's manifest: title `K-parent.jpg`, signed by the person signer below, `c2pa.created` and `c2pa.edited` with the description `Retouched for Test Person (fictitious)` (SPEC-028) |
 | `images/L-signed-redacted-thumbnail.jpg` | yes | nothing (the left half of the base image) | `c2pa.opened` with I as parent ingredient, and a `c2pa.redacted` action (reason `c2pa.PII.present`); the claim's `redacted_assertions` names the ingredient thumbnail in I's manifest, which is gone; I's manifest and its parent's are carried along (SPEC-028) |
+| `images/M-signed-expired-timestamp.jpg` | yes, signer certificate expired, time-stamped while it was valid | nothing | `c2pa.created` action |
 
 Fictitious values:
 
@@ -50,6 +51,13 @@ window and then waits until it has passed (about a minute).
 K's parent's signer: `CN=Test Person (fictitious) - TEST, not trusted`, the
 same key and CA (`certs/test-person-signer-chain.pem`): a certificate that
 names a (fictitious) person.
+
+M (SPEC-035) is made by `make-timestamp-fixture.sh` and not by
+`make-fixtures.sh`. Its signer, `CN=TEST Expired Signer for M - not trusted`,
+has a root of its own (`certs/test-m-root-ca.pem`). The time-stamp comes from
+a test authority that runs on the computer that makes the file, only while
+the script runs; its root is `certs/test-timestamp-root-ca.pem`. Never add
+either to a trust list outside tests.
 
 ## Measured (2026-12-08)
 
@@ -84,3 +92,13 @@ Python block) before ExifTool adds the thumbnails.
 Note for the plugin: for a file without a manifest the verifier reports
 `validation_state: Invalid` with `has_manifest: false`. "No Content
 Credentials" must be read from `has_manifest`, not from `validation_state`.
+
+M, measured 2026-12-15 with c2patool 0.29.0, OpenSSL 4.1.0 and the bundled
+verifier v0.13.0:
+
+| Trust lists | Verifier | Failure codes |
+|---|---|---|
+| none, or the signer's root only | `Invalid` | `signingCredential.expired`, `signingCredential.untrusted` |
+| the time-stamp's root for time-stamps | `Valid` | `signingCredential.untrusted` |
+| both, each for its own use | `Trusted` | — |
+| both, the wrong way round | `Invalid` | `signingCredential.expired`, `signingCredential.untrusted` |

@@ -125,6 +125,7 @@ final class VerificationTest extends TestCase
             // SPEC-016: a summary without a signer records that there is none
             'signer_organization' => '',
             'signer_name' => '',
+            'trust_lists' => '', // SPEC-035: checked without
         ], $this->onlyRow());
     }
 

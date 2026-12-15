@@ -4056,3 +4056,27 @@ README are where the disclosure lives.
   certificate of a signer itself is also accepted as a list: the verifier
   allows it, and it then vouches for that signer only.
 - Decided by Maurice: approved step 1 and its texts.
+
+## 2026-12-15 — SPEC-035 step 2: checking with the trust lists
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-035.
+- Produced: every check on upload and by cron uses the trust lists, and stores
+  which; after a change cron checks the resources with Content Credentials
+  again, once; the setup page counts them. Fixture M, a signed file with an
+  expired certificate and a time-stamp from a test authority of our own, with
+  the script that makes it.
+- Measured: M is expired without lists, valid with the time-stamp's authority
+  and trusted with the signer's too; the wrong way round it stays expired. So
+  AC6 is tested on a real file, which the spec left open. 27 unit tests, 24 of
+  the first 25 failing first. In the development ResourceSpace, with uploads
+  and cron: verdicts follow the lists both ways, a second run checks nothing
+  again, a file without Content Credentials is left alone, a mark as reviewed
+  stays, and with a damaged list nothing is trusted and uploading goes on. 15
+  mutations, all caught. Twelve older tests counted columns or cron's
+  selections, and got one more.
+- Reasoned: checking a large library again takes as long as after a verifier
+  update; it was not timed here. A verdict "trusted" from before a list was
+  damaged stays until the list is replaced.
+- Decided by Maurice: approved step 2 and its two texts. A third, for when
+  the number cannot be read, follows the wording of its neighbours.

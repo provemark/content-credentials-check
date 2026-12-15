@@ -495,3 +495,10 @@ $lang['c2pa_check_trust_outcome_many'] = 'There are more than 256 certificates i
 $lang['c2pa_check_trust_outcome_key'] = 'This file holds a private key. It has not been kept. Use certificates only.';
 $lang['c2pa_check_trust_outcome_there'] = 'This list is already there for this use.';
 $lang['c2pa_check_trust_outcome_failed'] = 'That did not work. Nothing has changed.';
+// AC7, AC11
+$lang['c2pa_check_scan_trust_outdated'] = 'Still to be checked again with the '
+    . 'current trust lists: %n.';
+$lang['c2pa_check_scan_trust_outdated_unknown'] = 'The number of resources still to be checked again '
+    . 'with the current trust lists could not be read.';
+$lang['c2pa_check_trust_unusable'] = 'The trust lists cannot be used. Files are checked without a list. '
+    . 'Remove the lists and add them again.';

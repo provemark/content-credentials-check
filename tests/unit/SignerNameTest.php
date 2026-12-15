@@ -225,9 +225,9 @@ final class SignerNameTest extends TestCase
     }
 
     #[Test]
-    public function ac5TheCronScanAsksForThemLast(): void
+    public function ac5TheCronScanAsksForThemAfterTheRules(): void
     {
-        foreach (['13.55' => 6, '' => 5] as $exiftool => $count) {
+        foreach (['13.55' => 7, '' => 6] as $exiftool => $count) {
             FakeResourceSpace::reset('');
             c2pa_check_cron_scan(static fn (): array => ['operational' => true, 'checks' => [
                 ['id' => 'verifier', 'ok' => true, 'reason' => 'ok', 'value' => '0.13.0'],
@@ -235,7 +235,7 @@ final class SignerNameTest extends TestCase
             ]]);
 
             self::assertCount($count, FakeResourceSpace::$queries);
-            self::assertStringContainsString('v.signer_name IS NULL', FakeResourceSpace::$queries[$count - 1]['sql']);
+            self::assertStringContainsString('v.signer_name IS NULL', FakeResourceSpace::$queries[$count - 2]['sql']);
         }
     }
 
