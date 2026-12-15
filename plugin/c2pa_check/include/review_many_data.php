@@ -48,18 +48,12 @@ function c2pa_check_review_many_post(bool $active, mixed $method, array $post, m
             return ['outcome' => 'done', 'at' => $at, 'marked' => $marked, 'refused' => $refused];
         };
     } elseif ($action === 'undo') {
-        $at = $post['at'] ?? null;
-        $marked = $post['marked'] ?? null;
-        $date = is_string($at) ? DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $at) : false;
-        if (
-            !is_string($at) || $date === false || $date->format('Y-m-d H:i:s') !== $at
-            || !is_string($marked) || preg_match('/\A[1-9][0-9]{0,2}\z/', $marked) !== 1
-            || (int) $marked > C2PA_CHECK_REVIEW_MANY
-        ) {
+        $go = c2pa_check_review_many_go($post['at'] ?? null, $post['marked'] ?? null);
+        if ($go === null) {
             return null;
         }
-        $work = static fn (): array => ['outcome' => 'undone', 'at' => $at, 'refused' => [],
-            'marked' => c2pa_check_review_many_undo((int) $userRef, $at, (int) $marked)];
+        $work = static fn (): array => ['outcome' => 'undone', 'at' => $go[0], 'refused' => [],
+            'marked' => c2pa_check_review_many_undo((int) $userRef, $go[0], $go[1])];
     } else {
         return null;
     }
@@ -151,10 +145,11 @@ function c2pa_check_review_many_store(array $ticked, int $user, string $at): arr
  */
 function c2pa_check_review_many_undo(int $user, string $at, int $together): int
 {
-    $where = ' WHERE reviewed_by = ? AND reviewed_at = ? AND together = ?';
-    $parameters = ['i', $user, 's', $at, 'i', $together];
-    $count = count(c2pa_check_query('SELECT resource FROM c2pa_check_review' . $where, $parameters));
-    c2pa_check_query('DELETE FROM c2pa_check_review' . $where, $parameters);
+    $count = c2pa_check_review_many_count($user, $at, $together);
+    c2pa_check_query(
+        'DELETE FROM c2pa_check_review WHERE reviewed_by = ? AND reviewed_at = ? AND together = ?',
+        ['i', $user, 's', $at, 'i', $together]
+    );
     return $count;
 }
 
@@ -167,24 +162,270 @@ function c2pa_check_review_many_undo(int $user, string $at, int $together): int
  */
 function c2pa_check_review_many_groups(?int $collection, string $profile): ?array
 {
-    require_once __DIR__ . '/report.php';
-    require_once __DIR__ . '/report_data.php';
     require_once __DIR__ . '/review_many.php';
 
     $groups = [];
-    $report = c2pa_check_report_stream(
+    $read = c2pa_check_review_many_stream(
+        $collection,
+        $profile,
+        static function (array $item) use (&$groups): void {
+            $groups = c2pa_check_review_groups_add($groups, $item);
+        }
+    );
+    return $read ? c2pa_check_review_groups_sorted($groups) : null;
+}
+
+/**
+ * AC2: one group of c2pa_check_review_many_groups(), and at most a hundred of
+ * its resources with a number above $after, the lowest first; from the
+ * beginning when there are none above it. 'next' is the number to go on
+ * after, when there are more. 'left_out' counts those of this hundred that
+ * the administrator may not open. 'token' null: the resource cannot be
+ * marked (SPEC-022), because it is not known which file was checked, or it
+ * has changed while this was read.
+ *
+ * Null: there is no such group (AC5). False: it could not be read (AC6).
+ *
+ * @return array{
+ *     group: array{id: string, kinds: list<string>, verdict: string, map: bool, level: string|null, count: int},
+ *     items: list<array{ref: int, verdict: string, places: array<string, list<string>>, token: string|null,
+ *         title: string, preview: string}>,
+ *     next: int|null,
+ *     left_out: int
+ * }|false|null
+ */
+function c2pa_check_review_many_group(?int $collection, string $profile, string $id, int $after): array|false|null
+{
+    require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/report.php';
+    require_once __DIR__ . '/review_many.php';
+
+    $groups = [];
+    $first = [];  // of the whole group
+    $above = [];  // above $after; one more than a page, to know whether there is a next
+    $read = c2pa_check_review_many_stream(
+        $collection,
+        $profile,
+        static function (array $item) use (&$groups, &$first, &$above, $id, $after): void {
+            if (c2pa_check_review_group($item)['id'] !== $id) {
+                return;
+            }
+            $groups = c2pa_check_review_groups_add($groups, $item);
+            if (count($first) <= C2PA_CHECK_REVIEW_MANY) {
+                $first[] = $item;
+            }
+            if ($item['ref'] > $after && count($above) <= C2PA_CHECK_REVIEW_MANY) {
+                $above[] = $item;
+            }
+        }
+    );
+    $found = $above === [] ? $first : $above;
+    $page = array_slice($found, 0, C2PA_CHECK_REVIEW_MANY);
+    if (!$read || $groups === [] || $page === []) {
+        return $read ? null : false;
+    }
+    try {
+        $items = c2pa_check_with_exceptions(static fn (): array => c2pa_check_review_many_items($page));
+    } catch (Throwable) {
+        return false;
+    }
+    return [
+        'group' => array_values($groups)[0],
+        'items' => $items,
+        'next' => count($found) > count($page) ? $page[count($page) - 1]['ref'] : null,
+        'left_out' => count($page) - count($items),
+    ];
+}
+
+/**
+ * Gives every resource to review to $onListed, read as the report reads
+ * them. False when the results or the marks cannot be read.
+ *
+ * @param callable(array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
+ *     checked_at: string, level?: string|null, reviewed_at?: string}): void $onListed
+ */
+function c2pa_check_review_many_stream(?int $collection, string $profile, callable $onListed): bool
+{
+    require_once __DIR__ . '/report.php';
+    require_once __DIR__ . '/report_data.php';
+
+    return c2pa_check_report_stream(
         static function (int $after, int $limit) use ($collection): ?array {
             $rows = c2pa_check_report_rows_page($after, $limit, $collection);
             return $rows === null ? null : c2pa_check_report_rows_marked($rows);
         },
         1000,
         0,
-        static function (array $item) use (&$groups): void {
-            $groups = c2pa_check_review_groups_add($groups, $item);
-        },
+        $onListed,
         $profile,
         null,
         'open'
+    ) !== null;
+}
+
+/**
+ * What the page shows of each of $found that may be opened. Throws when the
+ * database refuses.
+ *
+ * @param non-empty-list<array{ref: int, verdict: string, places: array<string, list<string>>, map: bool, ...}> $found
+ * @return list<array{ref: int, verdict: string, places: array<string, list<string>>, token: string|null,
+ *     title: string, preview: string}>
+ */
+function c2pa_check_review_many_items(array $found): array
+{
+    require_once __DIR__ . '/review.php';
+    require_once __DIR__ . '/review_data.php';
+
+    $refs = array_column($found, 'ref');
+    $states = [];
+    foreach (c2pa_check_review_rows($refs) as $row) {
+        if (is_array($row) && is_numeric($row['ref'] ?? null)) {
+            $states[(int) $row['ref']] = c2pa_check_review_state($row);
+        }
+    }
+    $previews = [];
+    $parameters = [];
+    foreach ($refs as $ref) {
+        array_push($parameters, 'i', $ref);
+    }
+    $rows = c2pa_check_query(
+        'SELECT ref, has_image, preview_extension FROM resource WHERE ref IN ('
+            . implode(', ', array_fill(0, count($refs), '?')) . ')',
+        $parameters
     );
-    return $report === null ? null : c2pa_check_review_groups_sorted($groups);
+    foreach ($rows as $row) {
+        $hasImage = is_array($row) && is_numeric($row['has_image'] ?? null) && (int) $row['has_image'] !== 0;
+        if ($hasImage && is_numeric($row['ref'] ?? null)) {
+            $extension = $row['preview_extension'] ?? null;
+            $previews[(int) $row['ref']] = is_string($extension) && $extension !== '' ? $extension : 'jpg';
+        }
+    }
+
+    $items = [];
+    foreach ($found as $item) {
+        $ref = $item['ref'];
+        if (!in_array(get_resource_access($ref), [0, 1, '0', '1'], true)) {
+            continue;
+        }
+        $state = $states[$ref] ?? null;
+        // the token stands for what is shown here, and for nothing read later
+        $same = $state !== null && $state['verdict'] === $item['verdict'] && $state['map_copied'] === $item['map']
+            && $state['places'] === c2pa_check_report_places_text($item['places']);
+        $field = $GLOBALS['view_title_field'] ?? null;
+        $title = is_numeric($field) ? get_data_by_field($ref, (int) $field) : '';
+        $items[] = [
+            'ref' => $ref,
+            'verdict' => $item['verdict'],
+            'places' => $item['places'],
+            'token' => $same ? c2pa_check_review_token($state) : null,
+            'title' => is_string($title) ? i18n_get_translated($title) : '',
+            'preview' => isset($previews[$ref]) ? get_resource_path($ref, false, 'thm', false, $previews[$ref]) : '',
+        ];
+    }
+    return $items;
+}
+
+/**
+ * The place on the page that the form came from, with what became of it, as
+ * the query of an address. Null when it is not a place: then the form is
+ * refused before anything is done (AC5).
+ *
+ * @param array<array-key, mixed> $post
+ * @param array{outcome: string, at: string, marked: int, refused: list<int>}|null $result
+ */
+function c2pa_check_review_many_query(array $post, ?array $result = null): ?string
+{
+    $patterns = ['collection' => '/\A[1-9][0-9]{0,9}\z/', 'group' => '/\A[0-9a-f]{16}\z/',
+        'after' => '/\A(0|[1-9][0-9]{0,9})\z/'];
+    $query = [];
+    foreach ($patterns as $name => $pattern) {
+        if ($name === 'collection' && !array_key_exists($name, $post)) {
+            continue;
+        }
+        $value = $post[$name] ?? null;
+        if (!is_string($value) || preg_match($pattern, $value) !== 1) {
+            return null;
+        }
+        if ($name !== 'after' || $value !== '0') {
+            $query[$name] = $value;
+        }
+    }
+    if ($result !== null && $result['outcome'] === 'done') {
+        if ($result['marked'] > 0) {
+            $query += ['at' => $result['at'], 'marked' => (string) $result['marked']];
+        }
+        if ($result['refused'] !== []) {
+            $query['refused'] = implode(',', $result['refused']);
+        }
+    } elseif ($result !== null && $result['outcome'] === 'undone') {
+        $query['undone'] = (string) $result['marked'];
+    } elseif ($result !== null) {
+        $query['result'] = $result['outcome'];
+    }
+    return http_build_query($query);
+}
+
+/**
+ * What the page has to say about the last go, from its address. The marks of
+ * that go are looked up ('marked': how many of them are still there): an address alone does not make the page say that
+ * something was marked.
+ *
+ * @param array<array-key, mixed> $get
+ * @return array{at: string, together: int, marked: int, refused: list<int>, undone: int|null, result: string}
+ */
+function c2pa_check_review_many_message(array $get, mixed $user): array
+{
+    require_once __DIR__ . '/database.php';
+
+    $message = ['at' => '', 'together' => 0, 'marked' => 0, 'refused' => [], 'undone' => null, 'result' => ''];
+    $go = c2pa_check_review_many_go($get['at'] ?? null, $get['marked'] ?? null);
+    if ($go !== null && is_numeric($user)) {
+        try {
+            $count = c2pa_check_review_many_count((int) $user, $go[0], $go[1]);
+            $message = ['at' => $go[0], 'together' => $go[1], 'marked' => $count] + $message;
+        } catch (Throwable) {
+            // then it is not said
+        }
+    }
+    $refused = $get['refused'] ?? null;
+    if (is_string($refused) && preg_match('/\A[1-9][0-9]{0,9}(,[1-9][0-9]{0,9}){0,99}\z/', $refused) === 1) {
+        $message['refused'] = array_map(intval(...), explode(',', $refused));
+    }
+    $undone = $get['undone'] ?? null;
+    if (is_string($undone) && preg_match('/\A[0-9]{1,3}\z/', $undone) === 1) {
+        $message['undone'] = (int) $undone;
+    }
+    $result = $get['result'] ?? null;
+    if ($result === 'nothing' || $result === 'failed') {
+        $message['result'] = $result;
+    }
+    return $message;
+}
+
+/**
+ * The time and the number of a go, as the form or the address has them.
+ * Null when they are not.
+ *
+ * @return array{string, int}|null
+ */
+function c2pa_check_review_many_go(mixed $at, mixed $marked): ?array
+{
+    $date = is_string($at) ? DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $at) : false;
+    if (
+        !is_string($at) || $date === false || $date->format('Y-m-d H:i:s') !== $at
+        || !is_string($marked) || preg_match('/\A[1-9][0-9]{0,2}\z/', $marked) !== 1
+        || (int) $marked > C2PA_CHECK_REVIEW_MANY
+    ) {
+        return null;
+    }
+    return [$at, (int) $marked];
+}
+
+/** How many marks of a go are still there. Throws when the database refuses. */
+function c2pa_check_review_many_count(int $user, string $at, int $together): int
+{
+    return count(c2pa_check_query(
+        'SELECT resource FROM c2pa_check_review WHERE reviewed_by = ? AND reviewed_at = ? AND together = ?',
+        ['i', $user, 's', $at, 'i', $together]
+    ));
 }

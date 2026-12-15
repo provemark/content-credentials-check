@@ -132,6 +132,17 @@ function get_resource_path(
 }
 
 /**
+ * include/resource_functions.php line 7729.
+ *
+ * @param int|string|null $resource
+ * @param int|string      $field
+ * @return string|array<mixed>
+ */
+function get_data_by_field($resource, $field, bool $flatten = true)
+{
+}
+
+/**
  * include/plugin_functions.php line 320: saves the settings of a plugin.
  *
  * @param string               $plugin_name

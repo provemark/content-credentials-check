@@ -462,3 +462,17 @@ $lang['c2pa_check_link_does'] = 'Met Koppelen aan het origineel verwijst een ond
 $lang['c2pa_check_many_title'] = 'Samen beoordelen';
 $lang['c2pa_check_many_note'] = 'Bronnen met dezelfde soorten gegevens, hoogstens 100 tegelijk. '
     . 'Bekijk elke bron voordat u die aanvinkt.';
+$lang['c2pa_check_many_tick_all'] = 'Alles op deze pagina aanvinken';
+$lang['c2pa_check_many_mark'] = 'Aangevinkte bronnen markeren als beoordeeld';
+$lang['c2pa_check_many_download'] = 'Daarna kunnen gebruikers deze originelen downloaden zoals ze zijn, '
+    . 'met de gegevens erin.';
+$lang['c2pa_check_many_marked'] = '%n gemarkeerd als beoordeeld.';
+$lang['c2pa_check_many_refused'] = '%n niet gemarkeerd, omdat ze zijn gewijzigd sinds u de pagina opende:';
+$lang['c2pa_check_many_nothing'] = 'Er was niets aangevinkt.';
+$lang['c2pa_check_many_undo'] = 'Deze markeringen weghalen';
+$lang['c2pa_check_many_undone'] = '%n markeringen weggehaald.';
+$lang['c2pa_check_many_next'] = 'Volgende 100';
+$lang['c2pa_check_many_groups'] = 'Alle groepen';
+$lang['c2pa_check_many_left_out'] = '%n niet getoond, omdat u ze niet mag openen.';
+$lang['c2pa_check_many_no_preview'] = 'Geen voorbeeld';
+$lang['c2pa_check_many_empty'] = 'In deze groep is niets meer te beoordelen.';

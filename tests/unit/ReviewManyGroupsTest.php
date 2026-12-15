@@ -178,20 +178,24 @@ final class ReviewManyGroupsTest extends TestCase
             self::row(2, [], 'invalid'),
             self::row(3, [], 'invalid'),
         ];
-        $html = c2pa_check_render_review_groups(c2pa_check_review_many_groups(null, 'general'), self::lang());
+        $groups = c2pa_check_review_many_groups(null, 'general');
+        $html = c2pa_check_render_review_groups($groups, self::lang(), '/p?group=');
 
         self::assertStringContainsString('<strong data-count="many-total">3</strong>', $html);
+        $ids = array_column($groups ?? [], 'id');
         self::assertStringContainsString('data-kinds="location+person_name" data-verdict="" data-map="yes">'
             . '<td><span class="c2pa-check-level" data-c2pa-level="high">High</span></td>'
-            . '<td>GPS location<br>Name of a person</td><td></td><td>yes</td><td>1</td></tr>', $html);
+            . '<td><a href="/p?group=' . $ids[0] . '">GPS location<br>Name of a person</a></td><td></td>'
+            . '<td>yes</td><td>1</td></tr>', $html);
         self::assertStringContainsString('data-kinds="" data-verdict="invalid" data-map="no">'
-            . '<td></td><td></td><td>Do not verify</td><td>no</td><td>2</td></tr>', $html);
+            . '<td></td><td></td><td><a href="/p?group=' . $ids[1] . '">Do not verify</a></td>'
+            . '<td>no</td><td>2</td></tr>', $html);
     }
 
     #[Test]
     public function ac1NothingToReview(): void
     {
-        $html = c2pa_check_render_review_groups([], self::lang());
+        $html = c2pa_check_render_review_groups([], self::lang(), '/p?group=');
         self::assertStringContainsString('data-count="many-total">0<', $html);
         self::assertStringContainsString('No resource needs attention.', $html);
         self::assertStringNotContainsString('<table', $html);
@@ -207,7 +211,7 @@ final class ReviewManyGroupsTest extends TestCase
             FakeResourceSpace::$queryThrowsFor = $query;
             self::assertNull(self::numbers($rows), $query);
         }
-        $html = c2pa_check_render_review_groups(null, self::lang());
+        $html = c2pa_check_render_review_groups(null, self::lang(), '/p?group=');
         self::assertStringContainsString('data-c2pa-many="unreadable"', $html);
         self::assertStringContainsString('The stored results could not be read.', $html);
         self::assertStringNotContainsString('many-total', $html);

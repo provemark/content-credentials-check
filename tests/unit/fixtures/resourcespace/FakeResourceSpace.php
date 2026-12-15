@@ -61,6 +61,9 @@ final class FakeResourceSpace
     /** SPEC-022: whether get_resource_access() fails */
     public static bool $accessThrows = false;
 
+    /** @var array<int, string> SPEC-033: the titles that get_data_by_field() returns */
+    public static array $titles = [];
+
     /** @var array<int, array{name: string|null, readable: bool}> SPEC-020: the collections */
     public static array $collections = [];
 
@@ -79,6 +82,7 @@ final class FakeResourceSpace
         self::$tempDir = sys_get_temp_dir();
         self::$selectRows = [];
         self::$collections = [];
+        self::$titles = [];
         self::$reviewRows = [];
         self::$access = 0;
         self::$accessThrows = false;

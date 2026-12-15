@@ -65,14 +65,15 @@ function c2pa_check_review_groups_sorted(array $groups): array
 }
 
 /**
- * AC1: the list of groups. Null: the results or the marks could not be read
- * (AC6).
+ * AC1: the list of groups, each a link to its resources. Null: the results
+ * or the marks could not be read (AC6).
  *
  * @param list<array{id: string, kinds: list<string>, verdict: string, map: bool, level: string|null,
  *     count: int}>|null $groups
  * @param array<array-key, mixed> $lang
+ * @param string $groupUrl the address of a group, up to its id
  */
-function c2pa_check_render_review_groups(?array $groups, array $lang): string
+function c2pa_check_render_review_groups(?array $groups, array $lang, string $groupUrl): string
 {
     $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
@@ -80,28 +81,199 @@ function c2pa_check_render_review_groups(?array $groups, array $lang): string
     if ($groups === null) {
         return '<p role="alert" data-c2pa-many="unreadable">' . $t('c2pa_check_officer_unreadable') . '</p>';
     }
-    $total = array_sum(array_column($groups, 'count'));
-    $html = '<p data-c2pa-many="groups">' . $t('c2pa_check_many_note') . '</p>'
-        . '<p>' . $t('c2pa_check_review_open') . ': <strong data-count="many-total">' . $total . '</strong></p>';
-    if ($groups === []) {
-        return $html . '<p>' . $t('c2pa_check_report_nothing') . '</p>';
-    }
-    $html .= '<table class="InfoTable"><tr><th>' . $t('c2pa_check_report_col_level') . '</th><th>'
+    return '<p data-c2pa-many="groups">' . $t('c2pa_check_many_note') . '</p>'
+        . '<p>' . $t('c2pa_check_review_open') . ': <strong data-count="many-total">'
+        . array_sum(array_column($groups, 'count')) . '</strong></p>'
+        . ($groups === [] ? '<p>' . $t('c2pa_check_report_nothing') . '</p>'
+            : c2pa_check_review_groups_table($groups, $lang, $groupUrl));
+}
+
+/**
+ * The table of groups. With $groupUrl each is a link: its kinds, or its
+ * verdict when there are none.
+ *
+ * @param non-empty-list<array{id: string, kinds: list<string>, verdict: string, map: bool, level: string|null,
+ *     count: int}> $groups
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_review_groups_table(array $groups, array $lang, ?string $groupUrl = null): string
+{
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
+
+    $html = '<table class="InfoTable"><tr><th>' . $t('c2pa_check_report_col_level') . '</th><th>'
         . $t('c2pa_check_privacy_title') . '</th><th>' . $t('c2pa_check_report_col_verdict') . '</th><th>'
         . $t('c2pa_check_report_col_map') . '</th><th>' . $t('c2pa_check_report_in_scope') . '</th></tr>';
     foreach ($groups as $group) {
         $level = $group['level'] ?? '';
+        $link = static fn (string $text): string => $groupUrl === null ? $text
+            : '<a href="' . $e($groupUrl . $group['id']) . '">' . $text . '</a>';
+        $kinds = implode('<br>', array_map(
+            static fn (string $kind): string => $t('c2pa_check_category_' . $kind),
+            $group['kinds']
+        ));
+        $verdict = $group['verdict'] === '' ? '' : $t('c2pa_check_report_verdict_' . $group['verdict']);
         $html .= '<tr data-c2pa-group="' . $e($group['id']) . '" data-kinds="' . $e(implode('+', $group['kinds']))
             . '" data-verdict="' . $e($group['verdict']) . '" data-map="' . ($group['map'] ? 'yes' : 'no') . '">'
             . '<td>' . ($level === '' ? '' : '<span class="c2pa-check-level" data-c2pa-level="' . $e($level) . '">'
                 . $t('c2pa_check_level_' . $level) . '</span>') . '</td>'
-            . '<td>' . implode('<br>', array_map(
-                static fn (string $kind): string => $t('c2pa_check_category_' . $kind),
-                $group['kinds']
-            )) . '</td>'
-            . '<td>' . ($group['verdict'] === '' ? '' : $t('c2pa_check_report_verdict_' . $group['verdict'])) . '</td>'
+            . '<td>' . ($kinds === '' ? '' : $link($kinds)) . '</td>'
+            . '<td>' . ($kinds === '' ? $link($verdict) : $verdict) . '</td>'
             . '<td>' . $t($group['map'] ? 'c2pa_check_report_yes' : 'c2pa_check_report_no') . '</td>'
             . '<td>' . $group['count'] . '</td></tr>';
     }
     return $html . '</table>';
+}
+
+/**
+ * AC2: the page of one group: what the group is, its resources with a box
+ * for each that can be marked, and the form.
+ *
+ * @param array{
+ *     group: array{id: string, kinds: list<string>, verdict: string, map: bool, level: string|null, count: int},
+ *     items: list<array{ref: int, verdict: string, places: array<string, list<string>>, token: string|null,
+ *         title: string, preview: string}>,
+ *     next: int|null,
+ *     left_out: int
+ * } $view as c2pa_check_review_many_group() gives it
+ * @param array{collection: int|null, after: int, mode: string} $place mode: the download setting (SPEC-026)
+ * @param array{page: string, view: string} $urls this page, and a resource's page up to its number
+ * @param string $tokenHtml ResourceSpace's CSRF token, as HTML
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_review_many(
+    array $view,
+    array $place,
+    array $urls,
+    string $tokenHtml,
+    array $lang,
+): string {
+    require_once __DIR__ . '/levels.php';
+
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
+    $group = $view['group'];
+    $fields = ($place['collection'] === null ? [] : ['collection' => (string) $place['collection']])
+        + ['group' => $group['id'], 'after' => (string) $place['after']];
+
+    $cards = '';
+    $boxes = 0;
+    foreach ($view['items'] as $item) {
+        $ref = (string) $item['ref'];
+        $lines = '';
+        foreach ($item['places'] as $kind => $where) {
+            $lines .= '<span>' . $t('c2pa_check_category_' . $kind) . ': ' . implode(', ', array_map(
+                static fn (string $p): string => $t(c2pa_check_where_key($kind, $p)),
+                $where
+            )) . '</span>';
+        }
+        $picture = $item['preview'] === ''
+            ? '<span class="c2pa-check-many-none">' . $t('c2pa_check_many_no_preview') . '</span>'
+            : '<img src="' . $e($item['preview']) . '" alt="" loading="lazy">';
+        if ($item['token'] !== null) {
+            $boxes++;
+            // the picture ticks the box too
+            $picture = '<label>' . $picture . '<input type="checkbox" name="ticked[]" value="' . $ref . '-'
+                . $item['token'] . '"></label>';
+        }
+        $cards .= '<li data-resource="' . $ref . '">' . $picture
+            . '<a href="' . $e($urls['view'] . $ref) . '" target="_blank">' . $ref . '</a>'
+            . '<bdi>' . $e($item['title']) . '</bdi>' . $lines . '</li>';
+    }
+
+    $html = c2pa_check_review_groups_table([$group], $lang)
+        . '<p>' . $e(strtr(
+            is_string($lang['c2pa_check_report_shown'] ?? null) ? $lang['c2pa_check_report_shown'] : '',
+            ['%shown' => (string) count($view['items']), '%total' => (string) $group['count']]
+        )) . '</p>';
+    if ($view['left_out'] > 0) {
+        $html .= '<p data-c2pa-left-out="' . $view['left_out'] . '">'
+            . str_replace('%n', (string) $view['left_out'], $t('c2pa_check_many_left_out')) . '</p>';
+    }
+    $list = '<ul class="c2pa-check-many-list">' . $cards . '</ul>';
+    if ($boxes === 0) {
+        $html .= $cards === '' ? '' : $list;
+    } else {
+        $html .= '<form method="post" action="' . $e($urls['page']) . '">' . $tokenHtml
+            . c2pa_check_review_many_hidden(['action' => 'mark'] + $fields)
+            . '<p><button type="button" onclick="this.form.querySelectorAll(\'[name=&quot;ticked[]&quot;]\')'
+            . '.forEach(function (box) { box.checked = true; });">' . $t('c2pa_check_many_tick_all') . '</button></p>'
+            . $list
+            . ($group['level'] === 'high' && in_array($place['mode'], ['block', 'clean', 'clean_sign'], true)
+                ? '<p data-c2pa-many="download"><strong>' . $t('c2pa_check_many_download') . '</strong></p>' : '')
+            . '<p><input type="submit" value="' . $t('c2pa_check_many_mark') . '"></p></form>';
+    }
+    if ($view['next'] !== null) {
+        $html .= '<p><a href="' . $e($urls['page'] . '?' . http_build_query(
+            array_merge($fields, ['after' => (string) $view['next']])
+        )) . '">' . $t('c2pa_check_many_next') . '</a></p>';
+    }
+    return $html;
+}
+
+/**
+ * AC3 to AC7: what became of the last go; nothing when there was none.
+ *
+ * @param array{at: string, together: int, marked: int, refused: list<int>, undone: int|null, result: string} $message
+ * @param array<string, string>   $fields where one is, for the form that undoes
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_review_many_message(
+    array $message,
+    array $fields,
+    string $pageUrl,
+    string $tokenHtml,
+    array $lang,
+): string {
+    $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn (string $key): string => $e(is_string($lang[$key] ?? null) ? $lang[$key] : $key);
+
+    $html = '';
+    if ($message['result'] !== '') {
+        $key = $message['result'] === 'failed' ? 'error_generic' : 'c2pa_check_many_nothing';
+        $html .= '<p role="alert"><strong>' . $t($key) . '</strong></p>';
+    }
+    if ($message['undone'] !== null) {
+        $html .= '<p role="status">'
+            . str_replace('%n', (string) $message['undone'], $t('c2pa_check_many_undone')) . '</p>';
+    }
+    if ($message['refused'] !== []) {
+        $html .= '<p role="alert"><strong>'
+            . str_replace('%n', (string) count($message['refused']), $t('c2pa_check_many_refused'))
+            . ' ' . implode(', ', $message['refused']) . '</strong></p>';
+    }
+    if ($message['marked'] > 0) {
+        $html .= '<form method="post" action="' . $e($pageUrl) . '" data-c2pa-many="marked">' . $tokenHtml
+            . c2pa_check_review_many_hidden(
+                ['action' => 'undo', 'at' => $message['at'], 'marked' => (string) $message['together']] + $fields
+            )
+            . '<p role="status">' . str_replace('%n', (string) $message['marked'], $t('c2pa_check_many_marked'))
+            . ' <input type="submit" value="' . $t('c2pa_check_many_undo') . '"></p></form>';
+    }
+    return $html;
+}
+
+/** @param array<string, string> $fields */
+function c2pa_check_review_many_hidden(array $fields): string
+{
+    $html = '';
+    foreach ($fields as $name => $value) {
+        $html .= '<input type="hidden" name="' . $name . '" value="'
+            . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
+    }
+    return $html;
+}
+
+/**
+ * The link to this page, for the report.
+ *
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_many_link(string $url, ?int $collection, array $lang): string
+{
+    $text = $lang['c2pa_check_many_title'] ?? null;
+    return '<p data-c2pa-many-link><a href="'
+        . htmlspecialchars($url . ($collection === null ? '' : '?collection=' . $collection), ENT_QUOTES, 'UTF-8')
+        . '">' . htmlspecialchars(is_string($text) ? $text : 'c2pa_check_many_title', ENT_QUOTES, 'UTF-8')
+        . '</a></p>';
 }

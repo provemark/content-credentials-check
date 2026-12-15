@@ -125,13 +125,15 @@
 .c2pa-check-report-summary .InfoTable th,
 .c2pa-check-report-same .InfoTable th,
 .c2pa-check-report-list .InfoTable th,
-.c2pa-check-officer-part .InfoTable th {
+.c2pa-check-officer-part .InfoTable th,
+.c2pa-check-many .InfoTable th {
     padding: 10px;
     text-align: left;
 }
 
 .c2pa-check-officer-part .InfoTable + .InfoTable,
-.c2pa-check-officer-part .InfoTable + p {
+.c2pa-check-officer-part .InfoTable + p,
+.c2pa-check-many .InfoTable + p {
     margin-top: 1em;
 }
 
@@ -223,4 +225,50 @@
 .c2pa-check-values dd {
     margin: 0 0 6px 16px;
     overflow-wrap: anywhere;
+}
+
+/* SPEC-033: the resources of a group, each with its picture and its box */
+.c2pa-check-many .c2pa-check-many-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.c2pa-check-many-list > li {
+    width: 200px;
+    padding: 10px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+
+.c2pa-check-many-list label,
+.c2pa-check-many-list bdi,
+.c2pa-check-many-list span {
+    display: block;
+}
+
+.c2pa-check-many-list img {
+    display: block;
+    max-width: 100%;
+    max-height: 200px;
+    margin: 0 auto 8px;
+}
+
+.c2pa-check-many-list .c2pa-check-many-none {
+    padding: 40px 0;
+    color: #666;
+    text-align: center;
+}
+
+.c2pa-check-many-list input {
+    width: 20px;
+    height: 20px;
+}
+
+.c2pa-check-many-list li > span {
+    margin-top: 4px;
+    font-size: 90%;
 }

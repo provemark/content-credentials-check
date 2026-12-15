@@ -90,6 +90,11 @@ function get_resource_access($resource)
     return FakeResourceSpace::$access;
 }
 
+function get_data_by_field($resource, $field, bool $flatten = true)
+{
+    return $field === 8 ? FakeResourceSpace::$titles[$resource] ?? '' : 'another field';
+}
+
 function generateFormToken($form_id): void
 {
     echo '<input type="hidden" name="CSRFToken" value="fake">';

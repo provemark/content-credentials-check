@@ -440,3 +440,17 @@ $lang['c2pa_check_link_does'] = 'With Link to the original, a signed copy refers
 $lang['c2pa_check_many_title'] = 'Review together';
 $lang['c2pa_check_many_note'] = 'Resources with the same kinds of data, at most 100 at a time. '
     . 'Look at each before you tick it.';
+$lang['c2pa_check_many_tick_all'] = 'Tick all on this page';
+$lang['c2pa_check_many_mark'] = 'Mark the ticked resources as reviewed';
+$lang['c2pa_check_many_download'] = 'After this, users can download these originals as they are, '
+    . 'with the data in them.';
+$lang['c2pa_check_many_marked'] = '%n marked as reviewed.';
+$lang['c2pa_check_many_refused'] = '%n not marked, because they have changed since the page was shown:';
+$lang['c2pa_check_many_nothing'] = 'Nothing was ticked.';
+$lang['c2pa_check_many_undo'] = 'Take these marks away';
+$lang['c2pa_check_many_undone'] = '%n marks taken away.';
+$lang['c2pa_check_many_next'] = 'Next 100';
+$lang['c2pa_check_many_groups'] = 'All groups';
+$lang['c2pa_check_many_left_out'] = '%n not shown, because you may not open them.';
+$lang['c2pa_check_many_no_preview'] = 'No preview';
+$lang['c2pa_check_many_empty'] = 'There is nothing to review in this group any more.';

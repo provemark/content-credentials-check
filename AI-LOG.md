@@ -3871,3 +3871,30 @@ README are where the disclosure lives.
   checked is in a group, as it is in the report, but cannot be marked
   (SPEC-022); step 3 has to show that.
 - Decided by Maurice: approved step 2.
+
+## 2026-12-15 — SPEC-033 step 3: the page of one group
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 3 of SPEC-033.
+- Produced: a group opens: at most 100 resources with picture, number,
+  title and places, a box for each, "tick all", marking, and undoing the
+  last go; the link from the report. A resource that SPEC-022 cannot mark,
+  because its file could not be read at the check, is shown without a box.
+- Measured: 22 unit tests, 19 of them failing first (two tests and one
+  text were added later). In the development ResourceSpace: 100 marked in one
+  press and the one after them left; a page of 100 takes 0.08 s, its
+  pictures not counted; one that changed is refused and named; nothing is
+  stored for a user, without a token, for 101 resources, or with one bad
+  entry. 22 mutations: 19 caught at first, two after a test was added for a
+  resource that changes while the page is made; the last gives the same
+  page, because the groups cannot be read then either. A screenshot showed
+  table headings without room between them and a link back with the same
+  name as the page; both corrected.
+  Afterwards tools/check.sh (1449 unit tests) and ten integration scripts
+  passed.
+- Reasoned: the page looks up the marks of the last go instead of believing
+  its address. Not yet used in a browser with a login; that is step 4.
+- Decided by Maurice: approved step 3, and six texts that the spec does not
+  give: "Next 100", "All groups", "%n not shown, because
+  you may not open them.", "No preview", "%n marks taken away.", "There is
+  nothing to review in this group any more."
