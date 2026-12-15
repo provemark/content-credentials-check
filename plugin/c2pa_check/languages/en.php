@@ -435,3 +435,8 @@ $lang['c2pa_check_link_does'] = 'With Link to the original, a signed copy refers
     . 'Credentials, with everything removed that can be removed. Everyone who receives it can still read the '
     . 'organisation and name of each earlier signer and each earlier title. Files in which the plugin finds '
     . 'anything else get a copy without the link.';
+
+// SPEC-033: reviewing several resources together.
+$lang['c2pa_check_many_title'] = 'Review together';
+$lang['c2pa_check_many_note'] = 'Resources with the same kinds of data, at most 100 at a time. '
+    . 'Look at each before you tick it.';

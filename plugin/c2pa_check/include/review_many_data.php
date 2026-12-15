@@ -157,3 +157,34 @@ function c2pa_check_review_many_undo(int $user, string $at, int $together): int
     c2pa_check_query('DELETE FROM c2pa_check_review' . $where, $parameters);
     return $count;
 }
+
+/**
+ * AC1: the resources to review in the library or a collection, in their
+ * groups; read as the report reads them, so that the numbers add up to its
+ * "To review". Null when the results or the marks cannot be read (AC6).
+ *
+ * @return list<array{id: string, kinds: list<string>, verdict: string, map: bool, level: string|null, count: int}>|null
+ */
+function c2pa_check_review_many_groups(?int $collection, string $profile): ?array
+{
+    require_once __DIR__ . '/report.php';
+    require_once __DIR__ . '/report_data.php';
+    require_once __DIR__ . '/review_many.php';
+
+    $groups = [];
+    $report = c2pa_check_report_stream(
+        static function (int $after, int $limit) use ($collection): ?array {
+            $rows = c2pa_check_report_rows_page($after, $limit, $collection);
+            return $rows === null ? null : c2pa_check_report_rows_marked($rows);
+        },
+        1000,
+        0,
+        static function (array $item) use (&$groups): void {
+            $groups = c2pa_check_review_groups_add($groups, $item);
+        },
+        $profile,
+        null,
+        'open'
+    );
+    return $report === null ? null : c2pa_check_review_groups_sorted($groups);
+}

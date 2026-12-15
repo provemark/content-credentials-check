@@ -3850,3 +3850,24 @@ README are where the disclosure lives.
   that off (SPEC-018), so the plugin's own check of its tables is called
   before storing.
 - Decided by Maurice: approved step 1.
+
+## 2026-12-15 — SPEC-033 step 2: the resources to review, in groups
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-033.
+- Produced: the page `pages/review_many.php`, "Review together", for the
+  library or a collection: the groups with the same kinds of data, High
+  first. Read as the report reads them. The groups cannot be opened yet and
+  nothing links to the page; that is step 3.
+- Measured: 11 unit tests failed first. In the development library every
+  group equals a count made from the tables, and together they are the
+  report's "To review". 15 mutations: 14 caught; the other showed a line
+  that changed nothing, removed. 20 groups of 5 464 resources to review
+  take 0.07 to 0.08 s in the development library. `tools/check.sh` and the integration tests that touch this passed.
+- Reasoned: a verdict makes a group of its own only when it is a reason to
+  review (does not verify, expired, could not be checked); "intact" and
+  "none" would give two groups that look the same. The page has not been
+  looked at in a browser. A resource whose file could not be read when it was
+  checked is in a group, as it is in the report, but cannot be marked
+  (SPEC-022); step 3 has to show that.
+- Decided by Maurice: approved step 2.

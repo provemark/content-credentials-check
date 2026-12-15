@@ -457,3 +457,8 @@ $lang['c2pa_check_link_does'] = 'Met Koppelen aan het origineel verwijst een ond
     . 'Credentials van het origineel, met alles verwijderd wat verwijderd kan worden. Iedereen die de kopie '
     . 'ontvangt, kan nog steeds de organisatie en naam van elke eerdere ondertekenaar en elke eerdere titel '
     . 'lezen. Bestanden waarin de plugin iets anders vindt, krijgen een kopie zonder koppeling.';
+
+// SPEC-033: meerdere bronnen samen beoordelen.
+$lang['c2pa_check_many_title'] = 'Samen beoordelen';
+$lang['c2pa_check_many_note'] = 'Bronnen met dezelfde soorten gegevens, hoogstens 100 tegelijk. '
+    . 'Bekijk elke bron voordat u die aanvinkt.';
