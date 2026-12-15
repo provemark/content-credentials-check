@@ -286,3 +286,24 @@ Notes from implementation (step 3):
   condition": no fixture stays `invalid` with `signingCredential.expired`
   after a new check. It shows the rows are left alone after one run, and
   that a row without the code is not selected.
+
+## Amendment 1 — trust lists
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-035 |
+
+Where this spec excludes trust settings, SPEC-035 holds.
+
+### Changes
+
+- An expired certificate is no fault when a time-stamp from within its validity
+  is from an authority on a list for time-stamps. The verdict is then `trusted`
+  or `valid`, and no longer `expired`.
+- Without such a list, everything here holds as it is.
+
+### Open questions
+
+- None.

@@ -294,3 +294,23 @@ the menu under their own name.
 ### Open questions
 
 - None.
+
+## Amendment 2 — trust lists
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-035 |
+
+Where this spec lists what cron checks, SPEC-035 adds one selection, the last.
+
+### Changes
+
+- Resources with Content Credentials that were checked with other trust lists
+  than there are now are checked again, once, within the same time budget.
+- The setup page says how many are left.
+
+### Open questions
+
+- None.

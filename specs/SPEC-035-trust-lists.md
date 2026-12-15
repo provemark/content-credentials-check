@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-15                      |
 | Supersedes | —                                                 |
@@ -231,8 +231,25 @@ All five decided by Maurice van Loon on 2026-12-15, as proposed.
 
 ## Traceability
 
-Filled when status becomes `implemented`.
-
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
+| AC1 | `tests/unit/TrustListsTest.php` :: `ac1*`; `tests/integration/trust-lists.sh` (AC1) | `include/trust.php` `c2pa_check_trust_read()`, `c2pa_check_render_trust()`; `include/trust_data.php` `c2pa_check_trust_add()`, `c2pa_check_trust_rows()`; `pages/trust.php`; `pages/setup.php`; `dbstruct/table_c2pa_check_trust.txt` |
+| AC2 | `tests/unit/TrustListsTest.php` :: `ac2*`; `tests/integration/trust-lists.sh` (AC2) | `include/trust.php` `c2pa_check_trust_read()`, `C2PA_CHECK_TRUST_OUTCOMES`; `include/trust_data.php` `c2pa_check_trust_add()` |
+| AC3 | `tests/unit/TrustListsTest.php` :: `ac3WhoMayNot`; `tests/integration/trust-lists.sh` (AC3); `tests/integration/plugin-http.sh` | `pages/trust.php`; `include/trust_data.php` `c2pa_check_trust_post()` |
+| AC4 | `tests/unit/TrustVerdictTest.php` :: `theVerdictWithLists`; `tests/integration/trust-verdict.sh` (AC4) | `include/verification.php` `c2pa_check_verify_stream()`, `c2pa_check_verify_resource()`; `include/trust.php` `c2pa_check_trust_settings()` |
+| AC5 | `tests/unit/TrustVerdictTest.php` :: `theVerdictWithLists`; `tests/integration/trust-verdict.sh` (AC5) | as AC4 |
+| AC6 | `tests/unit/TrustVerdictTest.php` :: `theVerdictWithLists`; `tests/integration/trust-verdict.sh` (AC6) | as AC4; fixture M, `tests/fixtures/make-timestamp-fixture.sh` |
+| AC7 | `tests/unit/TrustVerdictTest.php` :: `ac7*`; `tests/integration/trust-verdict.sh` (AC7) | `include/library_scan.php` `C2PA_CHECK_SCAN_TRUST`, `c2pa_check_scan_trust_outdated()`, `c2pa_check_cron_scan()`; `include/setup_page.php`; `dbstruct/table_c2pa_check_verification.txt` (`trust_lists`) |
+| AC8 | `tests/unit/TrustVerdictTest.php` :: `ac8*`; `tests/integration/trust-verdict.sh` (AC8) | `include/panel.php` `c2pa_check_render_panel()`; `hooks/view.php`; `languages/en.php`, `nl.php` |
+| AC9 | `tests/integration/trust-verdict.sh` (AC9) | `include/review.php` (unchanged, SPEC-022) |
+| AC10 | `tests/unit/TrustVerdictTest.php` :: `ac10*`; `tests/unit/LinkTextsTest.php`; `tests/unit/OfficerDownloadTest.php`; `tests/integration/link-download.sh` (SPEC-035 AC10) | `include/verification.php` `c2pa_check_without_lists()`, `c2pa_check_linkable_status()`; `include/sign.php` `c2pa_check_original_link()`; `include/guard.php` `c2pa_check_link_prediction()`; `include/officer.php`; `include/report_data.php` |
+| AC11 | `tests/unit/TrustVerdictTest.php` :: `ac11*`; `tests/integration/trust-verdict.sh` (AC11) | `include/trust_data.php` `c2pa_check_trust_used()`; `include/trust.php` `c2pa_check_render_trust()` |
+| AC12 | `tests/unit/TrustListsTest.php` :: `ac12AnOldListIsSaidToBeOld`; `tests/integration/trust-lists.sh` (AC12) | `include/trust.php` `C2PA_CHECK_TRUST_DAYS`, `c2pa_check_render_trust_row()` |
+| AC13 | `tests/unit/TrustVerdictTest.php` :: `ac13*`; `tests/integration/trust-verdict.sh` (AC13) | as AC4 and AC7 |
+
+Step 4: the README ("Trust lists"), amendments to SPEC-002, 004, 006, 013 and
+030, and the programme's own lists measured:
+`docs/measurements/2026-12-15-trust-lists.md`.
+
+Not tested: AC10 for an original that is valid without the lists and invalid
+with them, such as one with a revoked certificate; there is no such fixture.

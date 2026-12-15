@@ -312,3 +312,24 @@ fails AC11.
 - **Dutch** (non-blocker, out of scope here): the development
   installation runs in Dutch and the panel is in English. A Dutch
   language file is a separate amendment.
+
+## Amendment 2 — trust lists
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-035 |
+
+Where this spec gives one sentence for `valid`, SPEC-035 gives two.
+
+### Changes
+
+- `valid`, checked without a list for signers: the sentence stays.
+- `valid`, checked with one: "The signer is not on a trust list of this
+  organisation; that does not mean that something is wrong."
+- `trusted`: its sentence stays, and now occurs.
+
+### Open questions
+
+- None.

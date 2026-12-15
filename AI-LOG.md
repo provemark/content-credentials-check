@@ -4123,3 +4123,28 @@ README are where the disclosure lives.
   PHP gives no warning here; that had been measured on other input.
 - Decided by Maurice: was told of the fault and that it would be repaired
   separately.
+
+## 2026-12-15 — SPEC-035 step 4: README, amendments, the programme's lists
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: finish SPEC-035 (step 4), with permission to download the two lists of
+  the C2PA programme for a trial.
+- Produced: a section "Trust lists" in the README with a recipe; the
+  limitation "No trust list is configured" replaced; amendments to SPEC-002,
+  004, 006, 013 and 030; `docs/measurements/2026-12-15-trust-lists.md`;
+  Traceability of SPEC-035, now `implemented`.
+- Measured: both lists (82,614 and 56,164 bytes; 36 and 24 certificates) are
+  accepted by the plugin's own page in the development ResourceSpace. On real
+  files in the verifier's repository: a Google Pixel 10 photo goes from
+  "expired" to "trusted", an OpenAI picture from "intact" to "trusted"; a
+  Lightroom Classic photo of April 2026 and a Bing picture stay "expired".
+  Full check with all integration scripts: passed, 1544 unit tests. Seen in
+  Chrome, in Dutch: the two lists on the setup page, a "not on a trust list"
+  and a "trusted" panel. Seen there too: a trusted file's panel still says
+  "This name has not been confirmed" (SPEC-016), put to Maurice.
+- Corrected: the explanation beforehand said that Adobe is not on the list,
+  after a measurement of September. The list of November has one authority of
+  Adobe, though not the one behind that Lightroom photo.
+- Reasoned: whether Adobe's newer files are trusted; there was none to measure.
+- Decided by Maurice: approved step 4 and the download. The lists are not in
+  this repository and were removed from the development installation.

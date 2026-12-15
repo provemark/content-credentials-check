@@ -7,7 +7,7 @@ personal data.
 
 The plugin never changes a resource file, a field, a map position or a
 setting of ResourceSpace. It stores its findings, and which resources have
-been reviewed, in four tables of its own, and four settings of its own:
+been reviewed, in five tables of its own, and four settings of its own:
 the profile, unchanged downloads, what happens to downloads of files that
 have not been reviewed, and the link to the original. When an administrator chooses so, a user
 downloads a cleaned copy of a file instead of the original, if so chosen
@@ -23,7 +23,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   [provemark/c2pa-verifier](https://github.com/provemark/c2pa-verifier)
   (pure PHP) and read with ExifTool. Uploads are never held up: every
   failure is caught, and ExifTool is stopped after 30 seconds.
-- **On the resource page**, a panel shows the verdict: intact,
+- **On the resource page**, a panel shows the verdict: trusted (the signer is
+  on one of your [trust lists](#trust-lists)), intact,
   certificate expired (unchanged since signing, with whether a time-stamp
   shows when it was signed), does not verify (with the reasons), no
   Content Credentials, format not checked, or could not be checked. Everyone who can see the resource sees the
@@ -71,7 +72,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   many are checked or read again after a verifier or ExifTool update. An
   administrator chooses the profile there: "General", or "Source protection",
   which gives a higher level to what can lead to the maker of a photo. The
-  choice takes effect at once; nothing has to be checked again.
+  choice takes effect at once; nothing has to be checked again. The
+  [trust lists](#trust-lists) are added and removed there too.
 - **The report** (linked from the setup page) counts resources per verdict
   per kind of personal data and per level, lists the resources that need
   attention, and offers the list as CSV. It begins with the resources that
@@ -130,7 +132,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     ("redacted", each with a recorded action). What cannot be removed
     stays readable: the organisation and name of each earlier signer, each
     earlier title, and the text of earlier actions. Only an original whose
-    Content Credentials are valid is linked, and only when the plugin finds
+    Content Credentials are valid, also for someone without your trust
+    lists, is linked, and only when the plugin finds
     nothing in what stays beyond earlier signers and titles; any other file
     gets the unlinked signed copy. The plugin checks the linked copy as
     above, and blocks the file when signing fails. The resource's panel
@@ -256,7 +259,7 @@ and personal data*. After installation nobody has them.
 | Mark as reviewed, and take a mark away, alone or together | no | yes | yes |
 | See the values in files to which they have full access | no | yes | yes |
 | Always download the original, whatever the download setting | no | no | yes |
-| Change the plugin's settings | no | no | yes |
+| Change the plugin's settings and its trust lists | no | no | yes |
 
 - `c2pa_report` is meant for a privacy officer: reading, without being able to
   change what is read. `c2pa_review` is meant for whoever knows the photos.
@@ -268,17 +271,56 @@ and personal data*. After installation nobody has them.
   other user. The mark has their name and the time.
 - A share link gives its visitor none of this, whoever made it.
 
+## Trust lists
+
+Without a trust list, the plugin says whether a file has changed since it was
+signed, and not whether the signer is who they say they are: anyone can make a
+certificate with any name. A trust list names the certificate authorities that
+you accept. With one, the verdict can be "trusted": one of them vouches for the
+signer. It does not mean that the picture is true. "Not on a trust list" does
+not mean that something is wrong either.
+
+The plugin brings no list and fetches none. The C2PA publishes those of its
+conformance programme. To use them:
+
+1. Open
+   [`trust-list/` of `c2pa-org/conformance-public`](https://github.com/c2pa-org/conformance-public/tree/main/trust-list)
+   and download two files: `C2PA-TRUST-LIST.json`, for signers, and
+   `C2PA-TSA-TRUST-LIST.json`, for time-stamps. Take the JSON, not the PEM: only
+   the JSON says from when each authority counts.
+2. On the plugin's setup page, under *Trust lists*, add each file and choose
+   what it is for. A list counts for that use only. The page then shows its
+   date, its number, how many authorities it holds and its SHA-256.
+3. ResourceSpace's cron job checks the files with Content Credentials again, as
+   the page says. Until a file has had its turn, its old verdict stays visible.
+
+The lists change often, about thirty times in 2026. The setup page reminds you
+when one was added more than 90 days ago. To renew it, add the new version
+first and then remove the old one.
+
+The list for time-stamps matters as much as the one for signers. Many signing
+certificates are short-lived; only a time-stamp from an authority on a list
+shows that a file was signed before its certificate expired. Without it, the
+verdict is "certificate expired".
+
+You can also add a list of your own, as PEM: the certificates of authorities
+that your organisation has decided to accept, for example the one behind its
+own signing certificate.
+
+What the lists of 25 and 26 November 2026 did on a few real files is in
+[`docs/measurements/2026-12-15-trust-lists.md`](docs/measurements/2026-12-15-trust-lists.md).
+In short: a photo from a Google Pixel 10 and a picture from OpenAI become
+"trusted", one from Adobe Lightroom Classic of April 2026 does not.
+
 ## Limitations
 
-- **No trust list is configured.** The verdict "intact" means that the file
-  has not changed since it was signed and that the signature is correct; it
-  says nothing about who the signer is: the name in the panel is
-  the one in the certificate, and anyone can make a certificate with any
-  name. "Trusted" does not occur yet.
-  Without a trust list, time-stamps are not trusted either: once a signer
-  certificate has expired (production certificates are often short-lived),
-  the verdict is "certificate expired", even when the file carries a
-  time-stamp from the moment it was signed.
+- **"Trusted" is as good as your [trust lists](#trust-lists).** The plugin has
+  none until you add one, and does not notice by itself that a list has a
+  newer version. Whether a certificate was revoked is not looked up: the
+  plugin makes no connection to anywhere.
+- **A file that is valid only by your list for time-stamps is not linked to**
+  in a signed copy: c2patool and the recipient do not have your list, and
+  would see an expired original.
 - **DNG** is read as TIFF but has not been tested (see
   [`docs/measurements/2026-12-08-verifier-0.13.0.md`](docs/measurements/2026-12-08-verifier-0.13.0.md)).
 - Only the original file is checked; alternative files and previews are
@@ -315,7 +357,9 @@ original*, everyone who receives a linked copy can also read the
 organisation and name of each earlier signer (which can be a person) and
 each earlier title, and can tie the copy to the original and to other
 copies made from it.
-The plugin also stores which ResourceSpace user marked a resource as
+The plugin also stores which ResourceSpace user added a trust list, and when,
+and shows that on the setup page.
+It stores which ResourceSpace user marked a resource as
 reviewed, and when, and how many were marked in the same go; the
 same people see that on the resource's page. The
 report for the privacy officer lists each reviewer by full name, with how

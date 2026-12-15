@@ -308,3 +308,27 @@ Notes from implementation:
   old configuration for up to 2 seconds.
 - The integration test was written after the hook; it was seen red by
   running it with `hooks/all.php` removed (26 checks failed).
+
+## Amendment 1 — trust lists
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-035 |
+
+Where this spec says "no trust settings" and that `trusted` cannot occur, SPEC-035
+holds.
+
+### Changes
+
+- Scope and AC1: a file is checked with the trust lists that an administrator
+  added on the setup page, and without when there are none. `trusted` occurs.
+- The row gets `trust_lists` (with which lists it was checked) and
+  `without_lists` (the verdict for who has none of them, where it can differ).
+- With other lists, a resource with Content Credentials is checked again, once,
+  by cron.
+
+### Open questions
+
+- None.

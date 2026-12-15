@@ -303,3 +303,33 @@ least one test; every source file maps back to this spec.
 | AC8 | `tests/unit/LinkTextsTest.php`; `tests/integration/link-download.sh` (AC8) | `include/guard.php` `c2pa_check_link_prediction()`, `c2pa_check_guard_link_prediction()`, `c2pa_check_render_link_panel()`, `c2pa_check_render_guard_warning()`; `hooks/view.php` `c2pa_check_view_link()`, `HookC2pa_checkViewRenderbeforerecorddownload()`; `include/setup_page.php`; `css/style.css`; `languages/en.php`, `nl.php`; `README.md` |
 
 Step 1, the measurement: `tests/measurements/link-original.py`, `docs/measurements/2026-12-14-link-to-the-original.md`.
+
+## Amendment 1 — trust lists
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-035 |
+
+Where this spec links an original that the verifier finds valid or trusted,
+SPEC-035 asks one thing more.
+
+### Changes
+
+- AC2 and AC8: the original must be valid also for who has none of the trust
+  lists. One whose certificate has expired, and that is valid here only because
+  its time-stamp is on a list, is not linked: the user gets the signed copy
+  without a link.
+- AC8: the panel says why: "the certificate of the original has expired.
+  Recipients without your trust list would see the original as expired."
+
+### Why
+
+c2patool 0.29.0 has none of the lists, and writes its own verdict on the
+original into the linked copy (measured on fixture M, 2026-12-15:
+`signingCredential.expired`). Everyone who receives the copy would read that.
+
+### Open questions
+
+- None.
