@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 // SPEC-022: marks a resource as reviewed, or takes the mark away, for the
-// form on the resource's page. Administrators only; POST only, and
-// ResourceSpace refuses a POST without its CSRF token
-// (include/authenticate.php). Shows nothing: sends the administrator back.
+// form on the resource's page. Only for who may review (SPEC-034); POST
+// only, and ResourceSpace refuses a POST without its CSRF token
+// (include/authenticate.php). Shows nothing: sends the user back.
 
 include __DIR__ . '/../../../include/boot.php';
 include __DIR__ . '/../../../include/authenticate.php';

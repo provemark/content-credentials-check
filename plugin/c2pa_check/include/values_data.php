@@ -19,11 +19,12 @@ declare(strict_types=1);
 function c2pa_check_values_request(bool $active, mixed $method, array $post): ?array
 {
     require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/permissions.php';
     require_once __DIR__ . '/upload_hook.php';
 
     $asked = $post['ref'] ?? null;
     if (
-        !$active || $method !== 'POST' || !checkperm('a')
+        !$active || $method !== 'POST' || !c2pa_check_may_review()
         || !is_string($asked) || preg_match('/\A[1-9][0-9]{0,9}\z/', $asked) !== 1
     ) {
         return null;

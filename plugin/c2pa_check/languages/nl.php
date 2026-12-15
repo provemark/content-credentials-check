@@ -284,7 +284,7 @@ $lang['c2pa_check_guard_clean'] = 'Opschonen'; // SPEC-027 AC1
 $lang['c2pa_check_guard_user'] = 'Dit bestand kan persoonsgegevens bevatten. Kijk wat erin staat voordat u het deelt.';
 $lang['c2pa_check_guard_admin'] = 'Dit bestand bevat persoonsgegevens van niveau Hoog en is nog niet beoordeeld.';
 $lang['c2pa_check_guard_not_checked'] = 'Dit bestand is nog niet op persoonsgegevens gecontroleerd.';
-$lang['c2pa_check_guard_blocked'] = 'Dit bestand kan pas worden gedownload als een beheerder het heeft beoordeeld.';
+$lang['c2pa_check_guard_blocked'] = 'Dit bestand kan pas worden gedownload als het is beoordeeld.';
 // SPEC-027 AC7: the resource page and the setup page.
 $lang['c2pa_check_guard_copy'] = 'Dit bestand wordt gedownload als kopie zonder persoonsgegevens in de metadata en '
     . 'zonder Content Credentials.';
@@ -293,7 +293,7 @@ $lang['c2pa_check_guard_clean_does'] = 'Met Opschonen worden JPEG-, PNG-, WebP- 
     . 'net als een bestand waarvan de kopie de controle van de plugin niet doorstaat. Persoonsgegevens in de '
     . 'afbeelding zelf blijven staan.';
 // SPEC-026 amendment 1: the page of a collection's download.
-$lang['c2pa_check_guard_left_out'] = 'Bestanden die worden weggelaten tot een beheerder ze heeft beoordeeld: %n.';
+$lang['c2pa_check_guard_left_out'] = 'Bestanden die worden weggelaten tot ze zijn beoordeeld: %n.';
 // SPEC-027 AC5: the page of a collection's download.
 $lang['c2pa_check_guard_cleaned'] = 'Bestanden die worden gedownload als kopie zonder persoonsgegevens '
     . 'in de metadata: %n.';
@@ -410,7 +410,8 @@ $lang['c2pa_check_officer_levels'] = 'Bronnen naar hun hoogste niveau';
 $lang['c2pa_check_officer_map'] = 'GPS-locatie overgenomen als kaartpositie, die iedereen ziet die de bron bekijkt:';
 $lang['c2pa_check_officer_unreadable'] = 'De opgeslagen resultaten konden niet worden gelezen.';
 $lang['c2pa_check_officer_reviewed_note'] = 'Bronnen met persoonsgegevens, of met Content Credentials die niet '
-    . 'kloppen, zijn beoordeeld als een beheerder ze zo heeft gemarkeerd. Een markering telt niet meer als het '
+    . 'kloppen, zijn beoordeeld als iemand met het recht '
+    . 'daartoe ze zo heeft gemarkeerd. Een markering telt niet meer als het '
     . 'bestand, of wat erin gevonden is, sindsdien veranderd is.';
 $lang['c2pa_check_officer_who'] = 'Wie beoordeelde';
 $lang['c2pa_check_officer_reviewer'] = 'Beoordelaar';

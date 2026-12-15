@@ -141,7 +141,7 @@ echo '<div class="BasicsBox c2pa-check-report">'
         $c2pa_check_lang
     )
     // SPEC-033; SPEC-034 AC2: not for who may only read
-    . (!checkperm('a') ? '' : c2pa_check_render_many_link(
+    . (!c2pa_check_may_review() ? '' : c2pa_check_render_many_link(
         $c2pa_check_base . 'plugins/c2pa_check/pages/review_many.php',
         $c2pa_check_ref,
         $c2pa_check_lang

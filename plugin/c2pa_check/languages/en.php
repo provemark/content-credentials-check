@@ -272,7 +272,7 @@ $lang['c2pa_check_guard_clean'] = 'Clean'; // SPEC-027 AC1
 $lang['c2pa_check_guard_user'] = 'This file may contain personal data. Check what is in it before you share it.';
 $lang['c2pa_check_guard_admin'] = 'This file contains personal data of level High and has not been reviewed.';
 $lang['c2pa_check_guard_not_checked'] = 'This file has not been checked for personal data yet.';
-$lang['c2pa_check_guard_blocked'] = 'This file cannot be downloaded until an administrator has reviewed it.';
+$lang['c2pa_check_guard_blocked'] = 'This file cannot be downloaded until it has been reviewed.';
 // SPEC-027 AC7: the resource page and the setup page.
 $lang['c2pa_check_guard_copy'] = 'This file is downloaded as a copy without personal data in its metadata and '
     . 'without Content Credentials.';
@@ -280,7 +280,7 @@ $lang['c2pa_check_guard_clean_does'] = 'With Clean, JPEG, PNG, WebP and TIFF fil
     . 'a copy without metadata and without Content Credentials; other files are blocked, and so is a file whose '
     . 'copy does not pass the plugin\'s check. Personal data in the image itself stays.';
 // SPEC-026 amendment 1: the page of a collection's download.
-$lang['c2pa_check_guard_left_out'] = 'Files left out until an administrator has reviewed them: %n.';
+$lang['c2pa_check_guard_left_out'] = 'Files left out until they have been reviewed: %n.';
 // SPEC-027 AC5: the page of a collection's download.
 $lang['c2pa_check_guard_cleaned'] = 'Files downloaded as a copy without personal data in their metadata: %n.';
 // SPEC-026 AC9: the setup page.
@@ -390,7 +390,8 @@ $lang['c2pa_check_officer_map'] = 'GPS location copied to the map position, whic
     . 'see:';
 $lang['c2pa_check_officer_unreadable'] = 'The stored results could not be read.';
 $lang['c2pa_check_officer_reviewed_note'] = 'Resources with personal data, or whose Content Credentials do '
-    . 'not verify, are reviewed when an administrator has marked them so. A mark no longer counts when the file, '
+    . 'not verify, are reviewed when someone with permission to '
+    . 'do so has marked them so. A mark no longer counts when the file, '
     . 'or what was found in it, has changed since.';
 $lang['c2pa_check_officer_who'] = 'Who reviewed';
 $lang['c2pa_check_officer_reviewer'] = 'Reviewer';

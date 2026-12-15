@@ -132,7 +132,7 @@ clean() {
 got() {
     local file="$1" r="$2" ext="$3" c
     if [ "$(sha "$file")" = "$(sha "$tmp/orig-$r")" ]; then echo original; return; fi
-    if grep -q 'cannot be downloaded until an administrator has reviewed it' "$file"; then echo blocked-page; return; fi
+    if grep -q 'cannot be downloaded until it has been reviewed' "$file"; then echo blocked-page; return; fi
     if [ -z "$(pixels "$file")" ] || [ "$(pixels "$file")" != "$(pixels "$tmp/orig-$r")" ] || ! clean "$file"; then
         echo other; return
     fi

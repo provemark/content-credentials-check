@@ -2,11 +2,13 @@
 # SPEC-034 against the development ResourceSpace in docker/: the two
 # permissions on the page of a user group, and what a user with one of them
 # reads: the panel, the report and its CSV, that of a collection, the privacy
-# officer's page, the searches. What is refused, also through a share link.
+# officer's page, the searches; what a reviewer does: mark, together too, and
+# see the values. What is refused, also through a share link. Downloads are
+# for both as for any user.
 #
 # Usage: tests/integration/permissions.sh
 # Leaves behind: two test resources and the test user "c2pa_test_user", in
-# its old group. The plugin ends deactivated.
+# its old group. The plugin ends deactivated, with the download setting off.
 
 set -uo pipefail
 
@@ -38,6 +40,7 @@ remove_group() {
 }
 # shellcheck disable=SC2329 # invoked by the trap
 cleanup() {
+    guard off
     remove_group
     rs_sql "DELETE FROM c2pa_check_review WHERE resource IN ($refs)"
     [ -n "$key" ] && rs_sql "DELETE FROM external_access_keys WHERE access_key = '$key'"
@@ -143,13 +146,18 @@ for p in c2pa_report c2pa_review; do
         fi
         check "AC7 $p: $n has no link to the setup page" hasnt "$tmp/$n.html" "$plugin/pages/setup.php"
     done
-    check "AC2 $p: no link to review together" hasnt "$tmp/report.html" 'review_many.php'
+    if [ "$p" = c2pa_report ]; then
+        check "AC2 $p: no link to review together" hasnt "$tmp/report.html" 'review_many.php'
+    else
+        check "AC3 $p: a link to review together" has "$tmp/report.html" 'review_many.php'
+    fi
     check "AC6 $p: the confidential one is in the list, by number" has "$tmp/collection-csv.html" "$closed,"
     get "$user_jar" view.html "$rs_url/pages/view.php?ref=$open&language=en"
     check "AC2 $p: the kinds on the resource's page" has "$tmp/view.html" 'data-category="location"'
     check "AC2 $p: who may see it" has "$tmp/view.html" 'Shown only to those with permission for it.'
     check "AC2 $p: by whom it was reviewed" grep -qE 'Reviewed by [^<]+ on 2026-12-15 12:00:00\.' "$tmp/view.html"
-    check "AC2 $p: no button" hasnt "$tmp/view.html" "$plugin/pages/"
+    check "AC2 $p: buttons only to review" eq "$(grep -oE "$plugin/pages/[a-z_]+" "$tmp/view.html" | sort -u | tr '\n' ' ')" \
+        "$([ "$p" = c2pa_report ] || echo "$plugin/pages/review $plugin/pages/values ")"
     get "$user_jar" closed.html "$rs_url/pages/view.php?ref=$closed&language=en"
     check "AC6 $p: the confidential resource does not open" hasnt "$tmp/closed.html" 'data-category'
     get "$user_jar" search.html "$search"
@@ -201,6 +209,74 @@ check "AC4 c2pa_report: no value is shown" hasnt "$tmp/posted.html" 'data-catego
 get "$user_jar" unmarked.html "$rs_url/pages/view.php?ref=$open&language=en"
 check "AC2 without a mark: no empty part" hasnt "$tmp/unmarked.html" 'c2pa-check-review'
 
+# --- AC3: reviewing ---
+group c2pa_review
+me="$(rs_sql "SELECT ref FROM user WHERE username = 'c2pa_test_user'")"
+# ResourceSpace itself counts the visits to a resource's page
+columns="$(rs_sql "SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'resource' AND column_name NOT IN ('hit_count', 'new_hit_count')" | paste -sd, -)"
+others() {
+    rs_sql "CHECKSUM TABLE resource_node, c2pa_check_verification, c2pa_check_privacy, c2pa_check_link"
+    rs_sql "SELECT $columns FROM resource ORDER BY ref" | shasum
+}
+untouched="$(others)"
+post review.php "ref=$open" action=mark "shown=$shown"
+check "AC3 marked, with the reviewer's name" eq \
+    "$(rs_sql "SELECT reviewed_by, together FROM c2pa_check_review WHERE resource = $open" | tr '\t' ' ')" "$me 1"
+post review.php "ref=$closed" action=mark "shown=$shown"
+check "AC3 not a resource that does not open" eq "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_review WHERE resource IN ($refs)")" 1
+get "$admin_jar" marked.html "$rs_url/pages/view.php?ref=$open&language=en"
+check "AC3 the administrator reads who" has "$tmp/marked.html" 'Reviewed by Test User (fictitious) on '
+post review.php "ref=$open" action=remove "shown=$shown"
+check "AC3 taken away" eq "$(marks)" ""
+get "$user_jar" groups.html "$pages/review_many.php?language=en&collection=$collection"
+many="$(grep -oE 'data-c2pa-group="[0-9a-f]{16}"' "$tmp/groups.html" | head -1 | grep -oE '[0-9a-f]{16}')"
+get "$user_jar" many.html "$pages/review_many.php?language=en&collection=$collection&group=$many"
+check "AC3 together: the one that opens" eq "$(grep -oE 'name="ticked\[\]" value="[0-9]+' "$tmp/many.html" | grep -oE '[0-9]+$')" "$open"
+check "AC6 together: the confidential one is left out, and said so" has "$tmp/many.html" '1 not shown, because you may not open them.'
+box="$(grep -oE 'name="ticked\[\]" value="[^"]+' "$tmp/many.html" | sed 's/.*"//')"
+post review_many.php action=mark "collection=$collection" "group=$many" after=0 "ticked[]=$box"
+check "AC3 together: marked" eq "$(rs_sql "SELECT reviewed_by FROM c2pa_check_review WHERE resource IN ($refs)")" "$me"
+post values.php "ref=$open"
+check "AC3 the values are shown" has "$tmp/posted.html" 'data-category="location"'
+post values.php "ref=$closed"
+check "AC3 not of a resource that does not open" hasnt "$tmp/posted.html" 'data-category'
+check "AC9 nothing but the marks changed" eq "$(others)" "$untouched"
+rs_sql "DELETE FROM c2pa_check_review WHERE resource IN ($refs)"
+
+# --- AC5: downloads ---
+guard() {
+    curl -s -b "$admin_jar" -o /dev/null "$pages/setup.php" --data-urlencode "c2pa_check_guard=$1" \
+        --data-urlencode "c2pa_check_profile=general" --data-urlencode "CSRFToken=$(rs_csrf "$admin_jar" pages/home.php)"
+}
+download() {
+    curl -s -b "$1" -o "$tmp/got" "$rs_url/pages/download.php?ref=$open&size=&ext=jpg"
+    if cmp -s "$tmp/got" "$original"; then echo original
+    elif grep -q 'cannot be downloaded until it has been reviewed' "$tmp/got"; then echo blocked
+    elif [ "$(head -c 2 "$tmp/got" | xxd -p)" = ffd8 ]; then echo copy
+    else echo other; fi
+}
+original="$root/tests/fixtures/images/B-exif-personal.jpg"
+warning() {
+    get "$user_jar" warning.html "$rs_url/pages/view.php?ref=$open&language=en"
+    grep -oE '<div class="c2pa-check-download-warning".*</strong></p></div>' "$tmp/warning.html"
+}
+for mode in block clean; do
+    guard "$mode"
+    want="$([ "$mode" = block ] && echo blocked || echo copy)"
+    group ""
+    text="$(warning)"
+    check "AC5 $mode: any user" eq "$(download "$user_jar")" "$want"
+    check "AC5 $mode: any user is told" test -n "$text"
+    for p in c2pa_report c2pa_review; do
+        group "$p"
+        check "AC5 $mode: $p the same" eq "$(download "$user_jar")" "$want"
+        check "AC5 $mode: $p is told the same" eq "$(warning)" "$text"
+    done
+    check "AC5 $mode: the administrator the original" eq "$(download "$admin_jar")" original
+done
+guard off
+
 for p in "" "c2pa,C2PA_REPORT,c2pa_reports,C2PA_REVIEW"; do
     group "$p"
     check_refused "${p:-no permission}"
@@ -235,7 +311,7 @@ get "$user_jar" off.html "$pages/report.php?language=en"
 check "AC8 off: does nothing" hasnt "$tmp/off.html" 'data-count='
 rs_set_plugin "$admin_jar" activate "$plugin"
 
-for f in report officer collection view search group admin-report; do
+for f in report officer collection groups many view search group admin-report; do
     check "$f page shows no error" eq "$(grep -cE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' "$tmp/$f.html")" 0
 done
 new="$(docker exec "$rs_app" sh -c "tail -n +$(( log_start + 1 )) /var/log/apache2/error.log")"

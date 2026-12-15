@@ -26,10 +26,11 @@ const C2PA_CHECK_REVIEW_MANY = 100;
 function c2pa_check_review_many_post(bool $active, mixed $method, array $post, mixed $user): ?array
 {
     require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/permissions.php';
 
     $userRef = is_int($user) ? (string) $user : $user;
     if (
-        !$active || $method !== 'POST' || !checkperm('a')
+        !$active || $method !== 'POST' || !c2pa_check_may_review()
         || !is_string($userRef) || preg_match('/\A[1-9][0-9]{0,9}\z/', $userRef) !== 1
     ) {
         return null;
@@ -180,7 +181,7 @@ function c2pa_check_review_many_groups(?int $collection, string $profile): ?arra
  * its resources with a number above $after, the lowest first; from the
  * beginning when there are none above it. 'next' is the number to go on
  * after, when there are more. 'left_out' counts those of this hundred that
- * the administrator may not open. 'token' null: the resource cannot be
+ * the user may not open. 'token' null: the resource cannot be
  * marked (SPEC-022), because it is not known which file was checked, or it
  * has changed while this was read.
  *

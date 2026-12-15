@@ -41,6 +41,7 @@ function c2pa_check_review_mark(int $ref): ?array
 function c2pa_check_review_post(bool $active, mixed $method, array $post, mixed $user): ?array
 {
     require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/permissions.php';
     require_once __DIR__ . '/review.php';
 
     $number = '/\A[1-9][0-9]{0,9}\z/';
@@ -48,7 +49,7 @@ function c2pa_check_review_post(bool $active, mixed $method, array $post, mixed 
     $action = $post['action'] ?? null;
     $userRef = is_int($user) ? (string) $user : $user;
     if (
-        !$active || $method !== 'POST' || !checkperm('a')
+        !$active || $method !== 'POST' || !c2pa_check_may_review()
         || !in_array($action, ['mark', 'remove'], true)
         || !is_string($asked) || preg_match($number, $asked) !== 1
         || !is_string($userRef) || preg_match($number, $userRef) !== 1

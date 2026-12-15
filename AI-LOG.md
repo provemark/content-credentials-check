@@ -3969,3 +3969,23 @@ README are where the disclosure lives.
 - Decided by Maurice: approved step 1, and this text for readers: "Shown
   only to those with permission for it. Kinds of data and where they are; no
   values."
+
+## 2026-12-15 — SPEC-034 step 2: the permission to review
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 2 of SPEC-034.
+- Produced: with c2pa_review one can mark, take marks away, review together
+  and see the values; the requests behind those buttons ask for the same
+  permission. Three texts no longer say that "an administrator" reviews.
+- Measured: 8 unit tests failing first. In the development ResourceSpace: a
+  reviewer's mark has their name; a confidential resource is not marked, not
+  offered and its values are not shown; with c2pa_report alone every request
+  is refused; with block and with clean both get what any user gets, with the
+  same text. 11 mutations, all caught. Nothing changed but the marks, and
+  ResourceSpace's own count of visits to a resource's page.
+- Reasoned: the download setting still asks for permission "a" itself, because
+  only an administrator is excepted from it.
+- Decided by Maurice: approved step 2, and the three texts: "This file cannot
+  be downloaded until it has been reviewed.", "Files left out until they have
+  been reviewed", and "reviewed when someone with permission to do so has
+  marked them so".

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// SPEC-023: the values behind the findings, as HTML for the administrator
+// SPEC-023: the values behind the findings, as HTML for someone
 // who asks for them. Pure: nothing is read, stored or logged here.
 
 // AC3: at most this many values per kind and place, of this many characters.
@@ -157,7 +157,7 @@ function c2pa_check_render_values_page(
 }
 
 /**
- * AC1: the button in the panel, for administrators with full access.
+ * AC1: the button in the panel, for who may review and has full access.
  *
  * @param array<string, string> $lang
  * @param string $action    the address the form is sent to

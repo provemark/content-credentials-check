@@ -211,8 +211,9 @@ final class OfficerReviewTest extends TestCase
 
         self::assertSame(
             '<div class="c2pa-check-officer-part" data-c2pa-officer="reviewed"><h2>Reviewed</h2>'
-                . '<p>Resources with personal data, or whose Content Credentials do not verify, are reviewed when an'
-                . ' administrator has marked them so. A mark no longer counts when the file, or what was found in it,'
+                . '<p>Resources with personal data, or whose Content Credentials do not verify, are reviewed when'
+                . ' someone with permission to do so has marked them so. A mark no longer counts when the file,'
+                . ' or what was found in it,'
                 . ' has changed since.</p>'
                 . '<table class="InfoTable"><tr><th>To review</th><td data-count="to_review">5</td></tr>'
                 . '<tr><th>Reviewed</th><td data-count="reviewed">4</td></tr></table>'
@@ -278,8 +279,8 @@ final class OfficerReviewTest extends TestCase
             ['<h2>Beoordeeld</h2>', '<th>Te beoordelen</th>', '<h3>Wie beoordeelde</h3>', '<th>Beoordelaar</th>',
                 '<th>Samen met andere</th>',
                 '<th>Eerste</th>', '<th>Laatste</th>', 'een gebruiker zonder naam', 'een verwijderde gebruiker',
-                'Bronnen met persoonsgegevens, of met Content Credentials die niet kloppen, zijn beoordeeld als een'
-                    . ' beheerder ze zo heeft gemarkeerd.'] as $text
+                'Bronnen met persoonsgegevens, of met Content Credentials die niet kloppen, zijn beoordeeld als'
+                    . ' iemand met het recht daartoe ze zo heeft gemarkeerd.'] as $text
         ) {
             self::assertStringContainsString($text, $html);
         }

@@ -453,8 +453,8 @@ final class GuardTest extends TestCase
     public static function blockedWording(): array
     {
         return [
-            'en' => ['en', 'This file cannot be downloaded until an administrator has reviewed it.'],
-            'nl' => ['nl', 'Dit bestand kan pas worden gedownload als een beheerder het heeft beoordeeld.'],
+            'en' => ['en', 'This file cannot be downloaded until it has been reviewed.'],
+            'nl' => ['nl', 'Dit bestand kan pas worden gedownload als het is beoordeeld.'],
         ];
     }
 
@@ -580,14 +580,14 @@ final class GuardTest extends TestCase
         [$result, $html] = self::collectionPage();
         self::assertSame([['ref' => 2, 'title' => 't'], ['ref' => 3, 'title' => 't']], $result);
         self::assertStringContainsString('data-c2pa-left-out="2"', $html);
-        self::assertStringContainsString('Files left out until an administrator has reviewed them: 2.', $html);
+        self::assertStringContainsString('Files left out until they have been reviewed: 2.', $html);
         self::assertSame(['i', 12], FakeResourceSpace::$queries[0]['parameters']);
         self::assertTrue(FakeResourceSpace::$queries[0]['exceptionMode']);
         self::assertCount(1, FakeResourceSpace::$queries, 'one query for the whole collection');
 
         $GLOBALS['lang'] = self::lang('nl');
         self::assertStringContainsString(
-            'Bestanden die worden weggelaten tot een beheerder ze heeft beoordeeld: 2.',
+            'Bestanden die worden weggelaten tot ze zijn beoordeeld: 2.',
             self::collectionPage()[1]
         );
     }

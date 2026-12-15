@@ -32,6 +32,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
     $GLOBALS['use_error_exception'] = true; // a failed query throws instead of exit()
     try {
         $mayRead = c2pa_check_may_read(); // SPEC-034
+        $mayReview = c2pa_check_may_review();
         $isAdmin = checkperm('a');
         $rows = c2pa_check_query(
             'SELECT status, format, failure_codes, error, file_sha256, verifier_version, verified_at,'
@@ -61,8 +62,8 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
                 $resource = null;
             }
             $downloads = c2pa_check_view_download_state(is_array($row) ? $row : null, $resource);
-            $review = ($isAdmin ? c2pa_check_view_values((int) $ref, $privacy) : '')
-                . c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource, $isAdmin)
+            $review = ($mayReview ? c2pa_check_view_values((int) $ref, $privacy) : '')
+                . c2pa_check_view_review((int) $ref, is_array($row) ? $row : null, $privacy, $resource, $mayReview)
                 . c2pa_check_view_link((int) $ref, is_array($row) ? $row : null, $privacy)
                 . c2pa_check_view_same((int) $ref);
         }
@@ -242,8 +243,8 @@ function c2pa_check_view_same(int $ref): string
 
 /**
  * SPEC-023 AC1: the button to see the values, when the panel names kinds of
- * personal data and this administrator has full access to the resource. The
- * caller sets $use_error_exception.
+ * personal data and this user has full access to the resource. Only for who
+ * may review (SPEC-034): the caller sees to that, and sets $use_error_exception.
  *
  * @param array<array-key, mixed>|null $privacy
  */

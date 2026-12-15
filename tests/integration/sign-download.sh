@@ -124,7 +124,7 @@ get() {
     code="$(curl -s ${jar[@]+"${jar[@]}"} -D "$tmp/headers" -o "$tmp/got.$3" -w '%{http_code}' \
         "$rs_url/pages/download.php?ref=$2&size=&ext=$3${4:-}")"
     if [ "$(sha "$tmp/got.$3")" = "$(sha "$tmp/orig-$2")" ]; then what=original
-    elif grep -q 'cannot be downloaded until an administrator has reviewed it' "$tmp/got.$3"; then what=blocked-page
+    elif grep -q 'cannot be downloaded until it has been reviewed' "$tmp/got.$3"; then what=blocked-page
     elif signed "$tmp/got.$3" "$2" "$3"; then what=signed
     else what=other; fi
     echo "$code $what"

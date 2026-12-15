@@ -128,14 +128,9 @@ final class PermissionsTest extends TestCase
         }
         ksort($found);
         self::assertSame([
-            'hooks/view.php' => 1,               // until step 2: the buttons
-            'include/guard.php' => 1,            // AC5: the exception to the download setting
+            'hooks/view.php' => 1,    // the link to the setup page, and who the note is for
+            'include/guard.php' => 1, // AC5: the exception to the download setting
             'include/permissions.php' => 3,
-            'include/review_data.php' => 1,      // until step 2
-            'include/review_many_data.php' => 1, // until step 2
-            'include/values_data.php' => 1,      // until step 2
-            'pages/report.php' => 1,             // until step 2: the link to "Review together"
-            'pages/review_many.php' => 1,        // until step 2
             'pages/setup.php' => 1,
         ], $found);
     }
@@ -145,14 +140,14 @@ final class PermissionsTest extends TestCase
     #[Test]
     public function ac2AReaderSeesWhatWasFoundAndNoButton(): void
     {
-        foreach (['c2pa_report', 'c2pa_review'] as $permission) { // c2pa_review gets its buttons in step 2
-            $html = self::panel([$permission]);
+        foreach ([true, false] as $marked) {
+            $html = self::panel(['c2pa_report'], $marked);
 
             self::assertStringContainsString('data-c2pa-admin', $html);
             self::assertStringContainsString(self::SHA, $html);
             self::assertStringContainsString('Test Signer Org', $html);
             self::assertStringContainsString('data-category="location"', $html);
-            self::assertStringContainsString('Reviewed by Test User on 2026-12-11 12:34:56.', $html);
+            self::assertSame($marked, str_contains($html, 'Reviewed by Test User on 2026-12-11 12:34:56.'));
             self::assertStringNotContainsString('<form', $html);
             self::assertStringNotContainsString('CSRFToken', $html);
             self::assertStringNotContainsString('setup.php', $html);
@@ -178,6 +173,114 @@ final class PermissionsTest extends TestCase
         self::assertStringNotContainsString('administrators only', self::panel(['c2pa_report']));
         self::assertStringContainsString('Shown to administrators only.', self::panel(['a']));
         self::assertStringNotContainsString($reader, self::panel(['a']));
+    }
+
+    // --- AC3: reviewing ---
+
+    #[Test]
+    public function ac3AReviewerHasTheButtons(): void
+    {
+        $html = self::panel(['c2pa_review']);
+        self::assertStringContainsString('Reviewed by Test User on 2026-12-11 12:34:56.', $html);
+        self::assertStringContainsString('value="remove"', $html);
+        self::assertStringContainsString('pages/values.php', $html);
+        self::assertStringContainsString('Shown only to those with permission for it.', $html);
+        self::assertStringNotContainsString('setup.php', $html);
+        self::assertStringContainsString('value="mark"', self::panel(['c2pa_review'], false));
+
+        // the values only with full access to the resource (SPEC-023)
+        FakeResourceSpace::$access = 1;
+        self::assertFalse(c2pa_check_full_access(38));
+    }
+
+    /** What the forms ask for, as if sent without the page. */
+    #[Test]
+    public function ac3ac4TheRequestsBehindTheButtons(): void
+    {
+        require_once self::PLUGIN . '/include/review_data.php';
+        require_once self::PLUGIN . '/include/review_many_data.php';
+        require_once self::PLUGIN . '/include/values_data.php';
+        $row = ['ref' => '38', 'status' => 'valid', 'file_sha256' => self::SHA, 'pstatus' => 'done',
+            'findings' => '[{"category":"location","where":"file","item":"x"}]', 'geo_lat' => null,
+            'geo_long' => null];
+        $state = c2pa_check_review_state($row);
+        self::assertNotNull($state);
+        $token = c2pa_check_review_token($state);
+        $requests = [
+            'mark' => static fn (): mixed => c2pa_check_review_post(
+                true,
+                'POST',
+                ['ref' => '38', 'action' => 'mark', 'shown' => $token],
+                '5'
+            ),
+            'remove' => static fn (): mixed => c2pa_check_review_post(
+                true,
+                'POST',
+                ['ref' => '38', 'action' => 'remove', 'shown' => $token],
+                '5'
+            ),
+            'together' => static fn (): mixed => c2pa_check_review_many_post(
+                true,
+                'POST',
+                ['action' => 'mark', 'ticked' => ['38-' . $token]],
+                '5'
+            ),
+            'undo' => static fn (): mixed => c2pa_check_review_many_post(
+                true,
+                'POST',
+                ['action' => 'undo', 'at' => '2026-12-15 12:34:56', 'marked' => '3'],
+                '5'
+            ),
+            'values' => static fn (): mixed => c2pa_check_values_request(true, 'POST', ['ref' => '38']),
+        ];
+        foreach ($requests as $name => $request) {
+            $cases = [[['a'], true], [['c2pa_review'], true], [['c2pa_report'], false], [['s', 'v'], false],
+                [self::LOOKALIKES, false]];
+            foreach ($cases as [$permissions, $may]) {
+                FakeResourceSpace::reset('');
+                FakeResourceSpace::$permissions = $permissions;
+                FakeResourceSpace::$resourceRows = [$row];
+                $result = $request();
+                self::assertSame($may, $result !== null, $name . ': ' . implode(',', $permissions));
+                self::assertSame($may, FakeResourceSpace::$queries !== [], $name . ': no query without it');
+            }
+            FakeResourceSpace::$permissions = ['a', 'c2pa_review'];
+            $GLOBALS['k'] = 'abc';
+            self::assertNull($request(), $name . ': through a share link');
+            $GLOBALS['k'] = '';
+        }
+    }
+
+    // --- AC5: downloads ---
+
+    #[Test]
+    public function ac5OnlyAnAdministratorIsExceptedFromTheDownloadSetting(): void
+    {
+        require_once self::PLUGIN . '/include/guard.php';
+        foreach (['block', 'clean', 'clean_sign'] as $mode) {
+            $GLOBALS['c2pa_check_guard'] = $mode;
+            foreach ([['a', false], ['c2pa_report', true], ['c2pa_review', true], ['s', true]] as [$one, $blocks]) {
+                FakeResourceSpace::$permissions = [$one];
+                self::assertSame($blocks, c2pa_check_guard_blocks(), $mode . ' ' . $one);
+            }
+        }
+    }
+
+    #[Test]
+    public function ac5TheWarningIsTheOneOfAnyUser(): void
+    {
+        $GLOBALS['c2pa_check_guard'] = 'warn';
+        $warning = static function (string $permission): string {
+            self::panel([$permission], false);
+            ob_start();
+            HookC2pa_checkViewRenderbeforerecorddownload();
+            return (string) ob_get_clean();
+        };
+        $user = $warning('s');
+        self::assertStringContainsString('This file may contain personal data.', $user);
+        self::assertSame($user, $warning('c2pa_report'));
+        self::assertSame($user, $warning('c2pa_review'));
+        self::assertNotSame($user, $warning('a'));
     }
 
     #[Test]

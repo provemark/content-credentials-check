@@ -97,7 +97,7 @@ get() {
     code="$(curl -s ${jar[@]+"${jar[@]}"} -o "$tmp/got" -w '%{http_code}' \
         "$rs_url/pages/download.php?ref=$2&size=&ext=jpg${3:-}")"
     if [ "$(sha "$tmp/got")" = "$(sha "$tmp/orig-$2")" ]; then what=original
-    elif grep -q 'cannot be downloaded until an administrator has reviewed it' "$tmp/got"; then what=blocked-page
+    elif grep -q 'cannot be downloaded until it has been reviewed' "$tmp/got"; then what=blocked-page
     else what=other; fi
     echo "$code $what"
 }
@@ -258,7 +258,7 @@ save "$admin_jar" c2pa_check_unchanged=off >/dev/null
 
 # --- AC5: block, a collection ---
 check "AC5 user: the page says how many are left out" eq "$(left_out "$user_jar")" "2"
-check "AC5 ... in those words" grep -q 'Files left out until an administrator has reviewed them: 2.' "$tmp/cpage.html"
+check "AC5 ... in those words" grep -q 'Files left out until they have been reviewed: 2.' "$tmp/cpage.html"
 check "AC5 user: left out of the zip" eq "$(zipped "$user_jar")" "note clear"
 check "AC5 shared collection: the page" eq "$(left_out - "$ckey")" "2"
 check "AC5 shared collection: left out of the zip" eq "$(zipped - "$ckey")" "note clear"

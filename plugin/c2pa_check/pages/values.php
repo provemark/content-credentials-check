@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // SPEC-023: the personal data in one resource's file, read from it now, for
-// an administrator who asks for it. POST only, so that an address in the
+// someone who may review (SPEC-034) and asks for it. POST only, so that an address in the
 // history opens nothing; ResourceSpace refuses a POST without its CSRF token
 // (include/authenticate.php). Stores and logs nothing.
 

@@ -92,7 +92,7 @@ get() {
     code="$(curl -s ${jar[@]+"${jar[@]}"} -D "$tmp/headers" -o "$tmp/got" -w '%{http_code}' \
         "$rs_url/pages/download.php?ref=$2&size=&ext=$3${4:-}")"
     if [ "$(sha "$tmp/got")" = "$(sha "$tmp/orig-$2")" ]; then what=original
-    elif grep -q 'cannot be downloaded until an administrator has reviewed it' "$tmp/got"; then what=blocked-page
+    elif grep -q 'cannot be downloaded until it has been reviewed' "$tmp/got"; then what=blocked-page
     elif is_copy "$tmp/got" "$2"; then what=copy
     else what=other; fi
     echo "$code $what"

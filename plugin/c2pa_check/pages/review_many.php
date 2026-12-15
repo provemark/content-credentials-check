@@ -19,11 +19,12 @@ require_once __DIR__ . '/../include/report_data.php';
 require_once __DIR__ . '/../include/guard.php';
 require_once __DIR__ . '/../include/review_many.php';
 require_once __DIR__ . '/../include/review_many_data.php';
+require_once __DIR__ . '/../include/permissions.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 $c2pa_check_denied = escape($c2pa_check_lang['error-permissiondenied'] ?? 'Permission denied.');
 
-if (!checkperm('a')) {
+if (!c2pa_check_may_review()) {
     exit($c2pa_check_denied);
 }
 
