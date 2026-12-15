@@ -385,6 +385,18 @@ $lang['c2pa_check_officer_levels'] = 'Resources by their highest level';
 $lang['c2pa_check_officer_map'] = 'GPS location copied to the map position, which every viewer of the resource can '
     . 'see:';
 $lang['c2pa_check_officer_unreadable'] = 'The stored results could not be read.';
+$lang['c2pa_check_officer_reviewed_note'] = 'Resources with personal data, or whose Content Credentials do '
+    . 'not verify, are reviewed when an administrator has marked them so. A mark no longer counts when the file, '
+    . 'or what was found in it, has changed since.';
+$lang['c2pa_check_officer_who'] = 'Who reviewed';
+$lang['c2pa_check_officer_reviewer'] = 'Reviewer';
+$lang['c2pa_check_officer_first'] = 'First';
+$lang['c2pa_check_officer_last'] = 'Last';
+$lang['c2pa_check_officer_removed_user'] = 'a removed user';
+$lang['c2pa_check_officer_nameless_user'] = 'a user without a name';
+$lang['c2pa_check_officer_nobody'] = 'Nobody has reviewed a resource here yet.';
+$lang['c2pa_check_officer_marks_unreadable'] = 'The marks could not be read.';
+$lang['c2pa_check_officer_who_unreadable'] = 'Who reviewed could not be read.';
 $lang['c2pa_check_setup_same_off'] = 'Comparing serial numbers and certificates across files is off: ResourceSpace '
     . 'has no secret key of its own ($scramble_key is empty or still the default). Set one in ResourceSpace\'s '
     . 'configuration file to turn it on.';

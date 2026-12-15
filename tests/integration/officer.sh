@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPEC-032 step 1 against the development ResourceSpace in docker/: the
 # privacy officer's page for the library and for a collection, with its
-# heading, what is checked and which personal data; every number equals a
+# heading, what is checked, which personal data and who reviewed (SPEC-022
+# amendment 1); every number equals a
 # count made here from the plugin's tables (tests/lib/report.sh); no value,
 # fingerprint or file name on it; administrators only; read-only; the links
 # to it from the report and the setup page.
@@ -84,7 +85,48 @@ e = json.loads(sys.argv[1])
 d = {k: e[k] for k in ("in_scope", "checked", "not_checked", "without_file", "map")}
 d.update({"kind-" + k: v for k, v in e["kind"].items()})
 d.update({"level-" + k: v for k, v in e["level"].items()})
+d.update({k: e[k] for k in ("to_review", "reviewed")})
 print(json.dumps(d, sort_keys=True))' "$1"
+}
+# the reviewers on a page, as "name|count|first|last" lines in their order
+page_reviewers() {
+    python3 -I -c '
+import sys, re, html
+text = open(sys.argv[1]).read()
+for name, n, first, last in re.findall(
+        r"<tr data-c2pa-officer-reviewer><td>(.*?)</td><td data-reviewed=\"\d+\">(\d+)</td><td>([^<]*)</td><td>([^<]*)</td></tr>", text):
+    print("|".join([html.unescape(name), n, first, last]))' "$1"
+}
+# the reviewers that the page should show: by full name, a removed account
+# as one line; most resources first, then by name
+want_reviewers() {
+    python3 -I -c '
+import sys, json
+e, names = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+rows, removed = [], None
+for by, (n, first, last) in e["reviewer"].items():
+    if by in names:
+        rows.append([names[by], n, first, last])
+    elif removed is None:
+        removed = [n, first, last]
+    else:
+        removed = [removed[0] + n, min(removed[1], first), max(removed[2], last)]
+if removed: rows.append([None] + removed)
+# most first; by name; without a name, then removed, last; then the first day
+rows.sort(key=lambda r: (-r[1], 2 if r[0] is None else 1 if r[0] == "" else 0, r[0] or "", r[2]))
+shown = lambda name: "a removed user" if name is None else name or "a user without a name"
+for r in rows: print("|".join([shown(r[0])] + list(map(str, r[1:]))))' "$1" "$(rs_sql "SELECT CONCAT('{', IFNULL(GROUP_CONCAT(
+        CONCAT(JSON_QUOTE(CAST(ref AS CHAR)), ':', JSON_QUOTE(IFNULL(fullname, '')))), ''), '}') FROM user")"
+}
+# mark <resource>: mark it as reviewed, as an administrator, through the form on its page
+mark() {
+    local page="$tmp/view-$1.html"
+    curl -s -b "$admin_jar" -o "$page" "$rs_url/pages/view.php?ref=$1&language=en"
+    curl -s -b "$admin_jar" -o /dev/null "$rs_url/plugins/$plugin/pages/review.php" \
+        --data-urlencode "CSRFToken=$(tr '\n' ' ' < "$page" \
+            | sed -nE 's/.*pages\/review.php">[^>]*name="CSRFToken" value="([^"]*)".*/\1/p')" \
+        -d "ref=$1" -d action=mark \
+        -d "shown=$(tr '\n' ' ' < "$page" | sed -nE 's/.*name="shown" value="([0-9a-f]{64})".*/\1/p')"
 }
 # the order of the parts on a page
 parts() { grep -oE 'data-c2pa-officer="[a-z]+"' "$1" | sed 's/.*="//; s/"//' | tr '\n' ' ' | sed 's/ $//'; }
@@ -98,12 +140,21 @@ log_start="$(log_lines)"
 r_d="$(upload "$images/D-signed-personal.jpg")"
 r_b="$(upload "$images/B-exif-personal.jpg")"
 r_a="$(upload "$images/A-plain.jpg")"
+# SPEC-032 AC3: one mark by the administrator, one by an account that is
+# gone, one that no longer counts (another file since)
+r_c="$(upload "$images/B-exif-personal.jpg")"
+r_e="$(upload "$images/B-exif-personal.jpg")"
+for ref in "$r_d" "$r_c" "$r_e"; do mark "$ref"; done
+check "AC3 three marks" eq "$(rs_sql "SELECT COUNT(*) FROM c2pa_check_review WHERE resource IN ($r_d, $r_c, $r_e)")" "3"
+gone="$(( $(rs_sql "SELECT MAX(ref) FROM user") + 1000 ))"
+rs_sql "UPDATE c2pa_check_review SET reviewed_by = $gone, reviewed_at = '2026-01-02 03:04:05' WHERE resource = $r_c"
+rs_sql "UPDATE c2pa_check_review SET file_sha256 = REPEAT('0', 64) WHERE resource = $r_e"
 sum_before="$(tables_sum)"
 
 # --- AC1: the library ---
 check "AC1 the page opens" eq "$(get "$admin_jar" "$tmp/library.html" "$officer_url?language=en")" "200"
 check "AC1 the title" has "$tmp/library.html" '<h1>Report for the privacy officer</h1>'
-check "AC1 the parts, in order" eq "$(parts "$tmp/library.html")" "heading checked personal"
+check "AC1 the parts, in order" eq "$(parts "$tmp/library.html")" "heading checked personal reviewed"
 made="$(grep -oE 'data-c2pa-officer-made>[^<]+' "$tmp/library.html" | sed 's/.*>//')"
 check "AC1 made today" eq "${made%% *}" "$(docker exec "$rs_app" date +%Y-%m-%d)"
 check "AC1 the scope" has "$tmp/library.html" '<td data-c2pa-officer-scope="library">The library</td>'
@@ -113,6 +164,20 @@ check "AC1 the verifier's version" has "$tmp/library.html" \
     "<td data-c2pa-officer-verifier>$(rs_locked_verifier_version)</td>"
 check "AC1 the profile" has "$tmp/library.html" '<td data-c2pa-officer-profile="general">General</td>'
 check "AC1 the numbers equal the tables" eq "$(page_counts "$tmp/library.html")" "$(want_counts "$(expected)")"
+
+# --- AC3: who reviewed ---
+check "AC3 the reviewers equal the tables" eq "$(page_reviewers "$tmp/library.html")" "$(want_reviewers "$(expected)")"
+check "AC3 together they reviewed what the page counts as reviewed" eq \
+    "$(page_reviewers "$tmp/library.html" | awk -F'|' '{ n += $2 } END { print n + 0 }')" \
+    "$(page_counts "$tmp/library.html" | python3 -I -c 'import sys, json; print(json.load(sys.stdin)["reviewed"])')"
+check "AC3 the administrator, by full name" has "$tmp/library.html" \
+    "<td>$(rs_sql "SELECT fullname FROM user WHERE username = '$username'")</td>"
+check "AC3 the removed account" grep -qE \
+    '<td>a removed user</td><td data-reviewed="[0-9]+">[0-9]+</td><td>2026-01-02</td>' "$tmp/library.html"
+check "AC3 no user name or e-mail address" hasnt_re "$tmp/library.html" \
+    "<td>($username|$(rs_sql "SELECT email FROM user WHERE username = '$username'"))</td>"
+check "AC3 the stale mark is not counted" eq \
+    "$(expected "r.ref = $r_e" | python3 -I -c 'import sys, json; e = json.load(sys.stdin); print(e["reviewed"], e["to_review"])')" "0 1"
 
 # --- AC1: no value, no fingerprint, no file name ---
 for value in TEST-BODY-0001 TEST-LENS-0001 "$(rs_sql "SELECT hash FROM c2pa_check_link WHERE resource = $r_d LIMIT 1")" \
@@ -142,6 +207,9 @@ check "AC2 the heading names it" has "$tmp/collection.html" \
 check "AC2 the numbers of the collection only" eq "$(page_counts "$tmp/collection.html")" \
     "$(want_counts "$(expected "r.ref IN ($r_d, $r_a)")")"
 check "AC2 two resources" has "$tmp/collection.html" '<td data-count="in_scope">2</td>'
+check "AC2 the reviewers of the collection only" eq "$(page_reviewers "$tmp/collection.html")" \
+    "$(want_reviewers "$(expected "r.ref IN ($r_d, $r_a)")")"
+check "AC2 ... which is the administrator, once" eq "$(page_reviewers "$tmp/collection.html" | cut -d'|' -f2)" "1"
 missing="$(( $(rs_sql "SELECT MAX(ref) FROM collection") + 1000 ))"
 for q in "collection=$missing" "collection=abc" "collection=0" "collection="; do
     get "$admin_jar" "$tmp/wrong.html" "$officer_url?$q&language=en" >/dev/null

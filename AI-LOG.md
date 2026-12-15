@@ -3655,3 +3655,37 @@ README are where the disclosure lives.
   found, from the listed resources: every resource with a finding is
   listed by the report's own rule.
 - Decided by Maurice: step 1 as proposed.
+
+## 2026-12-15 — SPEC-032 step 2: who reviewed
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the part "Reviewed" on the privacy officer's page (SPEC-032 AC3,
+  with SPEC-022 amendment 1): how many resources are to review and how many
+  are reviewed, and per reviewer the full name, the number and the first and
+  last day; a removed account as "a removed user"; a mark that no longer
+  counts not counted; an unreadable part says so (AC7).
+- Produced: `c2pa_check_report_rows_marked()` reads `reviewed_by` only when
+  asked (the report does not ask); `include/officer_data.php` reads the full
+  names; `include/officer.php` counts per reviewer, lists them (most first,
+  then by name; without a name, then removed accounts, last) and renders the
+  part; texts in English and Dutch. The page reads the marks as the report
+  does, through `c2pa_check_report_with_marks()`.
+  Tests: `tests/unit/OfficerReviewTest.php` (13); `tests/integration/officer.sh`
+  marks resources through the review form, gives one mark to an account that
+  does not exist and makes one stale; `tests/lib/report.sh` counts the
+  reviewers from the tables.
+- Measured: seen red (unit: 13 errors; integration: 8 failures), then green;
+  all unit tests pass (1362). Mutations: 13 of 14 caught at first; the
+  survivor (the last day taken from the last row read) passed because the
+  test's last row was also its latest; the rows were reordered, then caught.
+  The touched integration scripts passed: officer.sh, review.sh, report.sh,
+  collection-report.sh, profile.sh, link-report.sh, dutch-strings.sh,
+  plugin-http.sh, database-errors.sh. `tools/check.sh` (without integration)
+  passed, 261 s. The development library holds marks left by earlier tests
+  from accounts that no longer exist; the page shows them as one removed
+  user, as the oracle expects.
+- Reasoned: a user without a full name is shown as "a user without a name"
+  rather than by user name or e-mail address, so that the page never shows a
+  login. The names are read after the counting, once, for the reviewers
+  found only.
+- Decided by Maurice: step 2 as proposed.

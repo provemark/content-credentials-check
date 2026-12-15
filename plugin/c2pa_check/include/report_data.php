@@ -168,12 +168,13 @@ function c2pa_check_report_rows_page(int $afterRef, int $limit, ?int $collection
 /**
  * SPEC-022 AC6: $rows, with 'reviewed_at' in those that have a mark that
  * counts. Reads the marks of the resources that the report lists. Null when
- * they cannot be read.
+ * they cannot be read. With $who, also 'reviewed_by', the user who made the
+ * mark (SPEC-032 AC3); the report itself does not ask for it.
  *
  * @param array<mixed> $rows
  * @return array<mixed>|null
  */
-function c2pa_check_report_rows_marked(array $rows): ?array
+function c2pa_check_report_rows_marked(array $rows, bool $who = false): ?array
 {
     require_once __DIR__ . '/review.php';
 
@@ -193,7 +194,8 @@ function c2pa_check_report_rows_marked(array $rows): ?array
     if ($listed === []) {
         return $rows;
     }
-    $sql = 'SELECT resource, file_sha256, places, map_copied, verdict, reviewed_at FROM c2pa_check_review'
+    $sql = 'SELECT resource, file_sha256, places, map_copied, verdict, reviewed_at'
+        . ($who ? ', reviewed_by' : '') . ' FROM c2pa_check_review'
         . ' WHERE resource IN (' . implode(', ', array_fill(0, count($listed), '?')) . ')';
     $marks = c2pa_check_report_query(static fn (): mixed => c2pa_check_query($sql, $parameters));
     if (!is_array($marks)) {
@@ -205,7 +207,8 @@ function c2pa_check_report_rows_marked(array $rows): ?array
         }
         [$key, $row, $state] = $listed[(int) $mark['resource']] ?? [null, [], null];
         if ($state !== null && c2pa_check_review_counts($mark, $state)) {
-            $rows[$key] = ['reviewed_at' => $mark['reviewed_at'] ?? null] + $row;
+            $rows[$key] = ['reviewed_at' => $mark['reviewed_at'] ?? null]
+                + ($who ? ['reviewed_by' => $mark['reviewed_by'] ?? null] : []) + $row;
         }
     }
     return $rows;

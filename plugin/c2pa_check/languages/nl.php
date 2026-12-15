@@ -405,6 +405,18 @@ $lang['c2pa_check_officer_level'] = 'Niveau';
 $lang['c2pa_check_officer_levels'] = 'Bronnen naar hun hoogste niveau';
 $lang['c2pa_check_officer_map'] = 'GPS-locatie overgenomen als kaartpositie, die iedereen ziet die de bron bekijkt:';
 $lang['c2pa_check_officer_unreadable'] = 'De opgeslagen resultaten konden niet worden gelezen.';
+$lang['c2pa_check_officer_reviewed_note'] = 'Bronnen met persoonsgegevens, of met Content Credentials die niet '
+    . 'kloppen, zijn beoordeeld als een beheerder ze zo heeft gemarkeerd. Een markering telt niet meer als het '
+    . 'bestand, of wat erin gevonden is, sindsdien veranderd is.';
+$lang['c2pa_check_officer_who'] = 'Wie beoordeelde';
+$lang['c2pa_check_officer_reviewer'] = 'Beoordelaar';
+$lang['c2pa_check_officer_first'] = 'Eerste';
+$lang['c2pa_check_officer_last'] = 'Laatste';
+$lang['c2pa_check_officer_removed_user'] = 'een verwijderde gebruiker';
+$lang['c2pa_check_officer_nameless_user'] = 'een gebruiker zonder naam';
+$lang['c2pa_check_officer_nobody'] = 'Hier heeft nog niemand een bron beoordeeld.';
+$lang['c2pa_check_officer_marks_unreadable'] = 'De markeringen konden niet worden gelezen.';
+$lang['c2pa_check_officer_who_unreadable'] = 'Wie beoordeelde, kon niet worden gelezen.';
 $lang['c2pa_check_setup_same_off'] = 'Het vergelijken van serienummers en certificaten tussen bestanden staat uit: '
     . 'ResourceSpace heeft geen eigen geheime sleutel ($scramble_key is leeg of staat nog op de standaardwaarde). '
     . 'Stel er een in in het configuratiebestand van ResourceSpace om het aan te zetten.';
