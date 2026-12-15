@@ -3926,3 +3926,21 @@ README are where the disclosure lives.
   tested here.
 - Decided by Maurice: approved step 4. Not in the approved wording, and to be
   confirmed: "together with 1 other", because "1 others" is not English.
+
+## 2026-12-15 — SPEC-034: two permissions, for reading and for reviewing
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: draft SPEC-034, so that a privacy officer and a reviewer do not need
+  full administrator's rights.
+- Produced: the spec, with five open questions and a proposal for each. No
+  code.
+- Measured: nothing new.
+- Reasoned: from ResourceSpace 11.0's source: how plugins add a permission
+  (the hook additionalperms and DrawOption()), that names are also looked at
+  by their first letters, and which menu every user has. The plugin asks for
+  permission "a" in eleven places; they become two functions in one file.
+- Decided by Maurice: approved the spec with the five proposals: two
+  permissions; values only for who reviews; no exception to the download
+  setting for reviewers; resources that the reader may not open are counted
+  and listed by number; the wording. Also confirmed the text "together with 1
+  other" of SPEC-033.
