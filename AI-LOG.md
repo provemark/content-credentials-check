@@ -4186,3 +4186,21 @@ README are where the disclosure lives.
   every commit message: no private address, local path, token or real key.
 - Reasoned: nothing further.
 - Decided by Maurice: run it and make both anew.
+
+## 2026-12-15 — Ready to publish as content-credentials-check
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: whether ResourceSpace knows the plugin and how it can; then to
+  prepare publication, without publishing.
+- Produced: the name `provemark/content-credentials-check` in the README and
+  the two `composer.json` files; the status "for trying out", a line that the
+  project is independent, and a section on questions and problems.
+- Measured: ResourceSpace's licence does not allow "ResourceSpace" in the name
+  of a project derived from it without permission, hence the name. Its
+  knowledge base says how to install a plugin from elsewhere and how to
+  contribute to the base code, not how a plugin by others gets listed.
+- Reasoned: a plugin may not be "derived" in that sense; the name avoids the
+  question. The old project name stays in the test certificates, where it is
+  only a label.
+- Decided by Maurice: prepare it under this name. Publishing is a decision of
+  its own.

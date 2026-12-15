@@ -1,6 +1,6 @@
-# Content Credentials check for ResourceSpace
+# Content Credentials check
 
-A [ResourceSpace](https://www.resourcespace.com/) plugin, `c2pa_check`, that
+A plugin, `c2pa_check`, for [ResourceSpace](https://www.resourcespace.com/) that
 verifies the Content Credentials (C2PA) of uploaded files and tells
 administrators, and those they choose, where files and their credentials hold
 personal data.
@@ -17,8 +17,13 @@ filestore stays as it is.
 **Manual** for administrators and reviewers, without the technical side:
 [English](docs/manual.en.md), [Nederlands](docs/manual.nl.md).
 
-**Status:** version 0.1, in development, not yet released. Tested with
-ResourceSpace 11.0 (SVN r30336) on Linux.
+**Status:** version 0.1, for trying out. It has been tested with ResourceSpace
+11.0 (SVN r30336) on Linux, by its maker only: no institution uses it yet. Try
+it on a test installation first. What you find is welcome: see
+[Questions and problems](#questions-and-problems).
+
+This is an independent project. It is not made or endorsed by Montala, the
+makers of ResourceSpace, or by the C2PA.
 
 ## What it does
 
@@ -212,6 +217,7 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
 
 ## Installation from a release archive
 
+Download it from the [releases](https://github.com/provemark/content-credentials-check/releases).
 A release is a file `c2pa_check-<version>.zip` with a checksum file
 `c2pa_check-<version>.zip.sha256`. The archive holds the directory
 `c2pa_check/`, the verifier included; no Composer is needed.
@@ -234,8 +240,8 @@ gives the same bytes.
 ## Installation from source
 
 ```sh
-git clone <this repository>
-cd <repository>/plugin/c2pa_check
+git clone https://github.com/provemark/content-credentials-check.git
+cd content-credentials-check/plugin/c2pa_check
 composer install --no-dev
 ```
 
@@ -384,6 +390,18 @@ themselves.
 Deactivating the plugin leaves its tables in place. Nothing is written to
 logs. The plugin reads files as they are stored
 and sends nothing anywhere.
+
+## Questions and problems
+
+Open an [issue](https://github.com/provemark/content-credentials-check/issues). Say which versions of
+ResourceSpace, PHP and the plugin you use, and what the setup page says.
+
+**Do not attach a photo with personal data**, or a screenshot of *Show the
+values*: an issue is public. A description, or a photo you made for the purpose,
+is enough.
+
+Found a way to get at data that should stay hidden? Please do not open an issue,
+but use [a private report](https://github.com/provemark/content-credentials-check/security/advisories/new).
 
 ## Development
 

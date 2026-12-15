@@ -1,5 +1,5 @@
 {
-    "name": "c2pa-resourcespace/development",
+    "name": "provemark/content-credentials-check-development",
     "description": "Development tooling for the c2pa_check ResourceSpace plugin. Not shipped with the plugin.",
     "type": "project",
     "license": "MIT",

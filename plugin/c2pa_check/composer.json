@@ -1,5 +1,5 @@
 {
-    "name": "c2pa-resourcespace/c2pa-check",
+    "name": "provemark/content-credentials-check",
     "description": "Dependencies of the c2pa_check ResourceSpace plugin (SPEC-001 amendments 1 and 2). Installed with composer install --no-dev; afterwards only src/, LICENSE and composer.json of the verifier remain.",
     "type": "project",
     "license": "MIT",
