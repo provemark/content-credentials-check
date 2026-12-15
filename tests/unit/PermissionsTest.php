@@ -372,6 +372,31 @@ final class PermissionsTest extends TestCase
         self::assertSame(2, substr_count(self::groupPage('s', 'a'), '|normal|fixed]'));
     }
 
+    // --- AC7: the way to it ---
+
+    #[Test]
+    public function ac7TheLinkInTheMenuOfWhoMayRead(): void
+    {
+        require_once self::PLUGIN . '/hooks/user_home.php';
+        $menu = static function (string ...$permissions): string {
+            FakeResourceSpace::$permissions = array_values($permissions);
+            ob_start();
+            HookC2pa_checkUser_homeUser_home_additional_links();
+            return (string) ob_get_clean();
+        };
+        $link = '<li data-c2pa-menu><a href="/rs/plugins/c2pa_check/pages/report.php"'
+            . ' onClick="return CentralSpaceLoad(this,true);"><i aria-hidden="true" class="icon-shield-check"></i>'
+            . '<br />Content Credentials report</a></li>';
+        foreach (['a', 'c2pa_report', 'c2pa_review'] as $permission) {
+            self::assertSame($link, $menu($permission), $permission);
+        }
+        self::assertSame('', $menu());
+        self::assertSame('', $menu('s', 'v', 't'));
+        self::assertSame('', $menu(...self::LOOKALIKES));
+        $GLOBALS['lang'] = self::lang('nl');
+        self::assertStringContainsString('<br />Content Credentials-rapport</a>', $menu('c2pa_report'));
+    }
+
     // --- AC10 ---
 
     #[Test]

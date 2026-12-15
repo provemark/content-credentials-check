@@ -176,3 +176,24 @@ Filled when status becomes `implemented`.
 | AC10 | `tests/unit/CollectionReportTest.php` :: `ac10*`; `tests/integration/collection-report.sh` (AC10) | `include/report.php` :: `c2pa_check_report_collection_heading()` |
 
 Steps 1 and 2 built 2026-12-11.
+
+## Amendment 1 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC7, AC8 and open question 2: the report of a collection, and the item in the
+collection's menu, are for who may read and may open the collection. The owner
+of a collection gets nothing by owning it.
+
+### Open questions
+
+- None.

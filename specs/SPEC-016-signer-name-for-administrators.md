@@ -161,3 +161,23 @@ Filled when status becomes `implemented`.
 | AC7 | `tests/integration/signer-name.sh` (AC7) | `c2pa_check_store_row()`; `include/delete_hook.php` |
 
 Step 1 (read, clean, store, cron) and step 2 (show) built 2026-12-10.
+
+## Amendment 1 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC2 and AC3: the signer's organisation and name are shown to who may read, and
+are queried for them only.
+
+### Open questions
+
+- None.

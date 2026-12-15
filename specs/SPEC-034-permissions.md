@@ -2,7 +2,7 @@
 
 | Field      | Value                                             |
 |------------|---------------------------------------------------|
-| Status     | approved                                          |
+| Status     | implemented                                       |
 | Author     | Maurice van Loon                                  |
 | Approved   | Maurice van Loon, 2026-12-15                      |
 | Supersedes | —                                                 |
@@ -215,13 +215,16 @@ Filled when status becomes `implemented`.
 
 | Acceptance criterion | Test (file :: name / group) | Source (file/symbol) |
 |----------------------|-----------------------------|----------------------|
-| AC1                  | —                           | —                    |
-| AC2                  | —                           | —                    |
-| AC3                  | —                           | —                    |
-| AC4                  | —                           | —                    |
-| AC5                  | —                           | —                    |
-| AC6                  | —                           | —                    |
-| AC7                  | —                           | —                    |
-| AC8                  | —                           | —                    |
-| AC9                  | —                           | —                    |
-| AC10                 | —                           | —                    |
+| AC1 | `tests/unit/PermissionsTest.php` :: ac1* (group SPEC-034); `tests/integration/permissions.sh` (AC1) | `hooks/admin_group_permissions.php` |
+| AC2 | the same files :: ac2*, (AC2) | `include/permissions.php` `c2pa_check_may_read()`; `hooks/view.php`; `hooks/all.php`; `include/review.php` `c2pa_check_render_review()`; `include/panel.php` `c2pa_check_render_panel()`; `include/search.php` `c2pa_check_search_allowed()`; `pages/report.php`; `pages/officer.php` |
+| AC3 | the same files :: ac3*, (AC3) | `include/permissions.php` `c2pa_check_may_review()`; `include/review_data.php` `c2pa_check_review_post()`; `include/review_many_data.php` `c2pa_check_review_many_post()`; `include/values_data.php` `c2pa_check_values_request()`; `pages/review_many.php`; `hooks/view.php` |
+| AC4 | the same files :: ac4*, ac3ac4TheRequestsBehindTheButtons, permissionAIsAskedForInTheseFilesOnly, (AC4) | as AC2 and AC3; `pages/setup.php` |
+| AC5 | the same files :: ac5*, (AC5); `tests/integration/download-guard.sh` | `include/guard.php` `c2pa_check_guard_administrator()` (unchanged) |
+| AC6 | `tests/integration/permissions.sh` (AC6) | `include/report_data.php` `c2pa_check_report_collection()`; `include/review_many_data.php` `c2pa_check_review_many_items()` |
+| AC7 | `tests/unit/PermissionsTest.php` :: ac7*; `tests/integration/permissions.sh` (AC7) | `hooks/user_home.php`; `pages/report.php`; `include/panel.php` |
+| AC8 | `tests/integration/permissions.sh` (AC8) | nothing: ResourceSpace's own work |
+| AC9 | `tests/unit/PermissionsTest.php` :: ac9*; `tests/integration/permissions.sh` (AC9) | — |
+| AC10 | `tests/unit/PermissionsTest.php` :: ac10*, ac7*; `tests/integration/dutch-strings.sh` | `languages/en.php`, `nl.php` (`c2pa_check_permission*`, `c2pa_check_privacy_reader_note`) |
+
+The texts in which an administrator reviews: SPEC-026 amendment 2 and SPEC-032
+amendment 2.

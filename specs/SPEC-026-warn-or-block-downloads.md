@@ -233,3 +233,23 @@ hooks `modifycollectiondownload` (the list of resources) and
 `collectiondownloadmessage` (the line on the page). The hook
 `replacedownloadfile` still leaves out a file that is not clear when it gets
 there by another way.
+
+## Amendment 2 — who reviews, in two texts
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15  |
+
+**Why.** Since SPEC-034 not only an administrator can review.
+
+**Wording.** These take the place of the texts above:
+
+| English | Dutch |
+|---|---|
+| This file cannot be downloaded until it has been reviewed. | Dit bestand kan pas worden gedownload als het is beoordeeld. |
+| Files left out until they have been reviewed: %n. | Bestanden die worden weggelaten tot ze zijn beoordeeld: %n. |
+
+Nothing else changes: the exception to the download setting is still for
+administrators only.

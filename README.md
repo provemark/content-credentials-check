@@ -2,7 +2,8 @@
 
 A [ResourceSpace](https://www.resourcespace.com/) plugin, `c2pa_check`, that
 verifies the Content Credentials (C2PA) of uploaded files and tells
-administrators where files and their credentials hold personal data.
+administrators, and those they choose, where files and their credentials hold
+personal data.
 
 The plugin never changes a resource file, a field, a map position or a
 setting of ResourceSpace. It stores its findings, and which resources have
@@ -27,7 +28,8 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   shows when it was signed), does not verify (with the reasons), no
   Content Credentials, format not checked, or could not be checked. Everyone who can see the resource sees the
   verdict; nobody sees it through an external share link.
-- **For administrators** (permission `a`) the panel also shows:
+- **For administrators and those with permission** (see
+  [Who may do what](#who-may-do-what)) the panel also shows:
   - which kinds of personal data were found (GPS location, a place by
     name, address or coordinates, camera or lens serial number, name of a
     person, name of a person in the picture, contact details, rights or credit
@@ -53,7 +55,7 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   - a button to mark the resource as reviewed, with who did it and when. The
     mark no longer counts when the file changes or something new is found
     in it, and can be taken away;
-  - for administrators with full access to the resource, a button to see the
+  - for who may review and has full access to the resource, a button to see the
     values themselves: which place, which name. They are read from the file
     at that moment, shown on a page of their own, and not kept anywhere.
 - **Existing resources** are checked in the background by ResourceSpace's
@@ -82,13 +84,13 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   one collection. The resources to review are grouped by what was found in
   them: the same kinds of data, the same verdict. A group opens as a page of
   at most 100, each with its picture, title and where the data is; the
-  administrator ticks the ones that are fine and marks them in one go, which
+  reviewer ticks the ones that are fine and marks them in one go, which
   can be undone directly after it. Nothing is ticked beforehand, and one that
   changed since the page was shown is not marked. A marked file is
   downloaded as it is, with the data in it, so each needs a look; whether
   it got one is not something the plugin can tell. It does record that a mark
   was made together with others, and how many.
-- **Searching**: administrators can type `!c2pahigh`, `!c2pamedium`,
+- **Searching**: who may read the reports can type `!c2pahigh`, `!c2pamedium`,
   `!c2palow`, `!c2pakind:<kind>` (for example `!c2pakind:location`),
   `!c2painvalid` or `!c2paexpired` in ResourceSpace's search box, and work
   on the results as on any search: edit them together or put them in a
@@ -132,14 +134,14 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
     nothing in what stays beyond earlier signers and titles; any other file
     gets the unlinked signed copy. The plugin checks the linked copy as
     above, and blocks the file when signing fails. The resource's panel
-    tells an administrator whether its downloads would be linked, and if
+    tells who may read the panel whether its downloads would be linked, and if
     not, why.
 - **Files that can be tied to one camera or one signer**: when a file is
   checked, the plugin keeps a keyed fingerprint (HMAC-SHA-256) of each
   serial number of camera or lens in the file or its Content Credentials,
   and of each signer certificate, also of earlier signers; never the number
   or the certificate. Two files with the same number or certificate get the
-  same fingerprint. For administrators:
+  same fingerprint. For who may read the reports:
   - the resource's panel says how many other resources share a serial
     number, and how many a signer certificate, with the organisation in that
     certificate, and links to them;
@@ -156,7 +158,7 @@ ResourceSpace 11.0 (SVN r30336) on Linux.
   fingerprints anew; until then, those made under the old key are not
   compared. A number written differently (spaces, small letters) counts as
   the same; a placeholder such as `0000000000` is not kept.
-- **A report for the privacy officer**: a page for administrators, for the
+- **A report for the privacy officer**: a page for who may read the reports, for the
   whole library or one collection, linked from the report and the setup
   page, and made to be printed or saved as PDF. It brings together, on its
   date:
@@ -240,11 +242,37 @@ ResourceSpace's `plugins/` directory, activate **Content Credentials check**
 on the Plugins page, and open its setup page: it says whether the plugin is
 operational. The plugin is active for all user groups or none.
 
+## Who may do what
+
+An administrator (permission `a`) can do everything. Two permissions of the
+plugin's own make that unnecessary for the people who work with it. They are
+given to a user group in ResourceSpace: *Admin → System → User groups*, edit the
+group, *Launch permissions manager*, under the heading *Content Credentials
+and personal data*. After installation nobody has them.
+
+| | `c2pa_report` | `c2pa_review` | `a` |
+|---|---|---|---|
+| Kinds of personal data on the resource's page, the reports, the CSV, the searches | yes | yes | yes |
+| Mark as reviewed, and take a mark away, alone or together | no | yes | yes |
+| See the values in files to which they have full access | no | yes | yes |
+| Always download the original, whatever the download setting | no | no | yes |
+| Change the plugin's settings | no | no | yes |
+
+- `c2pa_report` is meant for a privacy officer: reading, without being able to
+  change what is read. `c2pa_review` is meant for whoever knows the photos.
+- Both find the report in the menu under their own name.
+- The reports also list resources that the reader may not open, by number and
+  kind, so that everyone reads the same totals. They cannot open those
+  resources, and do not find them by searching.
+- Who may review can mark a file and then download it as it is, like every
+  other user. The mark has their name and the time.
+- A share link gives its visitor none of this, whoever made it.
+
 ## Limitations
 
 - **No trust list is configured.** The verdict "intact" means that the file
   has not changed since it was signed and that the signature is correct; it
-  says nothing about who the signer is: the name that administrators see is
+  says nothing about who the signer is: the name in the panel is
   the one in the certificate, and anyone can make a certificate with any
   name. "Trusted" does not occur yet.
   Without a trust list, time-stamps are not trusted either: once a signer
@@ -277,10 +305,10 @@ operational. The plugin is active for all user groups or none.
 ## Privacy
 
 Findings store a category and a place (for example "GPS location, in the
-file metadata"), never the value itself, and are shown to administrators
-only. There is one exception: the organisation and name of the signer are
+file metadata"), never the value itself, and are shown to administrators and
+to user groups that they give permission. There is one exception: the organisation and name of the signer are
 copied from the certificate into the database, for as long as the resource
-exists, and shown to administrators only. That can be a person's name.
+exists, and shown to the same people. That can be a person's name.
 Everyone who receives a copy signed with *clean and sign* sees the
 organisation and name in the organisation's certificate. With *link to the
 original*, everyone who receives a linked copy can also read the
@@ -288,8 +316,8 @@ organisation and name of each earlier signer (which can be a person) and
 each earlier title, and can tie the copy to the original and to other
 copies made from it.
 The plugin also stores which ResourceSpace user marked a resource as
-reviewed, and when, and how many were marked in the same go; administrators
-see that on the resource's page. The
+reviewed, and when, and how many were marked in the same go; the
+same people see that on the resource's page. The
 report for the privacy officer lists each reviewer by full name, with how
 many resources they reviewed, how many of those together with others, and the
 first and last day; someone whose
@@ -300,7 +328,7 @@ fingerprints of serial numbers and signer certificates, never the values.
 These fingerprints are still personal data: pseudonymous, not anonymous,
 because they let files be tied to one device or one signer, and so perhaps
 to one person. They are kept for as long as the resource exists, shown to
-nobody, and never put in an address, the CSV or a log; administrators see
+nobody, and never put in an address, the CSV or a log; who may read the reports sees
 only how many resources share one. The key is not in the database: whoever
 has only a copy of the database cannot test a guessed number, but whoever
 has ResourceSpace's configuration file can, and can then also read the files

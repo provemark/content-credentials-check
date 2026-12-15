@@ -264,3 +264,25 @@ administrators only, like the rest of the page. See SPEC-033.
 ### Open questions
 
 - None.
+
+## Amendment 2 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC6 and the scope: the privacy officer's page is for who may read, so that a
+privacy officer can open it without administrator's rights. Where it says that
+a resource is reviewed "when an administrator has marked them so", it now says
+"when someone with permission to do so has marked them so".
+
+### Open questions
+
+- None.

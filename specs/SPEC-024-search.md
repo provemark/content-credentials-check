@@ -187,3 +187,23 @@ misspelt `!c2pakind:locatoin`, "edit all" would change every resource.
   longer holds. Read in the source, not run; off by default in ResourceSpace.
 - While the plugin is not active ResourceSpace finds the whole library for
   these words. The plugin cannot prevent that.
+
+## Amendment 2 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC3: the searches are answered for who may read; still not through a share
+link or the API. What ResourceSpace would not show them stays left out.
+
+### Open questions
+
+- None.

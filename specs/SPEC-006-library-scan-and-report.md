@@ -273,3 +273,24 @@ Notes from implementation:
   report ran together (most visible in Dutch). `css/style.css` gives the
   report's header cells the same padding;
   `tests/unit/ReportTest.php` :: `reportHeaderCellsArePaddedLikeTheOtherCells`.
+
+## Amendment 1 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC8 and the scope: the report and its CSV are for who may read. The setup
+page, which links to it, stays for administrators; the others find the link in
+the menu under their own name.
+
+### Open questions
+
+- None.

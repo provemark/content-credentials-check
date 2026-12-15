@@ -512,3 +512,26 @@ Notes from implementation (amendment 1, step 3):
 - The integration test runs cron once first to settle what earlier tests
   left; on a development library larger than one run's budget, G might
   not be reached in the run that is measured.
+
+## Amendment 2 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC9 and the scope: the panel's part on personal data is shown to who may read
+(`c2pa_report`, `c2pa_review` or `a`); for anyone else there is still no query
+and no line. Who may only read or review gets the note "Shown only to those
+with permission for it. Kinds of data and where they are; no values." instead
+of the one that names administrators.
+
+### Open questions
+
+- None.

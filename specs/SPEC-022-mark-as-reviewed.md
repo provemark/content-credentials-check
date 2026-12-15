@@ -264,3 +264,24 @@ Privacy section of SPEC-033.
 ### Open questions
 
 - None.
+
+## Amendment 3 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC5 and AC8: who may review (`c2pa_review` or `a`) can mark and take marks
+away, under the same rules. Who may only read sees by whom and when, and no
+button.
+
+### Open questions
+
+- None.

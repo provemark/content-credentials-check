@@ -3989,3 +3989,23 @@ README are where the disclosure lives.
   be downloaded until it has been reviewed.", "Files left out until they have
   been reviewed", and "reviewed when someone with permission to do so has
   marked them so".
+
+## 2026-12-15 — SPEC-034 step 3: the way to the report, and the end of it
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: build step 3 of SPEC-034.
+- Produced: the report in the menu under the user's own name, for who may
+  read it; "Who may do what" in the README; an amendment to each of the ten
+  specs that said "administrators", and one to SPEC-026 for its two texts;
+  Traceability. SPEC-034 is implemented.
+- Measured: 1 unit test failing first; 3 mutations, all caught. The full
+  check with all 47 integration scripts passed (1471 unit tests). In Chrome,
+  in Dutch, as an administrator: the link in the menu opens the report; the
+  two boxes are there for the group Archivists, not ticked, and for Super
+  Admin, ticked and fixed; the resource's page and the report are as they
+  were. Nothing was ticked: the groups' permissions are the same as before.
+- Reasoned: what a reader and a reviewer see was tested with a test user over
+  HTTP, not looked at in a browser. An administrator still reads "Shown to
+  administrators only" at the personal data, as approved; once a group has a
+  permission that is not exact any more.
+- Decided by Maurice: approved step 3.

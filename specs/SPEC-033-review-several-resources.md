@@ -230,3 +230,23 @@ Filled when status becomes `implemented`.
 | AC9 | `tests/integration/review-many.sh`, `review-many-store.sh` (AC9); `tests/unit/UploadHookTest.php` (the list of writes) | `include/review_many_data.php` |
 | AC10 | `tests/measurements/review-many.sh`; `docs/measurements/2026-12-15-review-together.md` | `include/review_many_data.php` |
 | AC11 | `tests/unit/ReviewManyPageTest.php`, `ReviewManyGroupsTest.php`, `ReviewPageTest.php`, `OfficerReviewTest.php`; `tests/integration/dutch-strings.sh` | `languages/en.php`, `nl.php` (`c2pa_check_many_*`, `c2pa_check_review_done_*`, `c2pa_check_officer_together`) |
+
+## Amendment 1 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC5 and the scope: the page "Review together", and the link to it, are for who
+may review. Who may only read is refused.
+
+### Open questions
+
+- None.

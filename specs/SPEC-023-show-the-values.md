@@ -198,3 +198,23 @@ The direction stands after the value of `GPS:GPSLatitude` and
     tag, the value is shown with the direction as ExifTool gives it:
     `52 deg 24' 0.00" North`. Without the `Ref` tag the value is shown alone.
     A `Ref` tag without a value is not shown.
+
+## Amendment 2 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC1 and AC5: the button and the page with the values are for who may review
+and has full access to the resource. Who may only read gets neither.
+
+### Open questions
+
+- None.

@@ -240,3 +240,23 @@ least one test; every source file maps back to this spec.
 | AC9 | `tests/unit/LinkSameTest.php` :: ac9InDutch; `tests/unit/LinkReportTest.php` :: ac9TheReportInDutch; `tests/integration/link-same.sh`, `link-report.sh` (AC9) | `languages/en.php`, `nl.php` (`c2pa_check_same_*`, `c2pa_check_search_same`, `c2pa_check_report_same*`, `c2pa_check_setup_same_off`); `README.md` |
 
 Step 1, the measurement: `tests/measurements/linkability.py`, `docs/measurements/2026-12-14-linkability.md`. Test files of one run: `tests/lib/link-files.sh`.
+
+## Amendment 1 — who may, by permission
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | approved                      |
+| Proposed | 2026-12-15                    |
+| Approved | Maurice van Loon, 2026-12-15, with SPEC-034 |
+
+Where this spec says "administrators" or "permission `a`", the table in
+SPEC-034 holds.
+
+### Changes
+
+AC4 to AC6: the lines on the resource's page and in the report, and the search
+`!c2pasame:`, are for who may read.
+
+### Open questions
+
+- None.

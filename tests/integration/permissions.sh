@@ -115,6 +115,20 @@ group a
 get "$admin_jar" group.html "$group_page"
 check "AC1 with a: both ticked and fixed" eq "$(for p in c2pa_report c2pa_review; do box "$p"; done | grep -c 'disabled checked')" 2
 
+# --- AC7: the menu under one's own name ---
+menu() { # how often the link is in it
+    get "$1" home.html "$rs_url/pages/user/user_home.php?language=en"
+    grep -c 'data-c2pa-menu><a href="/plugins/c2pa_check/pages/report.php"' "$tmp/home.html"
+}
+check "AC7 the administrator has the link, once" eq "$(menu "$admin_jar")" 1
+for p in c2pa_report c2pa_review; do
+    group "$p"
+    check "AC7 $p has the link, once" eq "$(menu "$user_jar")" 1
+done
+group ""
+check "AC7 another user has not" eq "$(menu "$user_jar")" 0
+check "AC7 and does have the menu" has "$tmp/home.html" 'login.php?logout=true'
+
 # --- AC2, AC6: reading, next to what the administrator reads ---
 rs_sql "INSERT INTO c2pa_check_review (resource, file_sha256, places, map_copied, verdict, reviewed_by, reviewed_at)
     SELECT v.resource, v.file_sha256,
@@ -311,7 +325,7 @@ get "$user_jar" off.html "$pages/report.php?language=en"
 check "AC8 off: does nothing" hasnt "$tmp/off.html" 'data-count='
 rs_set_plugin "$admin_jar" activate "$plugin"
 
-for f in report officer collection groups many view search group admin-report; do
+for f in home report officer collection groups many view search group admin-report; do
     check "$f page shows no error" eq "$(grep -cE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' "$tmp/$f.html")" 0
 done
 new="$(docker exec "$rs_app" sh -c "tail -n +$(( log_start + 1 )) /var/log/apache2/error.log")"
