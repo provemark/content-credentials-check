@@ -14,6 +14,7 @@ require_once __DIR__ . '/../include/report.php';
 require_once __DIR__ . '/../include/report_data.php';
 require_once __DIR__ . '/../include/linkability.php';
 require_once __DIR__ . '/../include/link_data.php';
+require_once __DIR__ . '/../include/officer.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
@@ -131,6 +132,12 @@ echo '<div class="BasicsBox c2pa-check-report">'
         $c2pa_check_lang,
         $c2pa_check_url
     ))
+    // SPEC-032 AC9
+    . c2pa_check_render_officer_link(
+        $c2pa_check_base . 'plugins/c2pa_check/pages/officer.php',
+        $c2pa_check_ref,
+        $c2pa_check_lang
+    )
     . ($c2pa_check_streamed === null
         ? '<p data-c2pa-report-rows="unreadable">'
             . escape($c2pa_check_lang['c2pa_check_report_rows_unreadable'] ?? '') . '</p>'

@@ -35,7 +35,8 @@ places_order = ["file", "manifest", "ingredient_manifest"]
 verdicts = ["trusted", "valid", "expired", "invalid", "none", "unsupported", "error"]  # expired: SPEC-013
 out = {"in_scope": 0, "checked": 0, "not_checked": 0, "without_file": 0,
        "verdict": {v: 0 for v in verdicts}, "cat": {c: {"file": 0, "credentials": 0} for c in cats},
-       "map": 0, "level": {"high": 0, "medium": 0, "low": 0}, "list": []}
+       "map": 0, "level": {"high": 0, "medium": 0, "low": 0}, "list": [],
+       "kind": {c: 0 for c in cats}}  # SPEC-032: resources per kind, wherever it is
 # SPEC-019: profile General, highest first
 by_level = [("high", {"location", "depicted_person", "contact", "identity"}),
             ("medium", {"place", "device_serial", "person_name", "embedded_image", "after_image", "earlier_signer"}),
@@ -64,6 +65,7 @@ for line in sys.stdin:
             if isinstance(e, dict) and e.get("category") in cats and e.get("where") in places_order:
                 where.setdefault(e["category"], set()).add(e["where"])
     for c, w in where.items():
+        out["kind"][c] += 1
         if "file" in w: out["cat"][c]["file"] += 1
         if w & {"manifest", "ingredient_manifest"}: out["cat"][c]["credentials"] += 1
     mapped = "file" in where.get("location", set()) and num(lat) and num(lon)

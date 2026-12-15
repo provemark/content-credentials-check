@@ -5,7 +5,8 @@
 # must answer in one of three ways:
 #   - HTTP 200 with an empty body;
 #   - only the plugin's pages (pages/setup.php, pages/report.php,
-#     pages/review.php and pages/values.php; SPEC-001 amendment 3): a redirect to the login page;
+#     pages/review.php, pages/values.php and pages/officer.php; SPEC-001 amendment 3): a redirect to
+#     the login page;
 #   - only a file under vendor/provemark/c2pa-verifier/src/: HTTP 500 with an
 #     empty body and exactly one error-log entry, a "Class/Interface ... not
 #     found" for a name in Provemark\C2paVerifier\, at that file's own class
@@ -55,7 +56,7 @@ while IFS= read -r file; do
     url="$rs_url/plugins/$plugin/$file"
     answer="$(curl -s -o "$tmp/body" -w '%{http_code} %{redirect_url}' "$url")"
     size="$(wc -c < "$tmp/body" | tr -d ' ')"
-    if [[ "$file" =~ ^pages/(setup|report|review|values)\.php$ ]]; then
+    if [[ "$file" =~ ^pages/(setup|report|review|values|officer)\.php$ ]]; then
         check "$file redirects to the login page" eq "${answer%%\?*}" "302 $rs_url/login.php"
     elif [ "$answer $size" = "500  0" ] && [ "${file#"$src_prefix"}" != "$file" ]; then
         failing_src+=("$file") # judged against the error log below

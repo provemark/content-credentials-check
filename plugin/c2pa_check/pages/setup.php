@@ -24,6 +24,7 @@ require_once __DIR__ . '/../include/library_scan.php';
 require_once __DIR__ . '/../include/privacy.php';
 require_once __DIR__ . '/../include/guard.php';
 require_once __DIR__ . '/../include/linkability.php';
+require_once __DIR__ . '/../include/officer.php';
 require_once __DIR__ . '/../include/sign.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
@@ -117,6 +118,8 @@ echo '<div class="BasicsBox">'
         $c2pa_check_outdated,
         $c2pa_check_exiftool_outdated
     )
+    // SPEC-032 AC9
+    . c2pa_check_render_officer_link($c2pa_check_base . 'plugins/c2pa_check/pages/officer.php', null, $c2pa_check_lang)
     // SPEC-031 AC7: comparing files is off without a usable key
     . c2pa_check_render_link_setup(c2pa_check_link_key($GLOBALS['scramble_key'] ?? null) !== null, $c2pa_check_lang)
     . $c2pa_check_form

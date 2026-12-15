@@ -361,6 +361,30 @@ $lang['c2pa_check_report_same_largest'] = 'Largest group';
 $lang['c2pa_check_report_same_serial'] = 'Serial number of camera or lens';
 $lang['c2pa_check_report_same_certificate'] = 'Signer certificate';
 $lang['c2pa_check_report_same_unreadable'] = 'Which resources share a serial number or certificate could not be read.';
+// SPEC-032: the report for the privacy officer
+$lang['c2pa_check_officer_title'] = 'Report for the privacy officer';
+$lang['c2pa_check_officer_intro'] = 'This page brings together what the plugin knows about personal data in the '
+    . 'files, on the date below. It shows numbers and kinds, never a value.';
+$lang['c2pa_check_officer_made_at'] = 'Made on';
+$lang['c2pa_check_officer_scope'] = 'Scope';
+$lang['c2pa_check_officer_library'] = 'The library';
+$lang['c2pa_check_officer_collection'] = 'Collection: %s';
+$lang['c2pa_check_officer_plugin'] = 'Version of the plugin';
+$lang['c2pa_check_officer_verifier'] = 'Version of the verifier';
+$lang['c2pa_check_officer_profile'] = 'Profile';
+$lang['c2pa_check_officer_unknown'] = 'unknown';
+$lang['c2pa_check_officer_checked'] = 'Checked';
+$lang['c2pa_check_officer_checked_note'] = 'Every file is checked when it is uploaded. Files that were there before '
+    . 'the plugin are checked by ResourceSpace\'s cron job; until then, nothing is known about them.';
+$lang['c2pa_check_officer_personal'] = 'Personal data';
+$lang['c2pa_check_officer_personal_note'] = 'How many resources hold each kind of personal data, in the file or in '
+    . 'its Content Credentials, with the level that the chosen profile gives it. The level says what to look at '
+    . 'first; it is the plugin\'s own choice, not a legal assessment.';
+$lang['c2pa_check_officer_level'] = 'Level';
+$lang['c2pa_check_officer_levels'] = 'Resources by their highest level';
+$lang['c2pa_check_officer_map'] = 'GPS location copied to the map position, which every viewer of the resource can '
+    . 'see:';
+$lang['c2pa_check_officer_unreadable'] = 'The stored results could not be read.';
 $lang['c2pa_check_setup_same_off'] = 'Comparing serial numbers and certificates across files is off: ResourceSpace '
     . 'has no secret key of its own ($scramble_key is empty or still the default). Set one in ResourceSpace\'s '
     . 'configuration file to turn it on.';

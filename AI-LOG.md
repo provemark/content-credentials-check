@@ -3621,3 +3621,37 @@ README are where the disclosure lives.
   39 as the officer's questions, not as legal advice.
 - Decided by Maurice: SPEC-032 approved; the reviewers by full name, with
   the amendment of SPEC-022; the other open questions as proposed.
+
+## 2026-12-15 — SPEC-032 step 1: the privacy officer's page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the page for the privacy officer with its heading, what is
+  checked and which personal data, for the library or a collection;
+  administrators only, read-only; linked from the report and the setup
+  page (SPEC-032 AC1, AC2, AC6, AC8, part of AC7 and AC9).
+- Produced: `include/officer.php` (the plugin's version from its yaml, the
+  kinds counted once per resource, the parts rendered, the link);
+  `pages/officer.php`, whose numbers come from the report's own functions
+  (`c2pa_check_report_scope()`, `c2pa_check_report_stream()`); the links
+  in `pages/report.php` and `pages/setup.php`; the texts in English and
+  Dutch (Dutch "bronnen" for resources, as the report says).
+  Tests: `tests/unit/OfficerTest.php` (13), `tests/integration/officer.sh`;
+  `tests/lib/report.sh` counts the resources per kind as well;
+  `tests/integration/plugin-http.sh` knows the new page.
+- Measured: seen red (unit: 13 errors; integration: 24 failures), then
+  green; all unit tests pass (1349). The first green integration run had
+  a check that the user table did not change, which fails on every request
+  (ResourceSpace notes `last_active`); that table was left out. Mutations:
+  6 of 7 unit and 6 of 7 integration caught at first. The unit survivor
+  (`!== 1` to `=== 0` on `preg_match`) behaves the same unless the pattern
+  itself is broken. The integration survivor, the page ignoring the chosen
+  profile, showed that the test ran with General only: it now chooses
+  Source protection and compares the levels with the report's; then
+  caught. The integration scripts this step touches passed: officer.sh,
+  plugin-http.sh, report.sh, collection-report.sh, review.sh, profile.sh,
+  signing-setup.sh, link-setting.sh, link-report.sh, dutch-strings.sh.
+  `tools/check.sh` (without integration) passed, 255 s.
+- Reasoned: the page counts per kind once per resource, wherever it was
+  found, from the listed resources: every resource with a finding is
+  listed by the report's own rule.
+- Decided by Maurice: step 1 as proposed.

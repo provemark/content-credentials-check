@@ -382,6 +382,29 @@ $lang['c2pa_check_report_same_serial'] = 'Serienummer van camera of lens';
 $lang['c2pa_check_report_same_certificate'] = 'Certificaat van een ondertekenaar';
 $lang['c2pa_check_report_same_unreadable'] = 'Welke bestanden een serienummer of certificaat delen, kon niet worden '
     . 'gelezen.';
+// SPEC-032: het rapport voor de privacyfunctionaris
+$lang['c2pa_check_officer_title'] = 'Rapport voor de privacyfunctionaris';
+$lang['c2pa_check_officer_intro'] = 'Deze pagina zet bij elkaar wat de module weet over persoonsgegevens in de '
+    . 'bestanden, op de datum hieronder. Ze toont aantallen en soorten, nooit een waarde.';
+$lang['c2pa_check_officer_made_at'] = 'Gemaakt op';
+$lang['c2pa_check_officer_scope'] = 'Reikwijdte';
+$lang['c2pa_check_officer_library'] = 'De bibliotheek';
+$lang['c2pa_check_officer_collection'] = 'Collectie: %s';
+$lang['c2pa_check_officer_plugin'] = 'Versie van de module';
+$lang['c2pa_check_officer_verifier'] = 'Versie van de verifier';
+$lang['c2pa_check_officer_profile'] = 'Profiel';
+$lang['c2pa_check_officer_unknown'] = 'onbekend';
+$lang['c2pa_check_officer_checked'] = 'Gecontroleerd';
+$lang['c2pa_check_officer_checked_note'] = 'Elk bestand wordt gecontroleerd bij het uploaden. Bestanden die er al '
+    . 'waren vóór de module, controleert de cron-taak van ResourceSpace; tot die tijd is er niets over bekend.';
+$lang['c2pa_check_officer_personal'] = 'Persoonsgegevens';
+$lang['c2pa_check_officer_personal_note'] = 'Hoeveel bronnen elke soort persoonsgegevens bevatten, in het bestand '
+    . 'of in de Content Credentials, met het niveau dat het gekozen profiel eraan geeft. Het niveau geeft aan wat u '
+    . 'het eerst moet bekijken; het is de eigen keuze van de module, geen juridisch oordeel.';
+$lang['c2pa_check_officer_level'] = 'Niveau';
+$lang['c2pa_check_officer_levels'] = 'Bronnen naar hun hoogste niveau';
+$lang['c2pa_check_officer_map'] = 'GPS-locatie overgenomen als kaartpositie, die iedereen ziet die de bron bekijkt:';
+$lang['c2pa_check_officer_unreadable'] = 'De opgeslagen resultaten konden niet worden gelezen.';
 $lang['c2pa_check_setup_same_off'] = 'Het vergelijken van serienummers en certificaten tussen bestanden staat uit: '
     . 'ResourceSpace heeft geen eigen geheime sleutel ($scramble_key is leeg of staat nog op de standaardwaarde). '
     . 'Stel er een in in het configuratiebestand van ResourceSpace om het aan te zetten.';
