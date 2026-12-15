@@ -4108,3 +4108,18 @@ README are where the disclosure lives.
   privacy officer's page.
 - Decided by Maurice: approved step 3. The reason "the certificate of the
   original has expired ..." was shown beforehand, and not objected to.
+
+## 2026-12-15 — A fix: a certificate with a damaged date
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: nothing; found while trying the programme's trust lists for SPEC-035.
+- Produced: `c2pa_check_signer_of()` no longer lets PHP's warning about a date
+  in a certificate reach ResourceSpace.
+- Measured: with one of the verifier's deliberately damaged files (a NUL in
+  the date), in the development ResourceSpace: an exception before, the verdict
+  `invalid` after. A unit test for it failed first.
+- Reasoned: on upload that exception is caught and stored as "could not be
+  checked", where "does not verify" is right. The comment in the code said that
+  PHP gives no warning here; that had been measured on other input.
+- Decided by Maurice: was told of the fault and that it would be repaired
+  separately.

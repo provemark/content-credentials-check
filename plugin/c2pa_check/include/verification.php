@@ -165,8 +165,14 @@ function c2pa_check_verify_resource(
 function c2pa_check_signer_of(string $der): array
 {
     $pem = "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END CERTIFICATE-----\n";
-    // gives false, without a warning, for what does not parse (measured on PHP 8.3 and 8.5)
-    $parsed = $der === '' ? false : openssl_x509_parse($pem);
+    // gives false for what does not parse, and warns about a date it cannot read; ResourceSpace would make that
+    // warning an exception, also with @, and the whole file "could not be checked"
+    set_error_handler(static fn (): bool => true);
+    try {
+        $parsed = $der === '' ? false : openssl_x509_parse($pem);
+    } finally {
+        restore_error_handler();
+    }
     $subject = is_array($parsed) && is_array($parsed['subject'] ?? null) ? $parsed['subject'] : [];
     return [
         'organization' => c2pa_check_clean_name($subject['O'] ?? null),

@@ -192,6 +192,14 @@ final class EarlierSignerTest extends TestCase
             foreach (['', 'not a certificate', "\x30\x03\x02\x01\x01"] as $der) {
                 self::assertSame(['organization' => '', 'name' => ''], c2pa_check_signer_of($der));
             }
+            // a NUL in its date: it parses, and PHP warns about the date
+            $der = self::der(['O' => 'Test Org', 'CN' => 'Test Person (fictitious)']);
+            $nul = preg_replace('/(\x17\x0d\d{6})\d(\d{5}Z)/', "$1\0$2", $der, 1, $count);
+            self::assertSame(1, $count);
+            self::assertSame(
+                ['organization' => 'Test Org', 'name' => 'Test Person (fictitious)'],
+                c2pa_check_signer_of((string) $nul)
+            );
         } finally {
             restore_error_handler();
         }
