@@ -4171,3 +4171,18 @@ README are where the disclosure lives.
 - Reasoned: which download setting suits which organisation. No institution has
   used the plugin or read the manual yet.
 - Decided by Maurice: the outline, both languages, no screenshots.
+
+## 2026-12-15 — The release check, the archive and the copy, once more
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the release check, and the archive and the publication copy anew,
+  locally, now that SPEC-033 to SPEC-035 and the manual are done.
+- Produced: the release test also opens the page for reviewing together and
+  the permissions, and adds a trust list. The archive is built from a tag in
+  a temporary clone of the copy; nothing tagged or published here.
+- Measured: `tools/check.sh --release` passed, 1544 unit tests; in a fresh
+  ResourceSpace 11.0 the installed archive marks a file as trusted after a
+  list is added. A trial copy was searched, every version of every file and
+  every commit message: no private address, local path, token or real key.
+- Reasoned: nothing further.
+- Decided by Maurice: run it and make both anew.
