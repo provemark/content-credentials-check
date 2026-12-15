@@ -55,3 +55,79 @@ function c2pa_check_link_shared(int $ref, string $keyId): array
     }
     return $shared;
 }
+
+/**
+ * AC6: the resources in scope (the library, or $collection) as rows of
+ * c2pa_check_link under the key $keyId, and the groups among them: the
+ * fingerprints that more than one resource in scope has.
+ *
+ * @return array{string, string, list<int|string>} in scope, groups, the parameters of either
+ */
+function c2pa_check_link_scope_sql(?int $collection, string $keyId): array
+{
+    require_once __DIR__ . '/report_data.php';
+
+    [$where, $parameters] = c2pa_check_report_scope_where($collection);
+    $inScope = 'SELECT l.resource, l.kind, l.hash FROM c2pa_check_link l JOIN resource r ON r.ref = l.resource'
+        . ' WHERE ' . $where . ' AND l.key_id = ?';
+    $groups = 'SELECT kind, hash, COUNT(DISTINCT resource) n FROM (' . $inScope . ') s'
+        . ' GROUP BY kind, hash HAVING n > 1';
+    return [$inScope, $groups, [...$parameters, 's', $keyId]];
+}
+
+/**
+ * AC6: per resource in scope that shares a fingerprint with another
+ * resource in scope, the kinds it shares, in alphabetical order. Throws when
+ * the tables cannot be read; the caller sets $use_error_exception.
+ *
+ * @return array<int, list<string>>
+ */
+function c2pa_check_link_scope_shares(?int $collection, string $keyId): array
+{
+    require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/linkability.php';
+
+    [$inScope, $groups, $parameters] = c2pa_check_link_scope_sql($collection, $keyId);
+    $rows = c2pa_check_query(
+        "SELECT s.resource, GROUP_CONCAT(DISTINCT s.kind ORDER BY s.kind SEPARATOR ' ') kinds FROM ($inScope) s"
+            . " JOIN ($groups) g ON g.kind = s.kind AND g.hash = s.hash GROUP BY s.resource",
+        [...$parameters, ...$parameters]
+    );
+    $shares = [];
+    foreach ($rows as $row) {
+        if (!is_array($row) || !is_numeric($row['resource'] ?? null) || !is_string($row['kinds'] ?? null)) {
+            continue;
+        }
+        $kinds = array_values(array_intersect(explode(' ', $row['kinds']), C2PA_CHECK_LINK_KINDS));
+        if ($kinds !== []) {
+            $shares[(int) $row['resource']] = $kinds;
+        }
+    }
+    return $shares;
+}
+
+/**
+ * AC6: the largest group in scope, per kind: serial numbers of body and
+ * lens as one. Throws when the tables cannot be read.
+ *
+ * @return array{serial: int, certificate: int}
+ */
+function c2pa_check_link_scope_largest(?int $collection, string $keyId): array
+{
+    require_once __DIR__ . '/database.php';
+
+    [, $groups, $parameters] = c2pa_check_link_scope_sql($collection, $keyId);
+    $rows = c2pa_check_query(
+        "SELECT IF(kind = 'signer_certificate', 'certificate', 'serial') what, MAX(n) largest"
+            . " FROM ($groups) g GROUP BY what",
+        $parameters
+    );
+    $largest = ['serial' => 0, 'certificate' => 0];
+    foreach ($rows as $row) {
+        $what = is_array($row) ? ($row['what'] ?? null) : null;
+        if (($what === 'serial' || $what === 'certificate') && is_numeric($row['largest'] ?? null)) {
+            $largest[$what] = (int) $row['largest'];
+        }
+    }
+    return $largest;
+}

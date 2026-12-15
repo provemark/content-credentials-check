@@ -111,7 +111,7 @@ others="$(other_columns)"
 for t in verification privacy review; do rs_sql "RENAME TABLE c2pa_check_$t TO c2pa_test_aside_$t"; done
 upload "$images/C-signed.jpg"
 check "AC3 without the tables: the upload succeeds" eq "$code" "204"
-check "AC3 all three tables are there" eq "$(rs_sql "SHOW TABLES LIKE 'c2pa\\_check\\_%'" | wc -l | tr -d ' ')" "3"
+check "AC3 all three tables are there" eq "$(rs_sql "SHOW TABLES LIKE 'c2pa\\_check\\_%'" | grep -cE '^c2pa_check_(verification|privacy|review)$')" "3"
 check "AC3 both rows are stored" eq "$(rows "$ref")" "2"
 put_tables_back
 check "AC3 no other table changed" eq "$(other_columns)" "$others"

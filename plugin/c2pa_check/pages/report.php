@@ -12,6 +12,8 @@ require_once __DIR__ . '/../include/levels.php';
 require_once __DIR__ . '/../include/setup_page.php';
 require_once __DIR__ . '/../include/report.php';
 require_once __DIR__ . '/../include/report_data.php';
+require_once __DIR__ . '/../include/linkability.php';
+require_once __DIR__ . '/../include/link_data.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
 
@@ -50,6 +52,13 @@ $c2pa_check_only = c2pa_check_report_chosen_level(getval('level', ''));
 // review. From the address only, as above.
 $c2pa_check_review = c2pa_check_report_chosen_review($_GET['review'] ?? null);
 
+// SPEC-031 AC6: the kinds that each resource shares with another in scope;
+// nothing of it without a usable key (AC7); null when it cannot be read (AC8)
+$c2pa_check_key = c2pa_check_link_key($GLOBALS['scramble_key'] ?? null);
+$c2pa_check_shares = $c2pa_check_key === null ? null : c2pa_check_report_query(
+    static fn (): array => c2pa_check_link_scope_shares($c2pa_check_ref, $c2pa_check_key['id'])
+);
+
 if (getval('format', '') === 'csv') {
     // SPEC-010 AC4/AC6: written to a buffer (2 MiB in memory, the rest in a
     // temporary file removed at the end of the request) and sent only when
@@ -67,16 +76,19 @@ if (getval('format', '') === 'csv') {
                 $c2pa_check_buffer,
                 $c2pa_check_chosen,
                 $c2pa_check_only,
-                $known ? $c2pa_check_review : 'all'
+                $known ? $c2pa_check_review : 'all',
+                $c2pa_check_shares
             )
     );
+    // SPEC-031 AC8: without the kinds, the header line only, as for any other failed query
+    $c2pa_check_complete = $c2pa_check_complete && ($c2pa_check_key === null || $c2pa_check_shares !== null);
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="' . c2pa_check_report_csv_name($c2pa_check_ref) . '"');
     header('X-Content-Type-Options: nosniff');
     if ($c2pa_check_complete && $c2pa_check_buffer !== false && rewind($c2pa_check_buffer)) {
         fpassthru($c2pa_check_buffer);
     } else {
-        echo c2pa_check_report_csv_header();
+        echo c2pa_check_report_csv_header($c2pa_check_key === null ? null : []);
     }
     if ($c2pa_check_buffer !== false) {
         fclose($c2pa_check_buffer);
@@ -100,6 +112,13 @@ if (getval('format', '') === 'csv') {
 $c2pa_check_report = $c2pa_check_streamed ?? c2pa_check_report_build([]);
 
 $c2pa_check_scope = c2pa_check_report_scope($c2pa_check_ref);
+// SPEC-031 AC6
+$c2pa_check_largest = $c2pa_check_key === null || $c2pa_check_shares === null ? null : c2pa_check_report_query(
+    static fn (): array => c2pa_check_link_scope_largest($c2pa_check_ref, $c2pa_check_key['id'])
+);
+$c2pa_check_same = $c2pa_check_shares === null || $c2pa_check_largest === null
+    ? null
+    : c2pa_check_link_scope_summary($c2pa_check_shares, $c2pa_check_largest);
 $c2pa_check_url = $c2pa_check_base . 'plugins/c2pa_check/pages/report.php';
 $c2pa_check_empty = $c2pa_check_collection !== null && ($c2pa_check_scope['in_scope'] ?? null) === 0;
 
@@ -120,6 +139,11 @@ echo '<div class="BasicsBox c2pa-check-report">'
         . escape($c2pa_check_lang['c2pa_check_review_unknown'] ?? '') . '</p>')
     // SPEC-020 AC6: the heading has said that the collection is empty
     . ($c2pa_check_empty ? '' : c2pa_check_report_summary($c2pa_check_scope, $c2pa_check_report, $c2pa_check_lang)
+    . ($c2pa_check_key === null ? '' : c2pa_check_render_link_report(
+        $c2pa_check_same,
+        $c2pa_check_collection !== null,
+        $c2pa_check_lang
+    ))
     . c2pa_check_report_rows(
         $c2pa_check_report['list'],
         $c2pa_check_lang,

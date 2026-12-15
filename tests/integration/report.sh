@@ -164,9 +164,10 @@ exp = json.loads(sys.argv[2])["list"]
 lines = raw.split("\r\n")
 assert lines[-1] == "", "ends with CRLF"
 rows = list(csv.reader(lines[:-1], strict=True))
+# with a usable key, SPEC-031's column last; tests/integration/link-report.sh tests it
 assert rows[0] == ["resource", "verdict", "personal_data", "map_position_copied", "checked_at", "level",
-                   "reviewed_at"], rows[0]
-assert rows[1:] == exp, "rows differ from the expected list"
+                   "reviewed_at", "shares"], rows[0]
+assert [r[:7] for r in rows[1:]] == exp, "rows differ from the expected list"
 for r in rows[1:]:
     assert re.fullmatch(r"\d+", r[0]) and r[3] in ("yes", "no"), r
     assert re.fullmatch(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)?", r[4]), r
@@ -187,7 +188,7 @@ want = [r for r in json.loads(sys.argv[4])["list"] if sys.argv[5] in (r[5], "bog
 assert got["counts"] == full["counts"], "the summary changed"
 assert got["total"] == len(want), (got["total"], len(want))
 assert got["rows"] == [r[:4] for r in want[:1000]], "rows"
-assert list(csv.reader(open(sys.argv[3], newline="")))[1:] == want, "CSV"
+assert [r[:7] for r in csv.reader(open(sys.argv[3], newline=""))][1:] == want, "CSV"
 EOF
     }
     check "SPEC-019 AC7 level=$level: summary, list, total and CSV" level_ok

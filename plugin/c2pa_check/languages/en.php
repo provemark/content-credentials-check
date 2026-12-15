@@ -351,6 +351,19 @@ $lang['c2pa_check_same_organization'] = 'Organisation in the certificate: %s.';
 $lang['c2pa_check_same_organizations'] = 'Organisations in the certificates: %s.';
 $lang['c2pa_check_same_show'] = 'Show these resources';
 $lang['c2pa_check_search_same'] = 'Resources that share a serial number or certificate with resource %s';
+$lang['c2pa_check_report_same'] = 'Shared serial numbers and certificates';
+$lang['c2pa_check_report_same_collection'] = 'Resources that share a serial number or a signer certificate with '
+    . 'another resource in this collection.';
+$lang['c2pa_check_report_same_library'] = 'Resources that share a serial number or a signer certificate with '
+    . 'another resource in the library.';
+$lang['c2pa_check_report_same_resources'] = 'Resources';
+$lang['c2pa_check_report_same_largest'] = 'Largest group';
+$lang['c2pa_check_report_same_serial'] = 'Serial number of camera or lens';
+$lang['c2pa_check_report_same_certificate'] = 'Signer certificate';
+$lang['c2pa_check_report_same_unreadable'] = 'Which resources share a serial number or certificate could not be read.';
+$lang['c2pa_check_setup_same_off'] = 'Comparing serial numbers and certificates across files is off: ResourceSpace '
+    . 'has no secret key of its own ($scramble_key is empty or still the default). Set one in ResourceSpace\'s '
+    . 'configuration file to turn it on.';
 $lang['c2pa_check_guard_clean_sign_linked_does'] = 'With Clean and sign, files are cleaned as with Clean and then '
     . 'signed with the certificate below. With a test or self-made certificate, everyone who checks the file sees '
     . 'an unknown signer.';

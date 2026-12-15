@@ -87,7 +87,8 @@ parse_page() {
     python3 -I - "$1" <<'EOF'
 import sys, re, json, html
 text = open(sys.argv[1]).read()
-counts = {k: int(v) for k, v in re.findall(r'data-count="([^"]+)">(\d+)<', text)}
+# without SPEC-031's numbers (data-count="same-..."): tests/integration/link-report.sh tests those
+counts = {k: int(v) for k, v in re.findall(r'data-count="([^"]+)">(\d+)<', text) if not k.startswith("same-")}
 rows = [[r, v, html.unescape(p), m] for r, v, m, p in
         re.findall(r'<tr data-resource="(\d+)" data-verdict="([^"]+)" data-map="([^"]+)" data-places="([^"]*)">', text)]
 total = re.search(r'data-total="(\d+)"', text)

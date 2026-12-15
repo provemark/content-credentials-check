@@ -171,3 +171,76 @@ function c2pa_check_render_link_shared(int $ref, array $shared, array $lang, str
     }
     return $html;
 }
+
+/**
+ * AC6: per kind (serial numbers of body and lens as one), how many
+ * resources share one with another resource in scope, and the largest group.
+ * Pure.
+ *
+ * @param array<int, list<string>> $shares from c2pa_check_link_scope_shares()
+ * @param array{serial: int, certificate: int} $largest from c2pa_check_link_scope_largest()
+ * @return array{serial: array{resources: int, largest: int}, certificate: array{resources: int, largest: int}}
+ */
+function c2pa_check_link_scope_summary(array $shares, array $largest): array
+{
+    $resources = ['serial' => 0, 'certificate' => 0];
+    foreach ($shares as $kinds) {
+        if (array_intersect($kinds, ['serial_body', 'serial_lens']) !== []) {
+            $resources['serial']++;
+        }
+        if (in_array('signer_certificate', $kinds, true)) {
+            $resources['certificate']++;
+        }
+    }
+    return [
+        'serial' => ['resources' => $resources['serial'], 'largest' => $largest['serial']],
+        'certificate' => ['resources' => $resources['certificate'], 'largest' => $largest['certificate']],
+    ];
+}
+
+/**
+ * AC6: the report's section on shared serial numbers and certificates; null
+ * $summary: it could not be read (AC8). Pure.
+ *
+ * @param array{serial: array{resources: int, largest: int},
+ *     certificate: array{resources: int, largest: int}}|null $summary
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_link_report(?array $summary, bool $collection, array $lang): string
+{
+    $t = static fn (string $key): string => htmlspecialchars(
+        is_string($lang[$key] ?? null) ? $lang[$key] : $key,
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
+    );
+    $html = '<div class="c2pa-check-report-same" data-c2pa-same-report="' . ($summary === null ? 'unreadable' : 'ok')
+        . '"><h2>' . $t('c2pa_check_report_same') . '</h2>';
+    if ($summary === null) {
+        return $html . '<p>' . $t('c2pa_check_report_same_unreadable') . '</p></div>';
+    }
+    $html .= '<p>' . $t($collection ? 'c2pa_check_report_same_collection' : 'c2pa_check_report_same_library') . '</p>'
+        . '<table class="InfoTable"><tr><th></th><th>' . $t('c2pa_check_report_same_resources') . '</th>'
+        . '<th>' . $t('c2pa_check_report_same_largest') . '</th></tr>';
+    foreach (['serial', 'certificate'] as $what) {
+        $html .= '<tr><th>' . $t('c2pa_check_report_same_' . $what) . '</th>'
+            . '<td data-count="same-' . $what . '">' . $summary[$what]['resources'] . '</td>'
+            . '<td data-count="same-' . $what . '-largest">' . $summary[$what]['largest'] . '</td></tr>';
+    }
+    return $html . '</table></div>';
+}
+
+/**
+ * AC7: the setup page's sentence that comparing is off, and why; nothing
+ * while there is a usable key. Pure.
+ *
+ * @param array<array-key, mixed> $lang
+ */
+function c2pa_check_render_link_setup(bool $usable, array $lang): string
+{
+    if ($usable) {
+        return '';
+    }
+    $text = $lang['c2pa_check_setup_same_off'] ?? 'c2pa_check_setup_same_off';
+    return '<p data-c2pa-same-off>'
+        . htmlspecialchars(is_string($text) ? $text : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+}

@@ -371,6 +371,20 @@ $lang['c2pa_check_same_organization'] = 'Organisatie in het certificaat: %s.';
 $lang['c2pa_check_same_organizations'] = 'Organisaties in de certificaten: %s.';
 $lang['c2pa_check_same_show'] = 'Toon deze bestanden';
 $lang['c2pa_check_search_same'] = 'Bestanden die een serienummer of certificaat delen met bestand %s';
+$lang['c2pa_check_report_same'] = 'Gedeelde serienummers en certificaten';
+$lang['c2pa_check_report_same_collection'] = 'Bestanden die een serienummer of het certificaat van een ondertekenaar '
+    . 'delen met een ander bestand in deze collectie.';
+$lang['c2pa_check_report_same_library'] = 'Bestanden die een serienummer of het certificaat van een ondertekenaar '
+    . 'delen met een ander bestand in de bibliotheek.';
+$lang['c2pa_check_report_same_resources'] = 'Bestanden';
+$lang['c2pa_check_report_same_largest'] = 'Grootste groep';
+$lang['c2pa_check_report_same_serial'] = 'Serienummer van camera of lens';
+$lang['c2pa_check_report_same_certificate'] = 'Certificaat van een ondertekenaar';
+$lang['c2pa_check_report_same_unreadable'] = 'Welke bestanden een serienummer of certificaat delen, kon niet worden '
+    . 'gelezen.';
+$lang['c2pa_check_setup_same_off'] = 'Het vergelijken van serienummers en certificaten tussen bestanden staat uit: '
+    . 'ResourceSpace heeft geen eigen geheime sleutel ($scramble_key is leeg of staat nog op de standaardwaarde). '
+    . 'Stel er een in in het configuratiebestand van ResourceSpace om het aan te zetten.';
 $lang['c2pa_check_guard_clean_sign_linked_does'] = 'Met Opschonen en ondertekenen worden bestanden opgeschoond '
     . 'zoals bij Opschonen en daarna ondertekend met het certificaat hieronder. Met een test- of zelfgemaakt '
     . 'certificaat ziet iedereen die het bestand controleert een onbekende ondertekenaar.';

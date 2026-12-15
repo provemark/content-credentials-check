@@ -71,7 +71,11 @@ panel_level() {
 # csv_level <resource> [extra query]: the level in the CSV; nothing when not listed
 csv_level() {
     get "$admin_jar" "$tmp/report.csv" "$report_url?format=csv${2:-}"
-    tr -d '\r' < "$tmp/report.csv" | grep -E "^\"?$1\"?," | awk -F, '{gsub(/"/, "", $NF); print $(NF-1)}'
+    # by the header's name: SPEC-031 added a column after it
+    python3 -I -c '
+import sys, csv
+rows = list(csv.reader(open(sys.argv[1], newline="")))
+print("".join(r[rows[0].index("level")] for r in rows[1:] if r[0] == sys.argv[2]))' "$tmp/report.csv" "$1"
 }
 
 rs_login "$admin_jar" "$username" "$password"

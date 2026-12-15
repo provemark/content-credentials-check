@@ -23,6 +23,7 @@ require_once __DIR__ . '/../include/verification.php';
 require_once __DIR__ . '/../include/library_scan.php';
 require_once __DIR__ . '/../include/privacy.php';
 require_once __DIR__ . '/../include/guard.php';
+require_once __DIR__ . '/../include/linkability.php';
 require_once __DIR__ . '/../include/sign.php';
 
 $c2pa_check_lang = c2pa_check_lang_strings($GLOBALS['lang'] ?? []);
@@ -116,6 +117,8 @@ echo '<div class="BasicsBox">'
         $c2pa_check_outdated,
         $c2pa_check_exiftool_outdated
     )
+    // SPEC-031 AC7: comparing files is off without a usable key
+    . c2pa_check_render_link_setup(c2pa_check_link_key($GLOBALS['scramble_key'] ?? null) !== null, $c2pa_check_lang)
     . $c2pa_check_form
     // SPEC-029 AC8: below the choice, whose text speaks of "the certificate below"
     . c2pa_check_render_signing($c2pa_check_signing, $c2pa_check_lang)

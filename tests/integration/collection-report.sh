@@ -85,7 +85,8 @@ assert got["counts"] == want, {k: (want.get(k), got["counts"].get(k)) for k in w
 assert got["total"] == len(rows), (got["total"], len(rows))
 assert got["rows"] == [r[:4] for r in rows[:1000]], "rows"
 if sys.argv[2]:
-    assert list(csv.reader(open(sys.argv[2], newline="")))[1:] == rows, "CSV"
+    # without SPEC-031's column, last: tests/integration/link-report.sh tests it
+    assert [r[:7] for r in csv.reader(open(sys.argv[2], newline=""))][1:] == rows, "CSV"
 EOF
 }
 

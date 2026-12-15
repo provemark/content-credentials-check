@@ -201,7 +201,8 @@ rows = exp["list"]
 assert got["total"] == len(rows), (got["total"], len(rows))
 assert got["rows"] == [r[:4] for r in rows[:1000]], "rows"
 csv_rows = list(csv.reader(open(sys.argv[3], newline="")))
-assert csv_rows[0][-1] == "reviewed_at" and csv_rows[1:] == rows, "CSV"
+# SPEC-031's column last, tested by tests/integration/link-report.sh
+assert csv_rows[0][-2:] == ["reviewed_at", "shares"] and [r[:7] for r in csv_rows[1:]] == rows, "CSV"
 assert got["counts"]["checked"] == exp["checked"], "summary"
 PY
 }
@@ -216,7 +217,7 @@ check "AC6 ... counts" has "$tmp/report.html" '<strong data-c2pa-review-chosen="
 check "AC6 ... the other choices keep the collection" has "$tmp/report.html" "?$in&amp;review=reviewed\">Reviewed (1)</a>"
 check "AC6 collection: reviewed" report "$in&review=reviewed" reviewed "$those"
 check "AC6 ... with the date, and not who" \
-    grep -qE "^$ref,.*,$at"$'\r'"\$" "$tmp/report.csv"
+    grep -qE "^$ref,.*,$at,[a-z_ ]*"$'\r'"\$" "$tmp/report.csv" # SPEC-031's column last
 check "AC6 collection: all" report "$in&review=all" all "$those"
 check "AC6 collection: anything else is to review" report "$in&review=x" open "$those"
 check "AC6 collection: a list is to review" report "$in&review[]=all" open "$those"
@@ -250,7 +251,7 @@ check "AC7 the report says so" has "$tmp/report.html" 'It cannot be read which r
 check "AC7 ... and lists everything" eq \
     "$(json_rows "$tmp/report.html")" "$ref $open"
 check "AC7 the CSV too" eq "$(sed 1d "$tmp/report.csv" | cut -d, -f1 | tr '\n' ' ')" "$ref $open "
-check "AC7 ... complete, with an empty column" eq "$(sed 1d "$tmp/report.csv" | grep -c ','$'\r''$')" "2"
+check "AC7 ... complete, with an empty column" eq "$(sed 1d "$tmp/report.csv" | awk -F, '$7 == ""' | wc -l | tr -d ' ')" "2"
 check "AC7 a look adds no table" eq "$(rs_sql "SHOW TABLES LIKE 'c2pa_check_review'")" ""
 put_table_back
 check "AC7 the marks are back" eq "$(marks "$ref")" "1"

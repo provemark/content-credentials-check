@@ -3532,3 +3532,44 @@ README are where the disclosure lives.
   administrator may see: the panel says how far a value is shared, the
   search is subject to ResourceSpace's rules (SPEC-024).
 - Decided by Maurice: step 3 as proposed, with the texts proposed.
+
+## 2026-12-15 — SPEC-031 step 4: the report, the CSV and the setup page
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: say in the report of a collection and of the library, per kind,
+  how many resources share a serial number or a signer certificate with
+  another resource in the same report, and the largest group; a CSV column
+  with the kinds of each resource; the setup page says that comparing is
+  off, and why, without a usable key (SPEC-031 AC6, AC7).
+- Produced: `c2pa_check_link_scope_shares()` and
+  `c2pa_check_link_scope_largest()` in `include/link_data.php` (the
+  report's own scope, ResourceSpace's deleted state left out, under this
+  installation's key); `c2pa_check_link_scope_summary()`,
+  `c2pa_check_render_link_report()` and `c2pa_check_render_link_setup()` in
+  `include/linkability.php`; the column `shares` in `include/report.php`,
+  only with a usable key; the wiring in `pages/report.php` and
+  `pages/setup.php`; the texts in English and Dutch. Tests:
+  `tests/unit/LinkReportTest.php` (16), `tests/integration/link-report.sh`,
+  which compares the library's numbers with a count made in Python from the
+  rows; the file making of step 3 moved to `tests/lib/link-files.sh`. The
+  integration tests that read the CSV or all numbers of the report
+  (report.sh, collection-report.sh, review.sh, profile.sh, tests/lib/report.sh)
+  now leave SPEC-031's column and numbers to link-report.sh;
+  database-errors.sh counted the plugin's tables, which were four since
+  step 2, and now names the three it renames.
+- Measured: seen red (unit: 12 errors, 2 failures; integration: 15
+  failures), then green; all unit tests pass (1336). Mutations: 11 of 11
+  unit, 4 of 4 integration caught. The first mutation run kept its backups
+  by file name, and include/report.php and pages/report.php share one:
+  include/report.php was overwritten with the page. It was restored from
+  git, the change made again and checked in the diff, and the whole run
+  repeated with backups by path. The library's report of about 9,600
+  resources opened within a second. `tools/check.sh --integration`
+  passed, 1102 s.
+- Reasoned: the CSV has the column only with a usable key, so that
+  without one the report shows nothing of this spec (AC7); a failure to
+  read the kinds sends the header line only, as any other failed query of
+  the CSV. The full check ran now and not only at step 5, because a test
+  that step 2 had made stale (database-errors.sh) was outside the short
+  check.
+- Decided by Maurice: step 4 as proposed.

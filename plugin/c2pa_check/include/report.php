@@ -488,10 +488,16 @@ function c2pa_check_report_csv(array $list): string
     return $csv;
 }
 
-/** The CSV's header line, with CRLF. */
-function c2pa_check_report_csv_header(): string
+/**
+ * The CSV's header line, with CRLF. SPEC-031 AC6: with $shares, a column with
+ * the kinds that each resource shares; null: no usable key, no column (AC7).
+ *
+ * @param array<int, list<string>>|null $shares
+ */
+function c2pa_check_report_csv_header(?array $shares = null): string
 {
-    return "resource,verdict,personal_data,map_position_copied,checked_at,level,reviewed_at\r\n";
+    return 'resource,verdict,personal_data,map_position_copied,checked_at,level,reviewed_at'
+        . ($shares === null ? '' : ',shares') . "\r\n";
 }
 
 /**
@@ -500,8 +506,9 @@ function c2pa_check_report_csv_header(): string
  *
  * @param array{ref: int, verdict: string, places: array<string, list<string>>, map: bool,
  *     checked_at: string, level?: string|null, reviewed_at?: string} $item
+ * @param array<int, list<string>>|null $shares SPEC-031 AC6, as c2pa_check_report_csv_header()
  */
-function c2pa_check_report_csv_line(array $item): string
+function c2pa_check_report_csv_line(array $item, ?array $shares = null): string
 {
     $cell = static function (string $value): string {
         if ($value !== '' && strpbrk($value[0], "=+-@\t\r") !== false) {
@@ -520,6 +527,7 @@ function c2pa_check_report_csv_line(array $item): string
         $item['checked_at'],
         $item['level'] ?? '',
         $item['reviewed_at'] ?? '',
+        ...($shares === null ? [] : [implode(' ', $shares[$item['ref']] ?? [])]),
     ])) . "\r\n";
 }
 
@@ -530,6 +538,7 @@ function c2pa_check_report_csv_line(array $item): string
  *
  * @param callable(int, int): (array<mixed>|null) $page
  * @param resource                               $out
+ * @param array<int, list<string>>|null          $shares SPEC-031 AC6, as c2pa_check_report_csv_header()
  */
 function c2pa_check_report_csv_write(
     callable $page,
@@ -538,10 +547,11 @@ function c2pa_check_report_csv_write(
     string $profile = 'general',
     ?string $only = null,
     string $review = 'all',
+    ?array $shares = null,
 ): bool {
-    fwrite($out, c2pa_check_report_csv_header());
-    $report = c2pa_check_report_stream($page, $pageSize, 0, static function (array $item) use ($out): void {
-        fwrite($out, c2pa_check_report_csv_line($item));
+    fwrite($out, c2pa_check_report_csv_header($shares));
+    $report = c2pa_check_report_stream($page, $pageSize, 0, static function (array $item) use ($out, $shares): void {
+        fwrite($out, c2pa_check_report_csv_line($item, $shares));
     }, $profile, $only, $review);
     return $report !== null;
 }
