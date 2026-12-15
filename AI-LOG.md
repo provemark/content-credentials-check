@@ -3788,3 +3788,22 @@ README are where the disclosure lives.
   hour behind the clock on the wall.
 - Reasoned: nothing further.
 - Decided by Maurice: step 5 as proposed.
+
+## 2026-12-15 — The release check, the archive and the publication copy
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: run the release check, and make the release archive and the
+  publication copy anew, locally; nothing published or tagged.
+- Produced: `tests/release/install-archive.sh` also opens the privacy
+  officer's page and fetches its print style sheet in the fresh
+  ResourceSpace. The copy's history holds neither the first plan nor the
+  author's private e-mail address; the archive is built from a tag in a
+  temporary clone of that copy.
+- Measured: `tools/check.sh --release` passed: the archive installs and
+  works in a fresh ResourceSpace 11.0, removed afterwards. A trial copy was
+  searched, every version of every file and every commit message: no
+  private address, local path, private key or token. The copy made on
+  2026-12-13 still has the private address as author of every commit, so it
+  must not be published.
+- Reasoned: nothing further.
+- Decided by Maurice: run the release check and make both anew.

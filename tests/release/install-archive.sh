@@ -174,8 +174,14 @@ curl -s -b "$jar" -o "$tmp/report.html" "$report_url"
 curl -s -b "$jar" -o "$tmp/report.csv" "$report_url?format=csv"
 check "the report lists the resource" grep -qF "data-resource=\"$ref\" data-verdict=\"$status\"" "$tmp/report.html"
 check "the CSV lists the resource" grep -qE "^$ref,$status,location:" "$tmp/report.csv"
+curl -s -b "$jar" -o "$tmp/officer.html" "$rs_url/plugins/c2pa_check/pages/officer.php"
+check "the privacy officer's page has its seven parts" \
+    eq "$(grep -oE 'data-c2pa-officer="[a-z]+"' "$tmp/officer.html" | wc -l | tr -d ' ')" 7
+check "... and counts the resource's GPS location" grep -qF 'data-count="kind-location">1<' "$tmp/officer.html"
+check "... and its print style sheet is in the archive" \
+    eq "$(curl -s -o /dev/null -w '%{http_code}' "$rs_url/plugins/c2pa_check/css/print.css")" 200
 check "no page shows an error" \
-    bash -c "! grep -lE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' '$tmp'/{setup,view,report}.html '$tmp/report.csv'"
+    bash -c "! grep -lE 'Sorry, an error has occurred|Fatal error|Warning:|Notice:' '$tmp'/{setup,view,report,officer}.html '$tmp/report.csv'"
 check "AC1 no PHP message in the error log" \
     eq "$(docker exec "$rs_app" sh -c 'grep -cE "PHP|c2pa" /var/log/apache2/error.log')" 0
 
