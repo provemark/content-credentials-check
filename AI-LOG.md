@@ -4238,3 +4238,18 @@ README are where the disclosure lives.
   307 seconds, and passed when run again). The verifier's list can also match
   with every part present; no probe shows it, so the sentences say "usually".
 - Decided by Maurice: the amendment, with the column and the sentences.
+
+## 2026-12-17 — Version 0.2
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: the release check, and a new pre-release with verifier 0.13.1.
+- Produced: version 0.2; a test that holds the version to a plain number; the
+  other tests read the version from the plugin's YAML.
+- Measured: the release check failed on 0.1.1, the number first proposed.
+  ResourceSpace keeps the version in a float column, and MariaDB in strict
+  mode refuses that text there. With 0.2, `tools/check.sh --integration
+  --release` passed: 1575 unit tests, 50 integration scripts, and the archive
+  installed in a fresh ResourceSpace 11.0.
+- Reasoned: deactivating and activating the plugin after an update shows the
+  new version; by ResourceSpace's code its settings stay.
+- Decided by Maurice: publish it as pre-release v0.2.
