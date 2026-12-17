@@ -66,12 +66,15 @@ function c2pa_check_render_panel(
 
     // SPEC-035 AC8: checked against a list for signers (c2pa_check_trust_settings()), and not on it
     $unlisted = $status === 'valid' && str_starts_with($text($row['trust_lists'] ?? null), 's');
+    // SPEC-001 amendment 6: judged by its parts, so not to be called unchanged
+    $parts = in_array($status, ['trusted', 'valid', 'expired'], true)
+        && in_array($row['parts_only'] ?? 0, [1, '1'], true);
+    $sentence = ($unlisted ? 'valid_unlisted' : str_replace('-', '_', $status)) . ($parts ? '_parts' : '');
     $html = '<div class="RecordBox"><div class="RecordPanel c2pa-check-panel" data-c2pa-status="' . $status . '">'
         . '<div class="Title">' . $t('c2pa_check_panel_title') . '</div>'
         . '<div class="c2pa-check-card">'
         . '<p class="c2pa-check-verdict"><i class="' . $icon . '" aria-hidden="true"></i>'
-        . '<span>' . $t('c2pa_check_status_' . ($unlisted ? 'valid_unlisted' : str_replace('-', '_', $status)))
-        . '</span></p>';
+        . '<span>' . $t('c2pa_check_status_' . $sentence) . '</span></p>';
 
     // SPEC-013: whether a time-stamp shows when an expired file was signed
     if ($status === 'expired') {

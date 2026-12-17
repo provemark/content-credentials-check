@@ -27,6 +27,9 @@ replaces all of them together.
 | `images/K-signed-earlier-signer.jpg` | yes | nothing | `c2pa.opened` with a parent as ingredient (its thumbnail), and the parent's manifest: title `K-parent.jpg`, signed by the person signer below, `c2pa.created` and `c2pa.edited` with the description `Retouched for Test Person (fictitious)` (SPEC-028) |
 | `images/L-signed-redacted-thumbnail.jpg` | yes | nothing (the left half of the base image) | `c2pa.opened` with I as parent ingredient, and a `c2pa.redacted` action (reason `c2pa.PII.present`); the claim's `redacted_assertions` names the ingredient thumbnail in I's manifest, which is gone; I's manifest and its parent's are carried along (SPEC-028) |
 | `images/M-signed-expired-timestamp.jpg` | yes, signer certificate expired, time-stamped while it was valid | as B | `c2pa.created` action |
+| `images/N-signed-parts.jpg` | yes | nothing; two lines of text behind the image | the `c2pa.created` action of C, a hash over the whole file, and the signer's list of three parts (`c2pa.hash.multi-asset`): the image, a part that has to be there, an optional part (SPEC-001 amendment 6) |
+| `images/N-signed-optional-gone.jpg` | yes, judged by its parts | as N without its last line | as N |
+| `images/N-signed-required-gone.jpg` | yes, no longer matching | as N without both lines | as N |
 
 Fictitious values:
 
@@ -58,6 +61,12 @@ has a root of its own (`certs/test-m-root-ca.pem`). The time-stamp comes from
 a test authority that runs on the computer that makes the file, only while
 the script runs; its root is `certs/test-timestamp-root-ca.pem`. Never add
 either to a trust list outside tests.
+
+N (SPEC-001 amendment 6) is made by `make-parts-fixture.php`, because
+`c2patool` cannot write a list of parts. It takes the image, the claim and
+the actions of C and signs them again. Its signer, `CN=TEST Signer for N -
+not trusted`, has a root of its own (`certs/test-n-root-ca.pem`). Never add
+it to a trust list outside tests.
 
 ## Measured (2026-12-08)
 
@@ -92,6 +101,17 @@ Python block) before ExifTool adds the thumbnails.
 Note for the plugin: for a file without a manifest the verifier reports
 `validation_state: Invalid` with `has_manifest: false`. "No Content
 Credentials" must be read from `has_manifest`, not from `validation_state`.
+
+N, measured 2026-12-17; every file also has `signingCredential.untrusted`:
+
+| File | c2patool 0.29.0 and verifier 0.13.0 | Bundled verifier 0.13.1 |
+|---|---|---|
+| N | `Valid` | `Valid` |
+| N, optional part gone | `Invalid`; `assertion.dataHash.mismatch` | `Valid`; success `assertion.multiAssetHash.match` |
+| N, required part gone | `Invalid`; `assertion.dataHash.mismatch` | `Invalid`; `assertion.multiAssetHash.missingPart` |
+
+c2patool 0.29.0 does not read the list yet; by the verifier's changelog,
+0.29.1 does.
 
 M, measured 2026-12-15 with c2patool 0.29.0, OpenSSL 4.1.0 and the bundled
 verifier v0.13.0:

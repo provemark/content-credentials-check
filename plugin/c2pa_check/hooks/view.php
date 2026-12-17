@@ -36,7 +36,7 @@ function HookC2pa_checkViewCustompanels(): bool // phpcs:ignore PSR1.Methods.Cam
         $isAdmin = checkperm('a');
         $rows = c2pa_check_query(
             'SELECT status, format, failure_codes, error, file_sha256, verifier_version, verified_at,'
-                . ' timestamp_status, signed_at, trust_lists, without_lists'
+                . ' timestamp_status, signed_at, trust_lists, without_lists, parts_only'
                 . ($mayRead ? ', signer_organization, signer_name' : '') // SPEC-016 AC3: not for everyone
                 . ' FROM c2pa_check_verification WHERE resource = ?',
             ['i', (int) $ref]

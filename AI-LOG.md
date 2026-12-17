@@ -4204,3 +4204,37 @@ README are where the disclosure lives.
   only a label.
 - Decided by Maurice: prepare it under this name. Publishing is a decision of
   its own.
+
+## 2026-12-16 — Published as a pre-release
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: to publish.
+- Produced: the public repository `provemark/content-credentials-check` with
+  pre-release `v0.1`, its archive and checksum. Logged on 2026-12-17.
+- Measured: the downloaded archive installed in a fresh ResourceSpace, 19
+  checks passed.
+- Reasoned: nothing further.
+- Decided by Maurice: publish, and announce it in ResourceSpace's user group.
+
+## 2026-12-17 — Verifier 0.13.1 (SPEC-001 amendment 6)
+
+- Model: Claude Opus 5.5, Claude Code CLI
+- Asked: whether the plugin needs a newer verifier; then the amendment, and
+  to build it.
+- Produced: the verifier pinned at 0.13.1; a column `parts_only` and four
+  sentences in English and Dutch for a file judged by the signer's list of its
+  parts; fixture N and the script that makes it; `PartsTest.php` and
+  `parts-upload.sh`; a line in the README and both manuals.
+- Measured: without the optional part, N is invalid under 0.13.0 and valid
+  under 0.13.1, so the panel would have called it unchanged. The 14 earlier
+  fixtures give the same result with both. The tests were seen red first.
+  `tools/check.sh --integration`: everything passed except phpcs, phpstan and
+  `after-image.sh`. After a fix for the first two, 1574 unit tests and
+  `after-image.sh` passed, with six other scripts that this change touches;
+  the other integration scripts were not run again. The release check was not
+  run.
+- Reasoned: `after-image.sh` failed because cron spent its 300 seconds on
+  checking older test resources again after the new version (the script took
+  307 seconds, and passed when run again). The verifier's list can also match
+  with every part present; no probe shows it, so the sentences say "usually".
+- Decided by Maurice: the amendment, with the column and the sentences.

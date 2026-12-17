@@ -106,6 +106,11 @@ report has the short word from this table.
 | **Format not checked** | The plugin cannot check this kind of file. | Nothing. |
 | **Could not be checked** | The file could not be read. | Open the file yourself; it may be damaged. |
 
+Some files consist of several parts, such as a phone photo with extra image data.
+If an optional part was removed after signing, the first three verdicts are still
+possible. The page of the photo then says that the file as a whole is not as it was
+signed, but that each part in it is. The report does not say so.
+
 **No verdict says whether a photo shows the truth.** A real, signed photo can be
 staged, or made by a computer.
 

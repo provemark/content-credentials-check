@@ -333,6 +333,9 @@ In short: a photo from a Google Pixel 10 and a picture from OpenAI become
   would see an expired original.
 - **DNG** is read as TIFF but has not been tested (see
   [`docs/measurements/2026-12-08-verifier-0.13.0.md`](docs/measurements/2026-12-08-verifier-0.13.0.md)).
+- **A file made of several parts**, such as a phone photo with a gain map,
+  can be valid or trusted although an optional part was removed after
+  signing. The resource page says so; the report and search do not.
 - Only the original file is checked; alternative files and previews are
   not.
 - After a verifier update, ResourceSpace's cron job checks every resource

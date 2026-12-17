@@ -265,6 +265,9 @@ at least one test; every source file maps back to this spec.
 | AC8 (amendment 1) | `tests/unit/DependencyTest.php` (5 tests, group SPEC-001) | `plugin/c2pa_check/composer.json`, `plugin/c2pa_check/composer.lock`; `docker/README.md` (install step) |
 | AC8 (amendment 4) | `tests/unit/DependencyTest.php` (group SPEC-001: version `0.13.0`, commit `3ac7caf…`, digest of `src/` at v0.13.0, 117 files); installed version read from the lock by `tests/unit/LockedVerifier.php` and `rs_locked_verifier_version()` in `tests/lib/resourcespace.sh` | `plugin/c2pa_check/composer.json`, `plugin/c2pa_check/composer.lock` |
 | AC15 (amendment 4) | `tests/integration/tiff-upload.sh`; fixtures `tests/fixtures/images/E-signed.tif`, `E-signed-changed.tif` (`tests/fixtures/make-fixtures.sh`) | — (the verifier; `include/verification.php` maps only format `unknown` to `unsupported`) |
+| AC8 (amendment 6) | `tests/unit/DependencyTest.php` (group SPEC-001: version `0.13.1`, commit `4ac0856…`, digest of `src/` at v0.13.1, 119 files) | `plugin/c2pa_check/composer.json`, `composer.lock` |
+| AC16 (amendment 6) | `tests/unit/PartsTest.php` :: `theRowSaysWhetherThePartsDecided`, ac16*; `tests/unit/VerificationTest.php` :: `signedFileIsValidWithFileFacts`; `tests/integration/parts-upload.sh`; fixtures `N-signed-*.jpg` (`tests/fixtures/make-parts-fixture.php`) | `include/verification.php` :: `c2pa_check_verification_summary()`, `c2pa_check_verify_resource()`; `include/panel.php` :: `c2pa_check_render_panel()`; `hooks/view.php`; `dbstruct/table_c2pa_check_verification.txt`; `languages/en.php`, `nl.php` (`c2pa_check_status_*_parts`) |
+| AC17 (amendment 6) | `tests/unit/PartsTest.php` :: `theRowSaysWhetherThePartsDecided`, `ac17AMissingRequiredPartShowsItsCode`; `tests/integration/parts-upload.sh` | — (the verifier; the panel already shows a code without a sentence) |
 | AC9 | `tests/integration/plugin-lifecycle.sh` :: "AC9 …" (sha256 of filestore outside `tmp/`, `CHECKSUM TABLE resource`) | — (nothing may change) |
 | AC11 (amendment 2) | `tests/unit/PruneVendorTest.php` (5 tests); `tests/unit/DependencyTest.php` :: `ac11ComposerRunsThePruneScriptAfterInstallAndUpdate`, `ac11OnlySrcLicenseAndComposerJsonAreInstalled` | `tools/prune-vendor.php`; `plugin/c2pa_check/composer.json` (`scripts`) |
 | AC11 (amendment 5) | `tests/unit/PruneVendorTest.php` :: `ac11RemovesVendorBinAndNothingElseOutsideThePackage`, `ac11WithoutVendorBinThereIsNothingToRemove`, `ac11AVendorBinLinkIsRemovedWithoutFollowingIt`, `ac11ASecondRunChangesNothing` (now over the whole plugin tree); `tests/unit/DependencyTest.php` :: `ac11NoComposerBinProxyIsInstalled` | `tools/prune-vendor.php` |
@@ -829,3 +832,129 @@ The plugin has exactly one dependency (AC8), so nothing else uses
   measurement) are left as they are, as the `.yaml` of every
   ResourceSpace plugin is readable too; a change there would need its own
   amendment.
+
+## Amendment 6 — verifier 0.13.1 (files made of several parts)
+
+| Field    | Value                         |
+|----------|-------------------------------|
+| Status   | implemented                   |
+| Proposed | 2026-12-17                    |
+| Approved | Maurice van Loon, 2026-12-17  |
+
+When approved, the criterion below replaces AC8 as replaced in amendment 4
+and adds AC16 and AC17; that text stays as the record of what was approved
+and built.
+
+### Problem
+
+AC8 (amendment 4) pins `provemark/c2pa-verifier` at exactly `0.13.0`.
+Version 0.13.1 was released on 2026-12-16 (tag `v0.13.1`, commit
+`4ac08563328324cb8ef3db3fb7bc97212da8c90b`; listed on Packagist; same PHP
+version and extensions required). From its changelog, what matters here:
+
+- 0.13.0 could answer `Trusted` wrongly in two cases: under an update
+  manifest whose earlier hard binding did not match, and for a box hash
+  listed only in `gathered_assertions`. Both needed a trusted key.
+- A URI of millions of slashes ended in PHP's out-of-memory error. The
+  plugin reads files uploaded by others.
+- The multi-asset hash (C2PA 2.4 §15.12.4) is read. Some files are several
+  files in a row, such as a Pixel photo with its gain map. When the hash
+  over the whole file fails, the signer's list of parts decides: a file from
+  which only a part was removed that the signer marked optional goes from
+  `Invalid` to `Valid` or `Trusted`.
+
+The last point makes a sentence of the plugin untrue. For `valid` and
+`expired` the panel says "the file has not changed since it was signed"
+(SPEC-004, SPEC-013, SPEC-035). Measured on 2026-12-17 with the verifier's
+probe `tests/Fixtures/multi-asset/optional-missing.jpg`: 0.13.0 gives
+`Invalid` with `assertion.dataHash.mismatch`; 0.13.1 gives `Valid`, with the
+success code `assertion.multiAssetHash.match`, whose explanation names the
+missing part. The plugin reads success codes only for the time-stamp, so
+it would call this file unchanged although a part is gone.
+
+The 14 JPEG and TIFF fixtures of this repository give the same state,
+failure codes and informational codes with both versions (measured the same
+day).
+
+### Changes
+
+- `plugin/c2pa_check/composer.json` requires exactly `0.13.1`;
+  `composer.lock` is updated with `composer update`.
+- `c2pa_check_verification_summary()` notes whether the active manifest's
+  success codes hold `assertion.multiAssetHash.match`. The verifier gives
+  that code only when the hash over the whole file failed.
+- `c2pa_check_verification` gets a column `parts_only` (`tinyint(1)`, not
+  null, default 0). It holds no value from the file.
+- The panel shows another sentence for such a file (AC16), in English and
+  Dutch.
+- Both manuals get one line on it at the table of verdicts.
+- A neutral test file: an image of this repository with a required and an
+  optional part behind it, signed with the test signer, delivered without
+  the optional part; and the same file without the required part as well.
+
+Nothing is needed for stored results: SPEC-009 already has cron check every
+resource again whose row carries another verifier version. The `Verifier`
+constructor's new last parameter needs no change, and the plugin does not
+match status codes exhaustively. A failure code without a sentence of its own
+is already shown as the code.
+
+**Out of scope** (each needs its own spec before it may be built)
+
+- Naming the missing part, or saying what it was: the list gives places
+  in the file, not what the part was for.
+- Counting or filtering these files in the report, the officer's page or
+  search; there they are `valid`, `trusted` or `expired` like any other.
+- Sentences for the three new failure codes.
+
+### Acceptance criteria, replaced or added
+
+- **AC8 (replaced again) — Dependency declared and pinned**
+  - Given `plugin/c2pa_check/composer.json` and `composer.lock`
+  - When they are read (unit test)
+  - Then `require` holds only `provemark/c2pa-verifier` with the exact
+    constraint `0.13.1`, `config.platform-check` is `false`, and the lock
+    pins the package at `v0.13.1`, commit `4ac0856…`.
+  - And when `composer install --no-dev` has run in `plugin/c2pa_check/`
+  - Then `vendor/provemark/c2pa-verifier/src/` is byte-identical to `src/`
+    of `git archive v0.13.1` of the verifier (119 files, digest
+    `a79ea80c89e6aa78a18e84380d166a3c035148850548bbe6d956b3b9d1b0759d`,
+    computed as in `tests/unit/DependencyTest.php`), and
+    `vendor/composer/platform_check.php` does not exist.
+
+- **AC16 — A file judged by its parts is not called unchanged**
+  - Given the test file without its optional part is uploaded (integration)
+  - Then its row has `status` `valid` and `parts_only` 1
+  - And the panel's sentence, for each status, is:
+
+    | Status | English | Dutch |
+    |---|---|---|
+    | `valid` | Content Credentials intact for the parts in this file. The file as a whole is not as it was signed, but each part in it is. Usually this means that an optional part, such as extra image data, was removed. The signer is not checked against a trust list. | Content Credentials intact voor de delen in dit bestand. Het bestand als geheel is niet meer zoals het werd ondertekend, maar elk deel dat erin zit wel. Meestal betekent dit dat een optioneel deel, zoals extra beeldgegevens, is verwijderd. De ondertekenaar is niet gecontroleerd aan de hand van een vertrouwenslijst. |
+    | `valid`, not on a list (SPEC-035 AC8) | the same, with SPEC-035's last sentence | the same, with SPEC-035's last sentence |
+    | `trusted` | Content Credentials verified for the parts in this file; the signer is on a trust list. The file as a whole is not as it was signed, but each part in it is. Usually this means that an optional part, such as extra image data, was removed. | Content Credentials geverifieerd voor de delen in dit bestand; de ondertekenaar staat op een vertrouwenslijst. Het bestand als geheel is niet meer zoals het werd ondertekend, maar elk deel dat erin zit wel. Meestal betekent dit dat een optioneel deel, zoals extra beeldgegevens, is verwijderd. |
+    | `expired` | Content Credentials present for the parts in this file, but the signer certificate has expired. The file as a whole is not as it was signed, but each part in it is. Usually this means that an optional part, such as extra image data, was removed. | Content Credentials aanwezig voor de delen in dit bestand, maar het certificaat van de ondertekenaar is verlopen. Het bestand als geheel is niet meer zoals het werd ondertekend, maar elk deel dat erin zit wel. Meestal betekent dit dat een optioneel deel, zoals extra beeldgegevens, is verwijderd. |
+
+  - And a file whose whole hash matches has `parts_only` 0 and the
+    sentences it has now; so has a row from before this amendment.
+
+- **AC17 — A missing required part stays invalid** *(error path)*
+  - Given the test file without its required and optional part is uploaded (integration)
+  - Then its row has `status` `invalid`, `parts_only` 0 and the failure code
+    `assertion.multiAssetHash.missingPart`, and the panel shows that code.
+
+- **AC3, AC6, AC11, AC12, AC15 and the rest:** unchanged.
+
+### References
+
+- Verifier: tag `v0.13.1`, `CHANGELOG.md` section 0.13.1; its SPEC-094
+  (amendment 5: a match still says that the hard binding failed);
+  `src/Verifier/Verifier.php`, `src/Hash/MultiAssetHashCheck.php`.
+- C2PA 2.4 §15.12.4.
+- Plugin: `include/verification.php` (`c2pa_check_verification_summary()`),
+  `include/panel.php`, `dbstruct/table_c2pa_check_verification.txt`.
+- SPEC-004, SPEC-009, SPEC-013, SPEC-035 AC8.
+
+### Open questions
+
+- None blocking. Read in the code, seen in none of the verifier's probes:
+  the list can also match while every part is present, when the signer wrote
+  a wrong hash over the whole file. The sentences therefore say "usually".

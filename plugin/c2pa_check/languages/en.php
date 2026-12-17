@@ -509,3 +509,22 @@ $lang['c2pa_check_status_valid_unlisted'] = 'Content Credentials intact: the fil
     . 'The signer is not on a trust list of this organisation; that does not mean that something is wrong.';
 $lang['c2pa_check_link_reason_expired'] = 'the certificate of the original has expired. Recipients without your '
     . 'trust list would see the original as expired.';
+
+// SPEC-001 amendment 6: the file as a whole is not as signed, its parts are
+$lang['c2pa_check_status_trusted_parts'] =
+    'Content Credentials verified for the parts in this file; the signer is on a trust list. The file as '
+    . 'a whole is not as it was signed, but each part in it is. Usually this means that an optional part, '
+    . 'such as extra image data, was removed.';
+$lang['c2pa_check_status_valid_parts'] =
+    'Content Credentials intact for the parts in this file. The file as a whole is not as it was signed, '
+    . 'but each part in it is. Usually this means that an optional part, such as extra image data, was '
+    . 'removed. The signer is not checked against a trust list.';
+$lang['c2pa_check_status_valid_unlisted_parts'] =
+    'Content Credentials intact for the parts in this file. The file as a whole is not as it was signed, '
+    . 'but each part in it is. Usually this means that an optional part, such as extra image data, was '
+    . 'removed. The signer is not on a trust list of this organisation; that does not mean that something '
+    . 'is wrong.';
+$lang['c2pa_check_status_expired_parts'] =
+    'Content Credentials present for the parts in this file, but the signer certificate has expired. The '
+    . 'file as a whole is not as it was signed, but each part in it is. Usually this means that an optional '
+    . 'part, such as extra image data, was removed.';

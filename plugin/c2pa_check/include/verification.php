@@ -23,12 +23,12 @@ declare(strict_types=1);
  * @phpstan-type Summary array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
- *     signer_organization?: string, signer_name?: string}
+ *     signer_organization?: string, signer_name?: string, parts_only?: bool}
  * @phpstan-type Row array{status: string, has_manifest: int, format: string|null,
  *     failure_codes: string|null, error: string|null, file_sha256: string|null,
  *     file_size: int|null, verifier_version: string|null, verified_at: string,
  *     timestamp_status: string|null, signed_at: string|null,
- *     signer_organization: string|null, signer_name: string|null}
+ *     signer_organization: string|null, signer_name: string|null, parts_only: int}
  */
 
 /**
@@ -37,7 +37,7 @@ declare(strict_types=1);
  * @param callable(resource): array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
- *     signer_organization?: mixed, signer_name?: mixed, without_lists?: string|null,
+ *     signer_organization?: mixed, signer_name?: mixed, without_lists?: string|null, parts_only?: bool,
  *     manifest_findings?: list<array{category: string, where: string, item: string}>,
  *     link_values?: list<array{kind: string, value: string}>} $verify
  * @param callable(int, array<string, string|int|null>): void $store      replace the row for this resource
@@ -46,7 +46,7 @@ declare(strict_types=1);
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status?: string, signed_at?: string|null,
- *     signer_organization?: mixed, signer_name?: mixed, without_lists?: string|null,
+ *     signer_organization?: mixed, signer_name?: mixed, without_lists?: string|null, parts_only?: bool,
  *     manifest_findings?: list<array{category: string, where: string, item: string}>,
  *     link_values?: list<array{kind: string, value: string}>}|null
  *     the summary when the file was verified (trusted, valid, expired, invalid, none), for
@@ -91,6 +91,8 @@ function c2pa_check_verify_resource(
         'trust_lists' => null,
         // SPEC-035 AC10: the verdict for who has no trust lists, where a time-stamp on one can matter
         'without_lists' => null,
+        // SPEC-001 amendment 6: 1 when the file as a whole is not as signed and its parts are
+        'parts_only' => 0,
     ];
 
     $path = $originalPath($ref);
@@ -150,6 +152,7 @@ function c2pa_check_verify_resource(
         'signer_name' => c2pa_check_clean_name($summary['signer_name'] ?? null),
         'trust_lists' => $trustLists,
         'without_lists' => $summary['without_lists'] ?? null,
+        'parts_only' => ($summary['parts_only'] ?? false) ? 1 : 0,
     ]));
 
     return in_array($status, ['trusted', 'valid', 'expired', 'invalid', 'none'], true) ? $summary : null;
@@ -379,7 +382,7 @@ function c2pa_check_signed_at(string $timestampStatus, mixed $time): ?string
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status: string, signed_at: string|null,
- *     signer_organization: string, signer_name: string,
+ *     signer_organization: string, signer_name: string, parts_only: bool,
  *     manifest_findings: list<array{category: string, where: string, item: string}>,
  *     link_values: list<array{kind: string, value: string}>,
  *     without_lists: string|null}
@@ -434,7 +437,7 @@ function c2pa_check_linkable_status(mixed $status, mixed $withoutLists): bool
  * @return array{format: string, has_manifest: bool, state: string,
  *     failures: list<array{code: string, url: string}>, version: string,
  *     timestamp_status: string, signed_at: string|null,
- *     signer_organization: string, signer_name: string,
+ *     signer_organization: string, signer_name: string, parts_only: bool,
  *     manifest_findings: list<array{category: string, where: string, item: string}>,
  *     link_values: list<array{kind: string, value: string}>}
  */
@@ -486,6 +489,9 @@ function c2pa_check_verification_summary(Provemark\C2paVerifier\Verifier\Verific
         // SPEC-016: what the verifier calls "issuer" is the organisation in the signer's certificate
         'signer_organization' => c2pa_check_clean_name($report->signatureInfo['issuer'] ?? null),
         'signer_name' => c2pa_check_clean_name($report->signatureInfo['common_name'] ?? null),
+        // SPEC-001 amendment 6: the verifier reads the signer's list of parts only after the hash of the whole
+        // file failed (C2PA 2.4 §15.12.4), so this success says that the file is not as it was signed
+        'parts_only' => in_array('assertion.multiAssetHash.match', $codesOf($active, 'success'), true),
         // SPEC-003: from the same report, so the file is verified once
         // SPEC-028: with the signers of the earlier versions, without redacted thumbnails
         'manifest_findings' => c2pa_check_without_values($found),

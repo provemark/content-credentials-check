@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e2fc4225f823a8ea03de360d0e0b7abf",
+    "content-hash": "67ac96958fc6f98e970ae8de028046d2",
     "packages": [
         {
             "name": "provemark/c2pa-verifier",
-            "version": "v0.13.0",
+            "version": "v0.13.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/provemark/c2pa-verifier.git",
-                "reference": "3ac7caf7fa9d78f218363c9dda7bc82c2ee7eda2"
+                "reference": "4ac08563328324cb8ef3db3fb7bc97212da8c90b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/provemark/c2pa-verifier/zipball/3ac7caf7fa9d78f218363c9dda7bc82c2ee7eda2",
-                "reference": "3ac7caf7fa9d78f218363c9dda7bc82c2ee7eda2",
+                "url": "https://api.github.com/repos/provemark/c2pa-verifier/zipball/4ac08563328324cb8ef3db3fb7bc97212da8c90b",
+                "reference": "4ac08563328324cb8ef3db3fb7bc97212da8c90b",
                 "shasum": ""
             },
             "require": {
@@ -28,7 +28,7 @@
             "require-dev": {
                 "deptrac/deptrac": "^4.7",
                 "ext-phar": "*",
-                "laravel/pint": "^1.32",
+                "laravel/pint": "^1.33",
                 "opis/json-schema": "^2.6",
                 "pestphp/pest": "^4.0",
                 "phpstan/phpstan": "^2.2",
@@ -67,9 +67,9 @@
             ],
             "support": {
                 "issues": "https://github.com/provemark/c2pa-verifier/issues",
-                "source": "https://github.com/provemark/c2pa-verifier/tree/v0.13.0"
+                "source": "https://github.com/provemark/c2pa-verifier/tree/v0.13.1"
             },
-            "time": "2026-12-08T18:29:18+00:00"
+            "time": "2026-12-16T13:51:59+00:00"
         }
     ],
     "packages-dev": [],

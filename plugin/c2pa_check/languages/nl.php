@@ -531,3 +531,23 @@ $lang['c2pa_check_status_valid_unlisted'] = 'Content Credentials intact: het bes
     . 'er iets mis is.';
 $lang['c2pa_check_link_reason_expired'] = 'het certificaat van het origineel is verlopen. Ontvangers zonder uw '
     . 'vertrouwenslijst zouden het origineel als verlopen zien.';
+
+// SPEC-001 amendment 6: the file as a whole is not as signed, its parts are
+$lang['c2pa_check_status_trusted_parts'] =
+    'Content Credentials geverifieerd voor de delen in dit bestand; de ondertekenaar staat op een '
+    . 'vertrouwenslijst. Het bestand als geheel is niet meer zoals het werd ondertekend, maar elk deel dat '
+    . 'erin zit wel. Meestal betekent dit dat een optioneel deel, zoals extra beeldgegevens, is verwijderd.';
+$lang['c2pa_check_status_valid_parts'] =
+    'Content Credentials intact voor de delen in dit bestand. Het bestand als geheel is niet meer zoals '
+    . 'het werd ondertekend, maar elk deel dat erin zit wel. Meestal betekent dit dat een optioneel deel, '
+    . 'zoals extra beeldgegevens, is verwijderd. De ondertekenaar is niet gecontroleerd aan de hand van een '
+    . 'vertrouwenslijst.';
+$lang['c2pa_check_status_valid_unlisted_parts'] =
+    'Content Credentials intact voor de delen in dit bestand. Het bestand als geheel is niet meer zoals '
+    . 'het werd ondertekend, maar elk deel dat erin zit wel. Meestal betekent dit dat een optioneel deel, '
+    . 'zoals extra beeldgegevens, is verwijderd. De ondertekenaar staat niet op een vertrouwenslijst van '
+    . 'deze organisatie; dat betekent niet dat er iets mis is.';
+$lang['c2pa_check_status_expired_parts'] =
+    'Content Credentials aanwezig voor de delen in dit bestand, maar het certificaat van de ondertekenaar '
+    . 'is verlopen. Het bestand als geheel is niet meer zoals het werd ondertekend, maar elk deel dat erin '
+    . 'zit wel. Meestal betekent dit dat een optioneel deel, zoals extra beeldgegevens, is verwijderd.';

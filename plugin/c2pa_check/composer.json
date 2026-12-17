@@ -4,7 +4,7 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "provemark/c2pa-verifier": "0.13.0"
+        "provemark/c2pa-verifier": "0.13.1"
     },
     "config": {
         "platform": {

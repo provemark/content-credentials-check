@@ -130,7 +130,10 @@ final class AfterImageTest extends TestCase
     public static function fixtures(): iterable
     {
         foreach (glob(self::IMAGES . '/*') ?: [] as $path) {
-            yield basename($path) => [$path];
+            // SPEC-001 amendment 6: these two have parts behind the image on purpose
+            if (!in_array(basename($path), ['N-signed-parts.jpg', 'N-signed-optional-gone.jpg'], true)) {
+                yield basename($path) => [$path];
+            }
         }
     }
 

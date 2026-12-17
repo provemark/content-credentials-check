@@ -107,6 +107,12 @@ zin; in het rapport staat het korte woord uit deze tabel.
 | **Formaat niet gecontroleerd** | Dit soort bestand kan de plugin niet controleren. | Niets. |
 | **Kon niet worden gecontroleerd** | Het bestand was niet te lezen. | Open het bestand zelf; het kan beschadigd zijn. |
 
+Sommige bestanden bestaan uit meer delen, zoals een telefoonfoto met extra
+beeldgegevens. Is een optioneel deel na het ondertekenen verwijderd, dan kan de
+uitslag nog steeds een van de eerste drie zijn. Op de pagina van de foto staat dan
+dat het bestand als geheel niet meer is zoals het werd ondertekend, maar elk deel
+dat erin zit wel. In het rapport staat dat niet.
+
 **Geen enkele uitslag zegt of een foto de waarheid toont.** Ook een echte,
 ondertekende foto kan in scène zijn gezet of door een computer zijn gemaakt.
 
