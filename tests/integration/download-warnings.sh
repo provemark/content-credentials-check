@@ -136,7 +136,7 @@ scenario() {
 
 rs_login "$admin_jar" "$username" "$password"
 rs_set_plugin "$admin_jar" activate "$plugin"
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 check "precondition: all mapped fields read-only" \
     eq "$(rs_sql "SELECT COUNT(*) FROM resource_type_field WHERE TRIM(IFNULL(exiftool_field, '')) <> '' AND read_only = 0")" "0"
 check "precondition: c2patool sees the fixture as Valid" eq "$(c2patool_state "$fixture")" "Valid"

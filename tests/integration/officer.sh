@@ -206,7 +206,7 @@ configure "$tool"
 
 rs_login "$admin_jar" "$username" "$password"
 rs_set_plugin "$admin_jar" activate "$plugin"
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 rs_test_user_login "$user_jar"
 log_start="$(log_lines)"
 

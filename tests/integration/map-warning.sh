@@ -63,7 +63,7 @@ warning="has been copied to the resource"  # the apostrophe that follows is esca
 rs_login "$admin_jar" "$username" "$password"
 rs_test_user_login "$user_jar"
 rs_set_plugin "$admin_jar" activate "$plugin"
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 log_start="$(log_lines)"
 
 r_a="$(upload "$images/A-plain.jpg")"

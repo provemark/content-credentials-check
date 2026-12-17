@@ -84,7 +84,7 @@ final_delete() {
 
 rs_login "$admin_jar" "$username" "$password"
 rs_set_plugin "$admin_jar" activate "$plugin"
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 log_start="$(log_lines)"
 
 r_del="$(upload "$images/D-signed-personal.jpg")"

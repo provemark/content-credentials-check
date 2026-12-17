@@ -112,7 +112,7 @@ printf 'plain text, no credentials\n' > "$tmp/plain.txt"
 config_block remove
 rs_login "$admin_jar" "$username" "$password"
 set_plugin activate
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 log_start="$(log_lines)"
 
 # --- AC1: signed file ---

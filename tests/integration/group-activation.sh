@@ -61,7 +61,7 @@ rs_api_as() {
 
 rs_login "$admin_jar" "$username" "$password"
 rs_set_plugin "$admin_jar" activate "$plugin"
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 check "AC14 plugins row has disable_group_select 1" \
     eq "$(rs_sql "SELECT disable_group_select FROM plugins WHERE name = '$plugin'")" "1"
 

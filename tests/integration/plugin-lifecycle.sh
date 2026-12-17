@@ -73,7 +73,7 @@ token="$(rs_csrf "$admin_jar" pages/team/team_plugins.php)"
 curl -s -b "$admin_jar" -o "$tmp/activate.html" "$rs_url/pages/team/team_plugins.php" \
     --data-urlencode "activate=$plugin" --data-urlencode "CSRFToken=$token"
 row="$(rs_sql "SELECT inst_version, title, config_url FROM plugins WHERE name = '$plugin'")"
-check "AC1 plugins.inst_version is 0.1 after activation" eq "$(cut -f1 <<< "$row")" "0.1"
+check "AC1 plugins.inst_version is 0.1 after activation" eq "$(cut -f1 <<< "$row")" "$(rs_plugin_version)"
 check "AC1 plugins.title matches the YAML" eq "$(cut -f2 <<< "$row")" "Content Credentials check"
 check "AC1 plugins.config_url matches the YAML" eq "$(cut -f3 <<< "$row")" "plugins/c2pa_check/pages/setup.php"
 check "AC1 activation page shows no error" not page_has_error "$tmp/activate.html"

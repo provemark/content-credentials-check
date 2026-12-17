@@ -44,7 +44,7 @@ new_log_lines() { docker exec "$rs_app" sh -c "tail -n +$(( $1 + 1 )) /var/log/a
 
 rs_login "$admin_jar" "$username" "$password"
 rs_set_plugin "$admin_jar" activate "$plugin"
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 check "vendor/ is installed" test -d "$dir/vendor/provemark/c2pa-verifier/src"
 log_start="$(log_lines)"
 

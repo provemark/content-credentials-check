@@ -1,7 +1,7 @@
 name: c2pa_check
 title: Content Credentials check
 author: Maurice van Loon
-version: 0.1
+version: 0.2
 desc: Verifies Content Credentials (C2PA), reports privacy-sensitive data, and can warn about, block or clean downloads. Never changes a resource file.
 icon: shield-check
 category: Compliance

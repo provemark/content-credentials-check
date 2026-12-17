@@ -79,7 +79,7 @@ device_serial manifest stds.exif/exifEX:BodySerialNumber"
 rs_login "$admin_jar" "$username" "$password"
 rs_test_user_login "$user_jar"
 rs_set_plugin "$admin_jar" activate "$plugin"
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 exiftool_version="$(docker exec "$rs_app" exiftool -ver)"
 log_start="$(log_lines)"
 

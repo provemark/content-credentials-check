@@ -9,7 +9,7 @@ declare(strict_types=1);
 // Measured: docs/measurements/2026-12-14-signing-a-copy.md.
 
 // The claim generator of every manifest the plugin signs; the version is the plugin's (c2pa_check.yaml).
-const C2PA_CHECK_GENERATOR = ['name' => 'c2pa_check', 'version' => '0.1'];
+const C2PA_CHECK_GENERATOR = ['name' => 'c2pa_check', 'version' => '0.2'];
 
 // The oldest c2patool the plugin works with: the only version measured.
 const C2PA_CHECK_C2PATOOL_MINIMUM = '0.29.0';

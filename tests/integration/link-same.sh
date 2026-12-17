@@ -68,7 +68,7 @@ signed"
 rs_login "$admin_jar" "$username" "$password"
 rs_set_plugin "$admin_jar" activate "$plugin"
 rs_test_user_login "$user_jar"
-check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "0.1"
+check "plugin is active" eq "$(rs_sql "SELECT inst_version FROM plugins WHERE name = '$plugin'")" "$(rs_plugin_version)"
 log_start="$(log_lines)"
 
 s1="$(upload "$tmp/s1.jpg")"

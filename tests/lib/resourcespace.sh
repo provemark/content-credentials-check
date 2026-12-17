@@ -37,6 +37,9 @@ rs_sql() {
     docker exec "$rs_db" mariadb -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -B -N -e "$1"
 }
 
+# rs_plugin_version: the version in the plugin's YAML, as ResourceSpace stores it
+rs_plugin_version() { sed -n 's/^version: *//p' "$root/plugin/c2pa_check/c2pa_check.yaml"; }
+
 # rs_login <cookie-jar> <username> <password>: start a web session
 rs_login() {
     curl -s -c "$1" -b "$1" -o /dev/null "$rs_url/login.php"

@@ -220,7 +220,10 @@ final class SignCopyTest extends TestCase
         self::assertSame('image.' . $extension, $claim['dc:title'] ?? null);
         $generator = $claim['claim_generator_info'] ?? null;
         self::assertIsArray($generator);
-        self::assertSame(['c2pa_check', '0.1'], [$generator['name'] ?? null, $generator['version'] ?? null]);
+        self::assertSame(
+            array_values(C2PA_CHECK_GENERATOR),
+            [$generator['name'] ?? null, $generator['version'] ?? null]
+        );
         // AC7: only the copy and the signed copy remain
         self::assertSame([basename($copy), basename($signed)], array_values(array_intersect(
             $this->left(),
@@ -391,8 +394,9 @@ final class SignCopyTest extends TestCase
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function definitions(): iterable
     {
+        require_once __DIR__ . '/../../plugin/c2pa_check/include/sign.php';
         yield 'another title' => [['title' => 'FICTITIOUS holiday.jpg']];
-        yield 'another generator' => [['claim_generator_info' => [['name' => 'c2pa_check', 'version' => '0.1'],
+        yield 'another generator' => [['claim_generator_info' => [C2PA_CHECK_GENERATOR,
             ['name' => 'FICTITIOUS host']]]];
         yield 'an assertion more' => [['assertions' => [['label' => 'c2pa.actions.v2', 'data' => ['actions' => [
             ['action' => 'c2pa.edited', 'description' => 'FICTITIOUS']]]]]]];
